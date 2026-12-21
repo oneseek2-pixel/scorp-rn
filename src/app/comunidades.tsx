@@ -32,8 +32,8 @@ export default function Comunidades(){
           <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
             <View style={{width:48,height:48,borderRadius:14,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
               <Users size={24} color={theme.text}/></View>
-            <View style={{flex:1}}><Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>{c.name}</Text>
-              <Text style={{color:theme.muted,fontSize:13}}>{c.memberIds.length} membros · {posts.length} posts</Text></View>
+            <Pressable style={{flex:1}} onPress={()=>router.push(`/comunidade/${c.id}` as any)}><Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>{c.name}</Text>
+              <Text style={{color:theme.muted,fontSize:13}}>{c.memberIds.length} membros · {posts.length} posts</Text></Pressable>
             <GrayBtn label={joined?'Participando':'Participar'} onPress={()=>{
               if(!signedIn) return router.push('/login' as any);
               run(async()=> (await toggleCommunity(c.id))?`Você entrou em ${c.name}.`:`Você saiu de ${c.name}.`); }}/>

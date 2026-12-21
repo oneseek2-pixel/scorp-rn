@@ -36,6 +36,7 @@ export default function Menu(){
       {item(<AudioLines size={28} color={c}/>,'Spaces','/spaces')}
       {item(<Radio size={28} color={c}/>,'Ao Vivo','/ao-vivo')}
       {item(<List size={28} color={c}/>,'Listas','/listas')}
+      {item(<List size={28} color={c}/>,'Timelines','/timelines')}
       {item(<User size={28} color={c}/>,'Perfil','/(tabs)/perfil')}
       {item(<Bookmark size={28} color={c}/>,'Salvos','/salvos')}
       {item(<FileText size={28} color={c}/>,'Rascunhos','/rascunhos')}
