@@ -175,3 +175,30 @@ Projeto em `~/workspace/scorp-rn` (detalhe no `README.md`):
    posts, Premium), ligar as mutações que faltam (comentários, seguir,
    editar perfil, DM) e só então declarar login/feed provados — com
    prova logada em celular, nos 3 temas.
+
+## Atualização de builds — 2026-12-21 14:43 -03
+
+- Secrets de assinatura Android cadastrados no repo privado
+  `oneseek2-pixel/scorp-rn` direto dos arquivos locais, sem expor valores;
+  nenhum segredo/keystore/.env entrou no commit (76 arquivos conferidos).
+- Commits: `00fe7d4` (app completo), `0d59e47`
+  (`experiments.inlineModules.watchedDirectories=["src"]`), `f235ca7`
+  (newline antes do append no `gradle.properties` do workflow Android).
+  `npx tsc --noEmit` limpo localmente antes do push e após a correção de config.
+- Android: runs `50848593729` e `50849903186` falharam em
+  `:expo:generateInlineModules` (JSON corrompido pelo append colado na
+  última linha do `gradle.properties`); **não foi falha de assinatura/senha**
+  — o passo de assinatura oficial via secrets passou e a falha foi antes
+  do empacotamento. Correção em `f235ca7`, run `50851551296` disparado;
+  resultado final desse run ainda não verificado nesta frente.
+- iOS: nenhum IPA gerado. Runs `50848594063`, `50849903164`,
+  `50851551288`, `50854866138` e `50857946040` morreram na fila do runner
+  `macos-26` sem executar steps (cancelamento por concorrência nos pushes
+  e, nos últimos três, capacidade do GitHub: job não adquirido após
+  ~15 min). Não é erro de código; re-disparar quando houver capacidade.
+- Ícone oficial e versão 6.0.0/versionCode 600/buildNumber 600 confirmados
+  no `app.json`; prova visual em `docs/prova/` + `docs/PROVA.md`.
+- Pendências reais: validar binários quando os runs verdes existirem
+  (package/versão/assinatura, estrutura do IPA, tamanhos, SHA-256),
+  baixar para `releases/android` e `releases/ios`, teste em aparelho real
+  e prova logada quando a API voltar.

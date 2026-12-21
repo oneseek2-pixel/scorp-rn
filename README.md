@@ -48,9 +48,8 @@ Identidade no `app.json` (2026-12-21): nome `SCØRP`, slug/scheme `scorp`,
 `android.package` e `ios.bundleIdentifier` = `com.delta.social` (mesmo
 pacote do APK original), orientação portrait, tema escuro, splash sobre
 `#08090B`.
-[PENDENTE: confirmar `version`/`versionCode`/`buildNumber` finais no
-`app.json` — em 2026-12-21 ele ainda trazia `version 1.0.0` sem
-`versionCode`; os requisitos de versão para atualizar por cima do APK
+Versão final no `app.json`: `6.0.0`, Android `versionCode 600`, iOS
+`buildNumber "600"`. Os requisitos de versão para atualizar por cima do APK
 original estão em `docs/BUILDS.md`.]
 
 ## Como rodar localmente
@@ -154,8 +153,9 @@ Detalhes que importam:
 - Ligado no código, mas **sem prova ao vivo** enquanto a API não volta:
   login/cadastro, carregar estado/feed, curtir/repostar (via sync),
   publicar post e resgatar token Premium.
-- **Ícone**: os arquivos em `assets/` são placeholder escuro com Ø
-  [PENDENTE: trocar pelo ícone oficial e confirmar no build final].
+- **Ícone**: oficial, extraído do APK original do Antigravity
+  (`icon-512.png`, upscale 2x declarado para 1024), com variantes
+  adaptive/splash/favicon e logo SVG oficial no app.
 - Fora do escopo inicial, como no site auditado: área de vídeos longos
   (removida; só shorts). Spaces/comunidades/listas existem no bundle do
   site, mas não são telas deste app nesta rodada.
