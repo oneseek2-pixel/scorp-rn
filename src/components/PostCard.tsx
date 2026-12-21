@@ -23,8 +23,9 @@ const fmt=(n:number)=>n>=1000?`${(n/1000).toFixed(1).replace('.',',')} mil`:Stri
  * Deslizar p/ curtir (direita) / repostar (esquerda) só no app,
  * configurável em Configurações, com caixinha atrás mostrando o ícone.
  */
-export function PostCard({post,onActionError}:{post:Post;onActionError?:(m:string)=>void}){
-  const {theme,swipeGestures}=useTheme();
+export function PostCard({post,onActionError,feed=false}:{post:Post;onActionError?:(m:string)=>void;feed?:boolean}){
+  const {theme,swipeGestures,hideFeedMetrics}=useTheme();
+  const showMetrics=!(feed&&hideFeedMetrics); // so o feed esconde; post aberto/perfil/busca mostram tudo
   const [liked,setLiked]=useState(!!post.liked); const [likes,setLikes]=useState(post.likes);
   const [reposted,setReposted]=useState(!!post.reposted); const [reposts,setReposts]=useState(post.reposts);
   const x=useSharedValue(0);
@@ -58,12 +59,12 @@ export function PostCard({post,onActionError}:{post:Post;onActionError?:(m:strin
           </Pressable>
           {post.text?<Text style={{color:theme.text,fontSize:15,lineHeight:21}}>{post.text}</Text>:null}
           {post.imageUrl?<Image source={{uri:post.imageUrl}} style={{width:'100%',aspectRatio:16/10,borderRadius:16,marginTop:8,backgroundColor:theme.surface}} contentFit="cover"/>:null}
-          <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:10,paddingRight:8}}>
+          {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',marginTop:10,paddingRight:8}}>
             {action(<MessageCircle size={19} color={theme.muted}/>,post.comments,()=>onActionError?.('Comentários abrem quando a API voltar — nada foi enviado.'))}
             {action(<Repeat2 size={20} color={reposted?'#00BA7C':theme.muted}/>,reposts,doRepost)}
             {action(<Heart size={19} color={liked?'#F4212E':theme.muted} fill={liked?'#F4212E':'transparent'}/>,likes,doLike)}
             {action(<ShareIcon size={18} color={theme.muted}/>,0,()=>Share.share({message:post.text||'Scørp'}).catch(()=>{}))}
-          </View>
+          </View>:null}
         </View>
       </Animated.View>
     </GestureDetector>

@@ -29,25 +29,29 @@ export const radius = { sm:10, md:16, lg:24, pill:999 } as const;
 export const font = { title:20, body:15, small:13, tiny:12 } as const;
 
 interface Ctx { theme: Theme; themeName: ThemeName; setThemeName:(n:ThemeName)=>void;
-  swipeGestures: boolean; setSwipeGestures:(v:boolean)=>void; ready:boolean; }
-const ThemeCtx = createContext<Ctx>({ theme:themes.preto, themeName:'preto', setThemeName:()=>{}, swipeGestures:true, setSwipeGestures:()=>{}, ready:false });
+  swipeGestures: boolean; setSwipeGestures:(v:boolean)=>void;
+  hideFeedMetrics: boolean; setHideFeedMetrics:(v:boolean)=>void; ready:boolean; }
+const ThemeCtx = createContext<Ctx>({ theme:themes.preto, themeName:'preto', setThemeName:()=>{}, swipeGestures:true, setSwipeGestures:()=>{}, hideFeedMetrics:false, setHideFeedMetrics:()=>{}, ready:false });
 export const useTheme = () => useContext(ThemeCtx);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [themeName, setName] = useState<ThemeName>('preto');
   const [swipeGestures, setSwipe] = useState(true);
+  const [hideFeedMetrics, setHideMetrics] = useState(false); // padrao: desativado (metricas visiveis)
   const [ready, setReady] = useState(false);
   useEffect(() => { (async () => {
     try {
-      const [t,g] = await Promise.all([AsyncStorage.getItem('scorp.theme'), AsyncStorage.getItem('scorp.swipeGestures')]);
+      const [t,g,m] = await Promise.all([AsyncStorage.getItem('scorp.theme'), AsyncStorage.getItem('scorp.swipeGestures'), AsyncStorage.getItem('scorp.hideFeedMetrics')]);
       if (t==='preto'||t==='cinza'||t==='branco') setName(t);
       if (g!==null) setSwipe(g==='1');
+      if (m!==null) setHideMetrics(m==='1');
     } catch {} finally { setReady(true); }
   })(); }, []);
   const value = useMemo<Ctx>(() => ({
-    theme: themes[themeName], themeName, ready, swipeGestures,
+    theme: themes[themeName], themeName, ready, swipeGestures, hideFeedMetrics,
     setThemeName:(n)=>{ setName(n); AsyncStorage.setItem('scorp.theme',n).catch(()=>{}); },
     setSwipeGestures:(v)=>{ setSwipe(v); AsyncStorage.setItem('scorp.swipeGestures',v?'1':'0').catch(()=>{}); },
-  }), [themeName, swipeGestures, ready]);
+    setHideFeedMetrics:(v)=>{ setHideMetrics(v); AsyncStorage.setItem('scorp.hideFeedMetrics',v?'1':'0').catch(()=>{}); },
+  }), [themeName, swipeGestures, hideFeedMetrics, ready]);
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
 }

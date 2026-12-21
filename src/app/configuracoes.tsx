@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { BadgeCheck, ChevronRight, Hand, Lock, LogOut, Palette, Search, ShieldCheck, UserRound, Users } from 'lucide-react-native';
+import { BadgeCheck, ChevronRight, EyeOff, Hand, Lock, LogOut, Palette, Search, ShieldCheck, UserRound, Users } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Avatar } from '@/components/ui';
@@ -13,7 +13,7 @@ const THEME_LABELS:{key:ThemeName;label:string}[]=[{key:'preto',label:'Preto'},{
 /** Configuracoes como o site: busca pill, linha da conta, secao CONTA com linhas icone/titulo/subtitulo/chevron.
  *  Tema e gestos (Exibicao e acessibilidade) funcionais abaixo das linhas. */
 export default function Configuracoes(){
-  const {theme,themeName,setThemeName,swipeGestures,setSwipeGestures}=useTheme();
+  const {theme,themeName,setThemeName,swipeGestures,setSwipeGestures,hideFeedMetrics,setHideFeedMetrics}=useTheme();
   const {state,setSignedIn}=useAppState(); const [notice,setNotice]=useState<string|null>(null); const [q,setQ]=useState('');
   const me=state.me;
   const soon=(label:string)=>setNotice(`${label} abre quando a API voltar — nada foi alterado.`);
@@ -74,11 +74,20 @@ export default function Configuracoes(){
           <Switch value={swipeGestures} onValueChange={setSwipeGestures}
             trackColor={{false:theme.button,true:theme.text}} thumbColor={swipeGestures?theme.bg:'#fff'}/>
         </View>
+        <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
+          <EyeOff size={20} color={theme.text}/>
+          <View style={{flex:1,gap:2}}>
+            <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>Remover métricas do feed</Text>
+            <Text style={{color:theme.muted,fontSize:13.5,lineHeight:18}}>Esconde curtir, repostar, comentar e os contadores embaixo dos posts do feed. Ao abrir um post, tudo continua lá.</Text>
+          </View>
+          <Switch value={hideFeedMetrics} onValueChange={setHideFeedMetrics}
+            trackColor={{false:theme.button,true:theme.text}} thumbColor={hideFeedMetrics?theme.bg:'#fff'}/>
+        </View>
         <Pressable onPress={async()=>{await setToken(null);setSignedIn(false);router.replace('/login' as any);}}
           style={{flexDirection:'row',gap:12,alignItems:'center',paddingVertical:6}}>
           <LogOut size={20} color={theme.danger}/><Text style={{color:theme.danger,fontWeight:'700',fontSize:15}}>Sair da conta</Text></Pressable>
         {notice?<Pressable onPress={()=>setNotice(null)}><Text style={{color:theme.muted,lineHeight:19}}>{notice}</Text></Pressable>:null}
-        <Text style={{color:theme.faint,fontSize:12}}>SCØRP 6.0.0 · app React Native (sem WebView)</Text>
+        <Text style={{color:theme.faint,fontSize:12}}>SCØRP 6.0.2 · app React Native (sem WebView)</Text>
       </View>
     </ScrollView>
   </SafeAreaView>;

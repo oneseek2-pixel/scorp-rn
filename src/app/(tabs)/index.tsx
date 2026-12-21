@@ -35,7 +35,7 @@ export default function Home(){
       {error&&!loading?<Pressable onPress={refresh} style={{padding:16}}><Text style={{color:theme.muted,textAlign:'center',fontSize:13}}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable>:null}</>
     : <FlatList data={posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:110}}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} tintColor={theme.muted}/>}
-        renderItem={({item})=><PostCard post={item} onActionError={setNotice}/>}
+        renderItem={({item})=><PostCard post={item} onActionError={setNotice} feed/>}
         ListEmptyComponent={<EmptyState title={tab==='feed'?'Nada por aqui ainda':'Você ainda não segue ninguém por aqui'}
           body={tab==='feed'?'Quando houver posts, eles aparecem aqui.':'Posts de quem você segue aparecem aqui.'}/>}/>}
   </SafeAreaView>;
