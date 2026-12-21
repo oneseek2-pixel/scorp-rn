@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { AudioLines, BadgeDollarSign, BarChart3, Bell, Bookmark, CircleHelp, Clapperboard, FileText, Home, Info, KeyRound, List, Mail, Radio, Search, Settings, User, UserPlus, Users, Wallet, X } from 'lucide-react-native';
+import { AudioLines, BadgeDollarSign, BarChart3, Bell, Bookmark, CircleHelp, Clapperboard, FileText, Home, Info, KeyRound, Leaf, List, Mail, Radio, Rows3, Search, Settings, ShieldCheck, Sprout, Sunrise, User, UserPlus, Users, UsersRound, Wallet, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, Seals } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
@@ -27,30 +27,34 @@ export default function Menu(){
       <Pressable onPress={()=>router.back()} hitSlop={10}><X size={26} color={c}/></Pressable>
     </View>
     <ScrollView>
-      {item(<Home size={28} color={c}/>,'Página Inicial','/(tabs)')}
-      {item(<Search size={28} color={c}/>,'Explorar','/(tabs)/buscar')}
-      {item(<Clapperboard size={28} color={c}/>,'Vídeos curtos','/shorts')}
-      {item(<Bell size={28} color={c}/>,'Notificações','/notificacoes')}
-      {item(<Mail size={28} color={c}/>,'Mensagens','/(tabs)/mensagens')}
-      {item(<Users size={28} color={c}/>,'Comunidades','/comunidades')}
-      {item(<AudioLines size={28} color={c}/>,'Spaces','/spaces')}
-      {item(<Radio size={28} color={c}/>,'Ao Vivo','/ao-vivo')}
-      {item(<List size={28} color={c}/>,'Listas','/listas')}
-      {item(<List size={28} color={c}/>,'Timelines','/timelines')}
-      {item(<User size={28} color={c}/>,'Perfil','/(tabs)/perfil')}
-      {item(<Bookmark size={28} color={c}/>,'Salvos','/salvos')}
-      {item(<FileText size={28} color={c}/>,'Rascunhos','/rascunhos')}
-      {item(<UserPlus size={28} color={c}/>,'Conectar','/conectar')}
-      {item(<BadgeDollarSign size={28} color={c}/>,'Criadores','/criadores')}
-      {item(<Wallet size={28} color={c}/>,'Monetização','/monetizacao')}
-      {item(<BarChart3 size={28} color={c}/>,'Análises','/analises')}
-      {item(<KeyRound size={28} color={c}/>,'Premium','/premium')}
+      {item(<Home size={26} strokeWidth={1.9} color={c}/>,'Página Inicial','/(tabs)')}
+      {item(<Search size={26} strokeWidth={1.9} color={c}/>,'Explorar','/(tabs)/buscar')}
+      {item(<Clapperboard size={26} strokeWidth={1.9} color={c}/>,'Vídeos curtos','/shorts')}
+      {item(<Bell size={26} strokeWidth={1.9} color={c}/>,'Notificações','/notificacoes')}
+      {item(<Mail size={26} strokeWidth={1.9} color={c}/>,'Mensagens','/(tabs)/mensagens')}
+      {item(<Users size={26} strokeWidth={1.9} color={c}/>,'Comunidades','/comunidades')}
+      {item(<AudioLines size={26} strokeWidth={1.9} color={c}/>,'Spaces','/spaces')}
+      {item(<Radio size={26} strokeWidth={1.9} color={c}/>,'Ao Vivo','/ao-vivo')}
+      {item(<List size={26} strokeWidth={1.9} color={c}/>,'Listas','/listas')}
+      {item(<Rows3 size={26} strokeWidth={1.9} color={c}/>,'Timelines','/timelines')}
+      {item(<User size={26} strokeWidth={1.9} color={c}/>,'Perfil','/(tabs)/perfil')}
+      {item(<Bookmark size={26} strokeWidth={1.9} color={c}/>,'Salvos','/salvos')}
+      {item(<FileText size={26} strokeWidth={1.9} color={c}/>,'Rascunhos','/rascunhos')}
+      {item(<UserPlus size={26} strokeWidth={1.9} color={c}/>,'Conectar','/conectar')}
+      {item(<BadgeDollarSign size={26} strokeWidth={1.9} color={c}/>,'Criadores','/criadores')}
+      {item(<Wallet size={26} strokeWidth={1.9} color={c}/>,'Monetização','/monetizacao')}
+      {item(<BarChart3 size={26} strokeWidth={1.9} color={c}/>,'Análises','/analises')}
+      {item(<KeyRound size={26} strokeWidth={1.9} color={c}/>,'Premium','/premium')}
+      {item(<Leaf size={26} strokeWidth={1.9} color={c}/>,'Modo Calma','/modo-calma')}
+      {item(<Sunrise size={26} strokeWidth={1.9} color={c}/>,'Resumo do Dia','/resumo-do-dia')}
+      {item(<Sprout size={26} strokeWidth={1.9} color={c}/>,'Criadores Pequenos','/criadores-pequenos')}
+      {item(<ShieldCheck size={26} strokeWidth={1.9} color={c}/>,'Humanos Reais','/humanos-reais')}
       <View style={{height:0.5,backgroundColor:theme.border,marginVertical:10,marginHorizontal:spacing.xl}}/>
-      {item(<Settings size={28} color={c}/>,'Configurações','/configuracoes')}
-      {item(<CircleHelp size={28} color={c}/>,'Central de Ajuda','/ajuda')}
-      {item(<User size={28} color={c}/>,'Contas','/contas')}
-      {item(<Info size={28} color={c}/>,'Informações','/informacoes')}
-      {item(<Info size={28} color={c}/>,'Sobre','/sobre')}
+      {item(<Settings size={26} strokeWidth={1.9} color={c}/>,'Configurações','/configuracoes')}
+      {item(<CircleHelp size={26} strokeWidth={1.9} color={c}/>,'Central de Ajuda','/ajuda')}
+      {item(<UsersRound size={26} strokeWidth={1.9} color={c}/>,'Contas','/contas')}
+      {item(<Info size={26} strokeWidth={1.9} color={c}/>,'Informações','/informacoes')}
+      {item(<Info size={26} strokeWidth={1.9} color={c}/>,'Sobre','/sobre')}
     </ScrollView>
   </SafeAreaView>;
 }

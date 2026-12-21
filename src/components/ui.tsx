@@ -5,7 +5,7 @@ import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CircleUserRound, RotateCcw } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming, withRepeat, withSequence } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming, withRepeat, withSequence, withSpring } from 'react-native-reanimated';
 import { radius, spacing, useTheme } from '@/theme';
 import type { User } from '@/api/types';
 
@@ -45,10 +45,20 @@ export function Seals({user,size=16}:{user:User;size?:number}){
     {user.humanReal?<SealIcon size={size} color={theme.human}/>:null}
   </View>;
 }
+/** Micro-interação estilo Meta: encolhe de leve ao tocar (só transform/opacity). */
+export function PressableScale({onPress,children,style,disabled,accessibilityLabel}:
+  {onPress?:()=>void;children:React.ReactNode;style?:any;disabled?:boolean;accessibilityLabel?:string}){
+  const s=useSharedValue(1);
+  const anim=useAnimatedStyle(()=>({transform:[{scale:s.value}]}));
+  return <Animated.View style={anim}><Pressable onPress={onPress} disabled={disabled} accessibilityLabel={accessibilityLabel}
+    onPressIn={()=>{s.value=withTiming(0.96,{duration:90});}}
+    onPressOut={()=>{s.value=withSpring(1,{damping:18,stiffness:320});}}
+    style={style}>{children}</Pressable></Animated.View>;
+}
 export function GrayButton({label,onPress,primary}:{label:string;onPress:()=>void;primary?:boolean}){
   const {theme}=useTheme();
-  return <Pressable onPress={onPress} style={({pressed})=>({backgroundColor:primary?theme.text:theme.button,borderRadius:radius.pill,paddingVertical:11,paddingHorizontal:20,alignItems:'center',opacity:pressed?0.75:1})}>
-    <Text style={{color:primary?theme.bg:theme.buttonText,fontWeight:'700',fontSize:15}}>{label}</Text></Pressable>;
+  return <PressableScale onPress={onPress} style={{backgroundColor:primary?theme.text:theme.button,borderRadius:radius.pill,paddingVertical:11,paddingHorizontal:20,alignItems:'center'}}>
+    <Text style={{color:primary?theme.bg:theme.buttonText,fontWeight:'700',fontSize:15}}>{label}</Text></PressableScale>;
 }
 export function EmptyState({title,body,icon}:{title:string;body?:string;icon?:React.ReactNode}){
   const {theme}=useTheme();
@@ -88,7 +98,7 @@ export function SkeletonPosts({count=3}:{count?:number}){
 export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>void;children:React.ReactNode}){
   const {theme}=useTheme(); const insets=useSafeAreaInsets();
   const y=useSharedValue(560);
-  useEffect(()=>{ if(visible){ y.value=560; y.value=withTiming(0,{duration:280}); } },[visible,y]);
+  useEffect(()=>{ if(visible){ y.value=560; y.value=withSpring(0,{damping:26,stiffness:260,mass:0.9}); } },[visible,y]);
   const anim=useAnimatedStyle(()=>({transform:[{translateY:y.value}]}));
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={0} style={{flex:1,justifyContent:'flex-end'}}>

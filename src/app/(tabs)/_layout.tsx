@@ -11,7 +11,7 @@ import { Avatar } from '@/components/ui';
 export default function TabsLayout(){
   const {theme}=useTheme(); const insets=useSafeAreaInsets(); const {state,signedIn}=useAppState();
   const icon=(Icon:any)=>({focused}:{focused:boolean;color?:unknown;size?:number})=>(
-    <Icon size={28} color={focused?theme.text:theme.muted} strokeWidth={focused?2.4:2}/>);
+    <Icon size={27} color={focused?theme.text:theme.muted} strokeWidth={focused?2.4:1.9} fill={focused?theme.text:'transparent'}/>);
   return <View style={{flex:1,backgroundColor:theme.bg}}>
     <Tabs screenOptions={{headerShown:false,tabBarShowLabel:false,
       tabBarStyle:{backgroundColor:theme.bg,borderTopColor:theme.border,borderTopWidth:0.5,height:64+insets.bottom,paddingBottom:insets.bottom,paddingTop:8},
@@ -21,13 +21,13 @@ export default function TabsLayout(){
       <Tabs.Screen name="mensagens" options={{tabBarIcon:icon(Mail)}}/>
       <Tabs.Screen name="perfil" options={{tabBarIcon:({focused})=>state.me
         ? <View style={{borderWidth:focused?2:0,borderColor:theme.text,borderRadius:16}}><Avatar user={state.me} size={28}/></View>
-        : <CircleUserRound size={28} color={focused?theme.text:theme.muted}/>}}/>
+        : <CircleUserRound size={27} color={focused?theme.text:theme.muted}/>}}/>
     </Tabs>
     {signedIn?<Pressable onPress={()=>router.push('/compor' as any)} accessibilityLabel="Publicar"
       style={({pressed})=>({position:'absolute',right:16,bottom:80+insets.bottom,width:56,height:56,borderRadius:28,
         backgroundColor:theme.publish,borderWidth:1,borderColor:theme.border,alignItems:'center',justifyContent:'center',
         opacity:pressed?0.8:1,elevation:6,shadowColor:'#000',shadowOpacity:0.35,shadowRadius:10,shadowOffset:{width:0,height:4}})}>
-      <Plus size={28} color={theme.publishText}/>
+      <Plus size={27} color={theme.publishText}/>
     </Pressable>:null}
   </View>;
 }

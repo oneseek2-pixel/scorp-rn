@@ -10,7 +10,7 @@ function Nav(){
   const {theme}=useTheme();
   return <>
     <StatusBar style={theme.dark?'light':'dark'}/>
-    <Stack screenOptions={{headerShown:false,contentStyle:{backgroundColor:theme.bg},animation:'slide_from_right'}}>
+    <Stack screenOptions={{headerShown:false,contentStyle:{backgroundColor:theme.bg},animation:'slide_from_right',gestureEnabled:true,fullScreenGestureEnabled:true,gestureDirection:'horizontal'}}>
       <Stack.Screen name="index"/>
       <Stack.Screen name="login"/>
       <Stack.Screen name="cadastro"/>
