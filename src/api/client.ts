@@ -11,7 +11,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { emptyState, type Post, type ScorpState, type User } from './types';
 
-export const API_BASE = 'https://scorp-social.vercel.app';
+// Base da API configurável por env (EXPO_PUBLIC_API_BASE) para apontar à
+// hospedagem temporária de teste; sem env, produção na Vercel. Trocar a env
+// exige novo build (APK/IPA) para valer no aparelho instalado.
+export const API_BASE = (process.env.EXPO_PUBLIC_API_BASE ?? 'https://scorp-social.vercel.app').replace(/\/$/, '');
 export const ENDPOINTS = {
   health: '/api/health',
   state: '/api/state?compact=1',
