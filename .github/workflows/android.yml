@@ -202,6 +202,9 @@ jobs:
 
       - name: Otimizações do Gradle
         run: |
+          # gradle.properties do prebuild pode terminar sem newline; sem isto
+          # o append cola na ultima linha (ex.: watchedDirectories) e quebra o JSON.
+          printf '\n' >> android/gradle.properties
           cat >> android/gradle.properties <<'EOF'
           org.gradle.parallel=true
           org.gradle.caching=true
