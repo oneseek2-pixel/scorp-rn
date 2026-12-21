@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, Share, Text, TextInput, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { CalendarDays, ChevronDown, ChevronLeft, Link2, MapPin, MessageCircle, Search, Settings } from 'lucide-react-native';
+import { Ban, CalendarDays, Camera, ChevronDown, ChevronLeft, Flag, Link2, MapPin, MessageCircle, MoreHorizontal, Search, Settings, Share as ShareIcon, VolumeX } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { startConversation, toggleFollow, updateProfile } from '@/api/client';
+import { reportPost, startConversation, toggleBlockUser, toggleFollow, toggleMuteUser, updateProfile, uploadMedia } from '@/api/client';
 import type { Post, User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
@@ -21,6 +22,10 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   const [edit,setEdit]=useState(false);
   const [name,setName]=useState(''); const [bio,setBio]=useState('');
   const [avatar,setAvatar]=useState(''); const [banner,setBanner]=useState('');
+  const [avatarPreview,setAvatarPreview]=useState<string|null>(null);
+  const [bannerPreview,setBannerPreview]=useState<string|null>(null);
+  const [location,setLocation]=useState(''); const [website,setWebsite]=useState('');
+  const [options,setOptions]=useState(false);
   useEffect(()=>{ if(user&&state.me) setFollowing((state.followEdges[state.me.id]??[]).includes(user.id)); },
     [user?.id,state.me?.id,state.followEdges]);
   if(!user) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
@@ -45,7 +50,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
     {loading?<SkeletonPosts count={2}/>:null}
   </SafeAreaView>;
   const mine=posts.filter(p=>p.author.id===user.id);
-  const shown=cat==='Posts'?mine.filter(p=>!p.replyToId)
+  const shown=cat==='Posts'?mine.filter(p=>!p.replyToId).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned))
     :cat==='Respostas'?mine.filter(p=>p.replyToId)
     :cat==='Mídia'?mine.filter(p=>p.media.length)
     :cat==='Colab'?posts.filter(p=>p.coAuthorIds.includes(user.id))
@@ -64,7 +69,28 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
     catch(e:any){ setMsg(e?.message??'Não foi possível abrir a conversa.'); }
     finally{ setBusy(false); }
   };
-  const openEdit=()=>{ setName(user.name); setBio(user.bio??''); setAvatar(''); setBanner(''); setEdit(true); };
+  const openEdit=()=>{ setName(user.name); setBio(user.bio??''); setAvatar(''); setBanner('');
+    setAvatarPreview(user.avatarUrl??null); setBannerPreview(user.bannerUrl??null);
+    setLocation(user.location??''); setWebsite(user.website??''); setEdit(true); };
+  // Foto de perfil/banner: galeria -> upload real -> URL do servidor salva no perfil.
+  const pickPhoto=async(kind:'avatar'|'banner')=>{
+    const perm=await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if(!perm.granted){ setMsg('Permita o acesso às fotos para escolher a imagem.'); return; }
+    const r=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],quality:0.85,
+      allowsEditing:true,aspect:kind==='avatar'?[1,1]:[3,1]});
+    if(r.canceled||!r.assets?.[0]) return;
+    const a=r.assets[0];
+    if(kind==='avatar') setAvatarPreview(a.uri); else setBannerPreview(a.uri);
+    setBusy(true); setMsg(kind==='avatar'?'Enviando foto de perfil…':'Enviando banner…');
+    try{
+      const url=await uploadMedia(a.uri,a.mimeType??'image/jpeg',
+        a.fileName??`${kind}-${Date.now()}.jpg`);
+      if(kind==='avatar'){ setAvatar(url); setAvatarPreview(url); }
+      else { setBanner(url); setBannerPreview(url); }
+      setMsg(kind==='avatar'?'Foto enviada. Toque em Salvar para aplicar.':'Banner enviado. Toque em Salvar para aplicar.');
+    }catch(e:any){ setMsg(e?.message??'Não foi possível enviar a foto agora.'); }
+    finally{ setBusy(false); }
+  };
   const saveEdit=async()=>{
     setBusy(true);
     try{ await updateProfile({name:name.trim()||user.name,bio:bio.trim(),
@@ -89,8 +115,15 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
     </View>
     <View style={{paddingHorizontal:spacing.lg,gap:6}}>
       <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end',marginTop:-34}}>
-        <View style={{borderWidth:4,borderColor:theme.bg,borderRadius:44}}><Avatar user={user} size={80}/></View>
+        <Pressable onPress={isMe?openEdit:undefined} style={{borderWidth:4,borderColor:theme.bg,borderRadius:44}}>
+          <Avatar user={user} size={80}/>
+          {isMe?<View style={{position:'absolute',right:-2,bottom:-2,backgroundColor:theme.button,borderRadius:999,padding:6,borderWidth:2,borderColor:theme.bg}}>
+            <Camera size={14} color={theme.text}/></View>:null}
+        </Pressable>
         <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
+          {!isMe?<Pressable onPress={()=>setOptions(true)} hitSlop={6} accessibilityLabel="Opções do perfil"
+            style={{borderWidth:1,borderColor:theme.border,borderRadius:999,padding:9}}>
+            <MoreHorizontal size={18} color={theme.text}/></Pressable>:null}
           {!isMe?<Pressable onPress={doMessage} disabled={busy} hitSlop={6}
             style={{borderWidth:1,borderColor:theme.border,borderRadius:999,padding:9}}>
             <MessageCircle size={18} color={theme.text}/></Pressable>:null}
@@ -111,8 +144,10 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         {user.joinedDate?<Text style={{color:theme.muted}}><CalendarDays size={14} color={theme.muted}/> Entrou em {user.joinedDate}</Text>:null}
       </View>
       <View style={{flexDirection:'row',gap:18,paddingVertical:4}}>
-        <Text style={{color:theme.muted}}><Text style={{color:theme.text,fontWeight:'800'}}>{user.following??0}</Text> Seguindo</Text>
-        <Text style={{color:theme.muted}}><Text style={{color:theme.text,fontWeight:'800'}}>{user.followers??0}</Text> Seguidores</Text>
+        <Pressable onPress={()=>router.push(`/seguidores/${user.username}` as any)}>
+          <Text style={{color:theme.muted}}><Text style={{color:theme.text,fontWeight:'800'}}>{user.following??0}</Text> Seguindo</Text></Pressable>
+        <Pressable onPress={()=>router.push(`/seguidores/${user.username}` as any)}>
+          <Text style={{color:theme.muted}}><Text style={{color:theme.text,fontWeight:'800'}}>{user.followers??0}</Text> Seguidores</Text></Pressable>
         <Text style={{color:theme.muted}}><Text style={{color:theme.text,fontWeight:'800'}}>{mine.filter(p=>!p.replyToId).length}</Text> Posts</Text>
       </View>
       {msg?<Pressable onPress={()=>setMsg(null)}><Text style={{color:theme.muted,lineHeight:19}}>{msg}</Text></Pressable>:null}
@@ -134,12 +169,47 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         <Text style={{color:theme.text,fontWeight:'800',fontSize:19}}>Editar perfil</Text>
         {field('Nome',name,setName,'Seu nome')}
         {field('Bio',bio,setBio,'Fale de você')}
-        {field('Foto (URL, opcional)',avatar,setAvatar,'https://…')}
-        {field('Banner (URL, opcional)',banner,setBanner,'https://…')}
+        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>Banner</Text>
+        <Pressable onPress={()=>pickPhoto('banner')} disabled={busy}>
+          {bannerPreview?<Image source={{uri:bannerPreview}} style={{width:'100%',height:110,borderRadius:16,backgroundColor:theme.surface}} contentFit="cover"/>
+            :<View style={{width:'100%',height:110,borderRadius:16,backgroundColor:theme.bannerEmpty,alignItems:'center',justifyContent:'center',gap:6}}>
+              <Camera size={24} color={theme.muted}/><Text style={{color:theme.muted,fontWeight:'700'}}>Escolher banner da galeria</Text></View>}
+        </Pressable>
+        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>Foto de perfil</Text>
+        <Pressable onPress={()=>pickPhoto('avatar')} disabled={busy} style={{alignSelf:'flex-start'}}>
+          {avatarPreview?<Image source={{uri:avatarPreview}} style={{width:88,height:88,borderRadius:44,backgroundColor:theme.surface}} contentFit="cover"/>
+            :<View style={{width:88,height:88,borderRadius:44,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
+              <Camera size={26} color={theme.muted}/></View>}
+          <View style={{position:'absolute',right:0,bottom:0,backgroundColor:theme.button,borderRadius:999,padding:7,borderWidth:2,borderColor:theme.modal}}>
+            <Camera size={15} color={theme.text}/></View>
+        </Pressable>
+        <Text style={{color:theme.muted,fontSize:13,lineHeight:18}}>Toque na foto ou no banner para escolher da galeria. A imagem sobe para o servidor e aparece no app e no site.</Text>
+        {field('Localização',location,setLocation,'Cidade, Brasil')}
+        {field('Site',website,setWebsite,'https://…')}
         <Pressable onPress={saveEdit} disabled={busy}
           style={{backgroundColor:theme.publish,borderRadius:radius.pill,height:50,alignItems:'center',justifyContent:'center'}}>
           {busy?<ActivityIndicator color={theme.publishText}/>:<Text style={{color:theme.publishText,fontWeight:'800'}}>Salvar</Text>}</Pressable>
       </View>
     </Sheet>
+    <Sheet visible={options} onClose={()=>setOptions(false)}>
+      <View style={{gap:2}}>
+        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>@{user.username}</Text>
+        {profileOpt(<ShareIcon size={21} color={theme.text}/>,'Compartilhar perfil',async()=>{
+          await Share.share({message:`https://oneseek2-pixel.github.io/scorp-teste/#profile/${user.username}`}).catch(()=>{});
+          return 'Link do perfil pronto para compartilhar.'; })}
+        {profileOpt(<VolumeX size={21} color={theme.text}/>,`Silenciar @${user.username}`,
+          async()=> (await toggleMuteUser(user.id))?`@${user.username} silenciado.`:`@${user.username} dessilenciado.`)}
+        {profileOpt(<Flag size={21} color={theme.danger}/>,'Denunciar conta',
+          async()=>{ await reportPost('',`Denúncia da conta @${user.username}`); return 'Denúncia enviada.'; },true)}
+        {profileOpt(<Ban size={21} color={theme.danger}/>,'Bloquear conta',
+          async()=> (await toggleBlockUser(user.id))?`@${user.username} bloqueado.`:`@${user.username} desbloqueado.`,true)}
+      </View>
+    </Sheet>
   </View>;
+  function profileOpt(icon:React.ReactNode,label:string,fn:()=>Promise<string>,danger=false){
+    return <Pressable key={label} onPress={async()=>{ setOptions(false);
+        try{ setMsg(await fn()); refresh(true); }catch(e:any){ setMsg(e?.message??'Não foi possível agora.'); } }}
+      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:13,opacity:pressed?0.6:1})}>
+      {icon}<Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text></Pressable>;
+  }
 }

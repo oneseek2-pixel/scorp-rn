@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { BadgeCheck, ChevronDown, ChevronRight, EyeOff, Hand, Lock, LogOut, Palette, Search, ShieldCheck, UserRound, Users } from 'lucide-react-native';
+import { BadgeCheck, Bell, ChevronDown, ChevronRight, CircleHelp, EyeOff, FileLock2, Globe, Hand, Lock, LogOut, Palette, Search, ShieldCheck, UserRound, Users, UsersRound } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Avatar, Seals } from '@/components/ui';
-import { changePassword, changeUsername, getCloseFriends, logout, setCloseFriends } from '@/api/client';
+import { changePassword, changeUsername, getCloseFriends, logout, saveSettings, setCloseFriends } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme, type ThemeName } from '@/theme';
 
@@ -18,6 +18,16 @@ export default function Configuracoes(){
   const [open,setOpen]=useState<string|null>(null); const [busy,setBusy]=useState(false);
   const [newUsername,setNewUsername]=useState(''); const [curPw,setCurPw]=useState(''); const [newPw,setNewPw]=useState('');
   const [closeIds,setCloseIds]=useState<string[]>(state.closeFriendIds);
+  const [prefs,setPrefs]=useState<Record<string,any>>({});
+  useEffect(()=>{ setPrefs(state.settings??{}); },[state.settings]);
+  const setPref=(key:string,v:any)=>{ const next={...prefs,[key]:v}; setPrefs(next);
+    run(async()=>{ await saveSettings({[key]:v}); return 'Preferência salva no servidor.'; }); };
+  const prefRow=(key:string,title:string,sub:string)=>(
+    <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:8}}>
+      <View style={{flex:1,gap:2}}><Text style={{color:theme.text,fontWeight:'700'}}>{title}</Text>
+        <Text style={{color:theme.muted,fontSize:13,lineHeight:17}}>{sub}</Text></View>
+      <Switch value={!!prefs[key]} onValueChange={v=>setPref(key,v)}
+        trackColor={{false:theme.button,true:theme.text}} thumbColor={prefs[key]?theme.bg:'#fff'}/></View>);
   const me=state.me;
   useEffect(()=>{ getCloseFriends().then(setCloseIds).catch(()=>{}); },[]);
   const run=async(fn:()=>Promise<string>)=>{ setBusy(true); setNotice(null);
@@ -80,6 +90,36 @@ export default function Configuracoes(){
         {state.blockedUserIds.length?state.blockedUserIds.map(id=>userRow(id))
           :<Text style={{color:theme.muted}}>Nenhuma conta bloqueada.</Text>}
       </View>},
+    {key:'afiliados',icon:<UsersRound size={24} color={theme.text}/>,title:'Afiliados e conta secundária',
+      sub:'Conta vinculada ao lado do seu selo',href:'/afiliados'},
+    {key:'notificacoes',icon:<Bell size={24} color={theme.text}/>,title:'Notificações',
+      sub:'Interações, Spaces e alertas',
+      body:<View>{prefRow('notifPush','Avisos no aparelho','Seguidores, curtidas, mensagens e recomendações')}
+        {prefRow('notifSpaces','Spaces ao vivo','Quando contas que você segue abrirem Spaces')}
+        {prefRow('notifSounds','Sinais sonoros','Sons sutis nos Spaces e interações')}</View>},
+    {key:'privacidade2',icon:<Lock size={24} color={theme.text}/>,title:'Privacidade e chat',
+      sub:'Conta privada, DMs e status',
+      body:<View>{prefRow('privateAccount','Conta privada','Só seguidores aprovados veem seus posts')}
+        {prefRow('dmRequests','Solicitações de DM','Quem não te segue cai em Solicitações')}
+        {prefRow('showActive','Mostrar atividade','Exibe quando você está ativo em Mensagens e Spaces')}
+        {prefRow('closeFriendsOnly','Posts só para amigos próximos','Novos posts visíveis só para a lista')}</View>},
+    {key:'seguranca2',icon:<ShieldCheck size={24} color={theme.text}/>,title:'Segurança e criptografia',
+      sub:'2FA, confirmação extra e sessões',
+      body:<View>{prefRow('twoFactor','Verificação em duas etapas','Exige confirmação extra por e-mail ou telefone')}
+        {prefRow('loginAlerts','Alertas de login','Avisar quando entrarem na sua conta')}
+        <Text style={{color:theme.muted,lineHeight:19,paddingTop:6}}>
+          Mensagens usam a chave pública da sua conta (publicKeyJwk) quando disponível.</Text></View>},
+    {key:'idioma',icon:<Globe size={24} color={theme.text}/>,title:'Idioma e região',
+      sub:'Português (Brasil)',
+      body:<View style={{gap:10}}>{['Português (Brasil)','English','Español'].map(l=>(
+        <Pressable key={l} onPress={()=>setPref('language',l)}
+          style={{backgroundColor:(prefs.language??'Português (Brasil)')===l?theme.publish:theme.button,borderRadius:radius.pill,height:44,alignItems:'center',justifyContent:'center'}}>
+          <Text style={{color:(prefs.language??'Português (Brasil)')===l?theme.publishText:theme.buttonText,fontWeight:'700'}}>{l}</Text></Pressable>))}
+        {prefRow('approxLocation','Localização aproximada','Para idioma e região do conteúdo')}</View>},
+    {key:'lgpd',icon:<FileLock2 size={24} color={theme.text}/>,title:'Privacidade e seus dados (LGPD)',
+      sub:'Exportar dados e consentimentos',href:'/lgpd'},
+    {key:'ajuda',icon:<CircleHelp size={24} color={theme.text}/>,title:'Central de Ajuda',
+      sub:'FAQ, status e chamados',href:'/ajuda'},
   ];
   const shown=sections.filter(r=>!q||r.title.toLowerCase().includes(q.toLowerCase()));
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
@@ -147,7 +187,7 @@ export default function Configuracoes(){
           style={{flexDirection:'row',gap:12,alignItems:'center',paddingVertical:6}}>
           <LogOut size={20} color={theme.danger}/><Text style={{color:theme.danger,fontWeight:'700',fontSize:15}}>Sair da conta</Text></Pressable>
         {notice?<Pressable onPress={()=>setNotice(null)}><Text style={{color:theme.muted,lineHeight:19}}>{notice}</Text></Pressable>:null}
-        <Text style={{color:theme.faint,fontSize:12}}>SCØRP 6.0.4 · app React Native (sem WebView)</Text>
+        <Text style={{color:theme.faint,fontSize:12}}>SCØRP 6.0.5 · app React Native (sem WebView)</Text>
       </View>
     </ScrollView>
   </SafeAreaView>;

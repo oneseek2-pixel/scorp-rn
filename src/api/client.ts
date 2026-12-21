@@ -116,7 +116,7 @@ export function normalizePost(raw:any,usersById?:Map<string,any>,meId='',edges?:
     liked:meId?likedIds.includes(meId):!!raw.likedByMe,
     reposted:meId?repostedIds.includes(meId):!!raw.repostedByMe,
     bookmarked:meId?bookmarkedIds.includes(meId):!!raw.bookmarkedByMe,
-    highlighted:!!raw.highlighted };
+    highlighted:!!raw.highlighted, pinned:!!raw.pinned, communityId:str(raw.communityId), audience:str(raw.audience??raw.replyAudience) };
 }
 const byDateDesc=(a:{createdAt?:string},b:{createdAt?:string})=>(Date.parse(b.createdAt??'')||0)-(Date.parse(a.createdAt??'')||0);
 export function normalizeState(raw:any):ScorpState{
@@ -136,7 +136,9 @@ export function normalizeState(raw:any):ScorpState{
   const replyCount=new Map<string,number>();
   for(const p of allPosts) if(p.replyToId) replyCount.set(p.replyToId,(replyCount.get(p.replyToId)??0)+1);
   for(const p of allPosts) p.comments=Math.max(p.comments,replyCount.get(p.id)??0);
-  const posts=allPosts.filter(p=>!p.replyToId);
+  const hidden=new Set(ids(raw.hiddenPostIds));
+  const mutedSet=new Set([...ids(raw.mutedUserIds),...ids(raw.blockedUserIds)]);
+  const posts=allPosts.filter(p=>!p.replyToId&&!hidden.has(p.id)&&!(p.author.id!==meId&&mutedSet.has(p.author.id)));
   const followIds=new Set(edges[meId]??[]);
   const conversations:Conversation[]=arr(raw.conversations??raw.chats)
     .filter((c:any)=>!meId||ids(c.participantIds??c.userIds).includes(meId))
@@ -185,7 +187,20 @@ export function normalizeState(raw:any):ScorpState{
     suggestedUsers:users.filter(u=>u.id!==meId),
     trends:arr(raw.trends).map((t:any)=>typeof t==='string'?t:String(t?.name??t?.title??t?.tag??'')).filter(Boolean),
     mutedUserIds:ids(raw.mutedUserIds), blockedUserIds:ids(raw.blockedUserIds),
-    closeFriendIds:ids(raw.closeFriendIds) };
+    closeFriendIds:ids(raw.closeFriendIds), hiddenPostIds:ids(raw.hiddenPostIds),
+    communities:arr(raw.communities).map((c:any)=>({id:String(c.id??''),name:str(c.name)??'Comunidade',
+      description:str(c.description),ownerId:str(c.ownerId),memberIds:ids(c.memberIds??c.members),createdAt:str(c.createdAt)})).filter(c=>c.id),
+    spaces:arr(raw.spaces).map((c:any)=>({id:String(c.id??''),title:str(c.title)??'Space',hostId:str(c.hostId??c.ownerId),
+      participantIds:ids(c.participantIds??c.participants),speakerIds:ids(c.speakerIds),
+      status:str(c.status)??'live',createdAt:str(c.createdAt),
+      messages:arr(c.messages).map((m:any)=>({id:String(m.id??''),senderId:str(m.senderId),text:String(m.text??''),createdAt:str(m.createdAt)})).filter(m=>m.id)})).filter(c=>c.id),
+    lists:arr(raw.lists).map((c:any)=>({id:String(c.id??''),name:str(c.name)??'Lista',description:str(c.description),
+      ownerId:str(c.ownerId),memberIds:ids(c.memberIds??c.members),pinned:!!c.pinned})).filter(c=>c.id),
+    drafts:arr(raw.drafts).map((d:any)=>({id:String(d.id??''),text:String(d.text??d.content??''),createdAt:str(d.createdAt)})).filter(d=>d.id),
+    scheduledPosts:arr(raw.scheduledPosts).map((d:any)=>({id:String(d.id??''),text:String(d.text??d.content??''),createdAt:str(d.createdAt),scheduledAt:str(d.scheduledAt)})).filter(d=>d.id),
+    settings:(raw.settings&&typeof raw.settings==='object')?raw.settings:{},
+    creatorSubscriptions:arr(raw.creatorSubscriptions), creatorTips:arr(raw.creatorTips),
+    liveStudio:(raw.liveStudio&&typeof raw.liveStudio==='object')?raw.liveStudio:{} };
 }
 
 export async function loadCachedState():Promise<ScorpState|null>{
@@ -260,11 +275,12 @@ export async function updateProfile(patch:{name?:string;bio?:string;avatar?:stri
 export const changeUsername=(username:string)=>apiFetch(ENDPOINTS.username,{method:'PATCH',body:JSON.stringify({username})});
 export const changePassword=(currentPassword:string,newPassword:string)=>
   apiFetch(ENDPOINTS.changePassword,{method:'POST',body:JSON.stringify({currentPassword,newPassword})});
-export async function createPost(text:string,opts:{replyToId?:string;media?:PostMedia[]}={}){
+export async function createPost(text:string,opts:{replyToId?:string;media?:PostMedia[];communityId?:string;audience?:string}={}){
   const me=myId(); if(!me) throw new ApiError('Entre na sua conta para publicar.');
   const post={ id:`p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,7)}`,
     authorId:me, content:text, createdAt:new Date().toISOString(), countryCode:'BR', language:'pt',
-    replyAudience:'everyone', ...(opts.replyToId?{replyToId:opts.replyToId}:{}),
+    replyAudience:opts.audience??'everyone', audience:opts.audience??'everyone',
+    ...(opts.communityId?{communityId:opts.communityId}:{}), ...(opts.replyToId?{replyToId:opts.replyToId}:{}),
     ...(opts.media?.length?{media:opts.media.map(m=>({type:m.type,url:m.url}))}:{}),
     likesCount:0, dislikesCount:0, repostsCount:0, repliesCount:0, bookmarksCount:0, viewsCount:1,
     likedByMe:false, dislikedByMe:false, repostedByMe:false, bookmarkedByMe:false,
@@ -317,3 +333,126 @@ export async function getCloseFriends():Promise<string[]>{
   const r:any=await apiFetch(ENDPOINTS.closeFriends); return ids(r?.friendIds);
 }
 export const setCloseFriends=(friendIds:string[])=>apiFetch(ENDPOINTS.closeFriends,{method:'PUT',body:JSON.stringify({friendIds})});
+
+/* ---- opções de post/perfil e coleções (site: três pontinhos, comunidades,
+   spaces, listas, rascunhos, afiliados, criadores, LGPD, suporte) ---- */
+const uid=(p:string)=>`${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,7)}`;
+function rawPost(id:string){ return arr(lastRawState?.posts).find((p:any)=>String(p.id)===id); }
+export async function deletePost(id:string){
+  if(!rawPost(id)) throw new ApiError('Post não encontrado.');
+  await syncCollections({deletedPostIds:[id],posts:arr(lastRawState.posts).filter((p:any)=>String(p.id)!==id)});
+}
+export async function togglePinPost(id:string):Promise<boolean>{
+  const raw=rawPost(id); if(!raw) throw new ApiError('Post não encontrado.');
+  const next=!raw.pinned;
+  await syncCollections({posts:[{...raw,pinned:next,highlighted:next||raw.highlighted}]});
+  return next;
+}
+export async function hidePost(id:string){ await syncCollections({hiddenPostIds:[id]}); }
+export async function reportPost(id:string,reason:string){
+  await syncCollections({reports:[{id:uid('rep'),postId:id,reporterId:myId(),reason,createdAt:new Date().toISOString()}]});
+}
+export async function toggleMuteUser(userId:string):Promise<boolean>{
+  const cur=ids(lastRawState?.mutedUserIds); const has=cur.includes(userId);
+  // servidor une listas; para desfazer mandamos a coleção via state PUT completo
+  const next=has?cur.filter(i=>i!==userId):[...cur,userId];
+  await putStatePatch({mutedUserIds:next}); return !has;
+}
+export async function toggleBlockUser(userId:string):Promise<boolean>{
+  const cur=ids(lastRawState?.blockedUserIds); const has=cur.includes(userId);
+  const next=has?cur.filter(i=>i!==userId):[...cur,userId];
+  await putStatePatch({blockedUserIds:next}); return !has;
+}
+async function putStatePatch(patch:Record<string,any>){
+  if(!lastRawState) await fetchState();
+  const body={...lastRawState,...patch};
+  const res:any=await apiFetch('/api/state',{method:'PUT',body:JSON.stringify(body)});
+  if(res?.state) lastRawState={...res.state,me:lastRawState?.me,currentUserId:myId()};
+  return res;
+}
+export const saveSettings=(patch:Record<string,any>)=>syncCollections({settings:patch});
+export async function createCommunity(name:string,description=''){
+  const me=myId(); const c={id:uid('com'),name,description,ownerId:me,memberIds:[me],createdAt:new Date().toISOString()};
+  await syncCollections({communities:[c]}); return c.id;
+}
+export async function toggleCommunity(id:string):Promise<boolean>{
+  const me=myId(); const raw=arr(lastRawState?.communities).find((c:any)=>String(c.id)===id);
+  if(!raw) throw new ApiError('Comunidade não encontrada.');
+  const members=ids(raw.memberIds); const has=members.includes(me);
+  await syncCollections({communities:[{...raw,memberIds:has?members.filter(i=>i!==me):[...members,me]}]});
+  return !has;
+}
+export async function createSpace(title:string){
+  const me=myId(); const sp={id:uid('space'),title,hostId:me,participantIds:[me],speakerIds:[me],
+    status:'live',createdAt:new Date().toISOString(),messages:[]};
+  await syncCollections({spaces:[sp]}); return sp.id;
+}
+export async function joinSpace(id:string){
+  const me=myId(); const raw=arr(lastRawState?.spaces).find((c:any)=>String(c.id)===id);
+  if(!raw) throw new ApiError('Space não encontrado.');
+  const parts=ids(raw.participantIds);
+  if(!parts.includes(me)) await syncCollections({spaces:[{...raw,participantIds:[...parts,me]}]});
+}
+export async function endSpace(id:string){
+  const raw=arr(lastRawState?.spaces).find((c:any)=>String(c.id)===id);
+  if(raw) await syncCollections({spaces:[{...raw,status:'ended',endedAt:new Date().toISOString()}]});
+}
+export async function sendSpaceMessage(id:string,text:string){
+  const raw=arr(lastRawState?.spaces).find((c:any)=>String(c.id)===id);
+  if(!raw) throw new ApiError('Space não encontrado.');
+  const msg={id:uid('spm'),senderId:myId(),text,createdAt:new Date().toISOString()};
+  await syncCollections({spaces:[{...raw,messages:[...arr(raw.messages),msg]}]});
+}
+export async function createList(name:string,description=''){
+  const me=myId(); const l={id:uid('list'),name,description,ownerId:me,memberIds:[],pinned:false};
+  await syncCollections({lists:[l]}); return l.id;
+}
+export async function toggleListMember(listId:string,userId:string){
+  const raw=arr(lastRawState?.lists).find((c:any)=>String(c.id)===listId);
+  if(!raw) throw new ApiError('Lista não encontrada.');
+  const members=ids(raw.memberIds); const has=members.includes(userId);
+  await syncCollections({lists:[{...raw,memberIds:has?members.filter(i=>i!==userId):[...members,userId]}]});
+  return !has;
+}
+export async function togglePinList(listId:string){
+  const raw=arr(lastRawState?.lists).find((c:any)=>String(c.id)===listId);
+  if(raw) await syncCollections({lists:[{...raw,pinned:!raw.pinned}]});
+}
+export async function saveDraft(text:string,scheduledAt?:string){
+  const d={id:uid('draft'),text,createdAt:new Date().toISOString(),...(scheduledAt?{scheduledAt}:{})};
+  await syncCollections(scheduledAt?{scheduledPosts:[d]}:{drafts:[d]}); return d.id;
+}
+export async function deleteDraft(id:string,scheduled=false){
+  const key=scheduled?'scheduledPosts':'drafts';
+  await putStatePatch({[key]:arr(lastRawState?.[key]).filter((d:any)=>String(d.id)!==id)});
+}
+export async function setSecondaryAccount(userId:string|null){
+  const me=myId(); const raw=arr(lastRawState?.users).find((u:any)=>String(u.id)===me);
+  if(!raw) throw new ApiError('Sessão não carregada.');
+  await syncCollections({users:[{...raw,secondaryAccountId:userId,
+    affiliatedAccountIds:userId?[userId]:[]}]});
+}
+export async function sendTip(toUserId:string,amount:number){
+  await syncCollections({creatorTips:[{id:uid('tip'),fromUserId:myId(),toUserId,amount,
+    createdAt:new Date().toISOString(),status:'registrada'}]});
+}
+export async function toggleCreatorSubscription(creatorId:string):Promise<boolean>{
+  const me=myId(); const cur=arr(lastRawState?.creatorSubscriptions);
+  const existing=cur.find((x:any)=>String(x.subscriberId)===me&&String(x.creatorId)===creatorId&&x.status!=='cancelled');
+  if(existing){ await putStatePatch({creatorSubscriptions:cur.map((x:any)=>x.id===existing.id?{...x,status:'cancelled'}:x)}); return false; }
+  await syncCollections({creatorSubscriptions:[{id:uid('sub'),subscriberId:me,creatorId,
+    status:'active',createdAt:new Date().toISOString()}]});
+  return true;
+}
+export async function openSupportTicket(subject:string,message:string){
+  await syncCollections({supportTickets:[{id:uid('ticket'),userId:myId(),subject,message,
+    status:'aberto',createdAt:new Date().toISOString()}]});
+}
+export async function lgpdRequest(kind:string){
+  await syncCollections({lgpdRequests:[{id:uid('lgpd'),userId:myId(),kind,
+    status:'protocolado',createdAt:new Date().toISOString()}]});
+}
+export async function setLiveStudio(patch:Record<string,any>){
+  await syncCollections({liveStudio:{...(lastRawState?.liveStudio??{}),...patch}});
+}
+export const postShareUrl=(id:string)=>`https://oneseek2-pixel.github.io/scorp-teste/#post/${id}`;

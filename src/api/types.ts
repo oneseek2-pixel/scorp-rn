@@ -6,16 +6,23 @@ export interface PostMedia { type:'image'|'video'|'file'; url:string; }
 export interface Post { id:string; author:User; text:string; createdAt?:string;
   imageUrl?:string; videoUrl?:string; media:PostMedia[]; replyToId?:string; coAuthorIds:string[];
   likes:number; reposts:number; comments:number; bookmarks:number; views:number;
-  liked?:boolean; reposted?:boolean; bookmarked?:boolean; highlighted?:boolean; }
+  liked?:boolean; reposted?:boolean; bookmarked?:boolean; highlighted?:boolean; pinned?:boolean; communityId?:string; audience?:string; }
 export interface ShortVideo { id:string; author:User; caption?:string; videoUrl?:string; posterUrl?:string; likes:number; comments:number; liked?:boolean; }
 export interface AppNotification { id:string; text:string; createdAt?:string; actor?:User; read?:boolean; postId?:string; }
 export interface Message { id:string; text:string; mine:boolean; senderId?:string; createdAt?:string; read?:boolean; }
 export interface Conversation { id:string; user:User; participantIds:string[]; messages:Message[];
   lastMessage?:string; updatedAt?:string; unread?:number; isRequest?:boolean; requestForUserId?:string; }
+export interface Community { id:string; name:string; description?:string; ownerId?:string; memberIds:string[]; createdAt?:string; }
+export interface SpaceRoom { id:string; title:string; hostId?:string; participantIds:string[]; speakerIds:string[];
+  status:string; createdAt?:string; messages:{id:string;senderId?:string;text:string;createdAt?:string}[]; }
+export interface UserList { id:string; name:string; description?:string; ownerId?:string; memberIds:string[]; pinned?:boolean; }
+export interface Draft { id:string; text:string; createdAt?:string; scheduledAt?:string; }
 export interface ScorpState { me?:User|null; users:User[]; posts:Post[]; allPosts:Post[]; followingPosts:Post[];
   followEdges:Record<string,string[]>; shorts:ShortVideo[]; notifications:AppNotification[];
   conversations:Conversation[]; suggestedUsers:User[]; trends:string[];
-  mutedUserIds:string[]; blockedUserIds:string[]; closeFriendIds:string[]; }
+  mutedUserIds:string[]; blockedUserIds:string[]; closeFriendIds:string[]; hiddenPostIds:string[];
+  communities:Community[]; spaces:SpaceRoom[]; lists:UserList[]; drafts:Draft[]; scheduledPosts:Draft[];
+  settings:Record<string,any>; creatorSubscriptions:any[]; creatorTips:any[]; liveStudio:Record<string,any>; }
 export const emptyState: ScorpState = { me:null, users:[], posts:[], allPosts:[], followingPosts:[],
   followEdges:{}, shorts:[], notifications:[], conversations:[], suggestedUsers:[], trends:[],
-  mutedUserIds:[], blockedUserIds:[], closeFriendIds:[] };
+  mutedUserIds:[], blockedUserIds:[], closeFriendIds:[], hiddenPostIds:[], communities:[], spaces:[], lists:[], drafts:[], scheduledPosts:[], settings:{}, creatorSubscriptions:[], creatorTips:[], liveStudio:{} };

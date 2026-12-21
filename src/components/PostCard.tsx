@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Bookmark, Heart, MessageCircle, Play, Repeat2, Share as ShareIcon } from 'lucide-react-native';
+import { BarChart3, Bookmark, Copy, EyeOff, Flag, Heart, Link2, MessageCircle, MoreHorizontal, Pin, Play, Repeat2, Share as ShareIcon, Trash2, UserMinus, UserPlus, VolumeX } from 'lucide-react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
-import { bookmarkPost, likePost, repostPost } from '@/api/client';
+import { bookmarkPost, deletePost, hidePost, likePost, postShareUrl, reportPost, repostPost, toggleBlockUser, toggleFollow, toggleMuteUser, togglePinPost } from '@/api/client';
 import type { Post } from '@/api/types';
 import { spacing, useTheme } from '@/theme';
-import { Avatar, Seals } from './ui';
+import { Avatar, Seals, Sheet } from './ui';
+import { useAppState } from '@/state/AppState';
 
 function timeAgo(iso?:string){
   if(!iso) return ''; const t=Date.parse(iso); if(Number.isNaN(t)) return iso;
@@ -24,7 +25,9 @@ const fmt=(n:number)=>n>=1000?`${(n/1000).toFixed(1).replace('.',',')} mil`:Stri
  * configurável em Configurações, com caixinha atrás mostrando o ícone.
  */
 export function PostCard({post,onActionError,feed=false}:{post:Post;onActionError?:(m:string)=>void;feed?:boolean}){
-  const {theme,swipeGestures,hideFeedMetrics}=useTheme();
+  const {theme,swipeGestures,hideFeedMetrics}=useTheme(); const {state,refresh}=useAppState();
+  const [menu,setMenu]=useState(false); const isMine=!!state.me&&post.author.id===state.me.id;
+  const followingAuthor=!!state.me&&(state.followEdges[state.me.id]??[]).includes(post.author.id);
   const showMetrics=!(feed&&hideFeedMetrics); // so o feed esconde; post aberto/perfil/busca mostram tudo
   const [liked,setLiked]=useState(!!post.liked); const [likes,setLikes]=useState(post.likes);
   const [reposted,setReposted]=useState(!!post.reposted); const [reposts,setReposts]=useState(post.reposts);
@@ -56,12 +59,21 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
       <Animated.View style={[{flexDirection:'row',gap:12,paddingHorizontal:spacing.lg,paddingVertical:14,backgroundColor:theme.bg},cardAnim]}>
         <Avatar user={post.author} size={48} onPress={openProfile}/>
         <View style={{flex:1,gap:3}}>
-          <Pressable onPress={openProfile} style={{flexDirection:'row',alignItems:'center',gap:5,flexWrap:'wrap'}}>
-            <Text style={{color:theme.text,fontWeight:'800',fontSize:15}}>{post.author.name}</Text>
-            <Seals user={post.author}/>
-            <Text style={{color:theme.muted,fontSize:14}}>@{post.author.username}{post.createdAt?` · ${timeAgo(post.createdAt)}`:''}</Text>
-          </Pressable>
-          {post.text?<Pressable onPress={openPost}><Text style={{color:theme.text,fontSize:15,lineHeight:21}}>{post.text}</Text></Pressable>:null}
+          <View style={{flexDirection:'row',alignItems:'center'}}>
+            <Pressable onPress={openProfile} style={{flex:1,flexDirection:'row',alignItems:'center',gap:5,flexWrap:'wrap'}}>
+              <Text style={{color:theme.text,fontWeight:'800',fontSize:15}}>{post.author.name}</Text>
+              <Seals user={post.author}/>
+              <Text style={{color:theme.muted,fontSize:14}}>@{post.author.username}{post.createdAt?` · ${timeAgo(post.createdAt)}`:''}</Text>
+              {post.pinned?<Text style={{color:theme.muted,fontSize:12,fontWeight:'700'}}>· Fixado</Text>:null}
+            </Pressable>
+            <Pressable onPress={()=>setMenu(true)} hitSlop={10} accessibilityLabel="Opções do post">
+              <MoreHorizontal size={20} color={theme.muted}/></Pressable>
+          </View>
+          {post.text?<Text style={{color:theme.text,fontSize:15,lineHeight:21}} onPress={openPost}>
+            {post.text.split(/(#[\p{L}0-9_]+)/gu).map((part,i)=>part.startsWith('#')
+              ?<Text key={i} style={{color:theme.text,fontWeight:'700'}}
+                  onPress={()=>router.push(`/hashtag/${encodeURIComponent(part.slice(1))}` as any)}>{part}</Text>
+              :<Text key={i}>{part}</Text>)}</Text>:null}
           {post.imageUrl?<Pressable onPress={openPost}><Image source={{uri:post.imageUrl}} style={{width:'100%',aspectRatio:16/10,borderRadius:16,marginTop:8,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>:null}
           {post.videoUrl?<Pressable onPress={()=>router.push('/shorts' as any)} style={{width:'100%',aspectRatio:16/10,borderRadius:16,marginTop:8,backgroundColor:'#000',alignItems:'center',justifyContent:'center'}}>
             <View style={{backgroundColor:'rgba(255,255,255,0.16)',borderRadius:999,padding:16}}><Play size={30} color="#fff" fill="#fff"/></View>
@@ -76,5 +88,39 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
         </View>
       </Animated.View>
     </GestureDetector>
+    <Sheet visible={menu} onClose={()=>setMenu(false)}>
+      <View style={{gap:2}}>
+        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>Opções do post · @{post.author.username}</Text>
+        {opt(<Bookmark size={21} color={theme.text}/>,saved?'Remover dos salvos':'Salvar',async()=>{ await doSave(); return saved?'Removido dos salvos.':'Salvo em Salvos.'; })}
+        {opt(<Link2 size={21} color={theme.text}/>,'Copiar link do post',async()=>{
+          await Share.share({message:postShareUrl(post.id)}).catch(()=>{}); return 'Link pronto para compartilhar.'; })}
+        {opt(<Copy size={21} color={theme.text}/>,'Copiar texto',async()=>{
+          await Share.share({message:post.text}).catch(()=>{}); return 'Texto pronto para compartilhar.'; })}
+        {opt(<BarChart3 size={21} color={theme.text}/>,'Ver estatísticas do post',async()=>
+          `${post.views} visualizações · ${likes} curtidas · ${reposts} reposts · ${post.comments} comentários · ${post.bookmarks} salvos`)}
+        {!isMine&&post.author.id?opt(followingAuthor?<UserMinus size={21} color={theme.text}/>:<UserPlus size={21} color={theme.text}/>,
+          followingAuthor?`Deixar de seguir @${post.author.username}`:`Seguir @${post.author.username}`,
+          async()=> (await toggleFollow(post.author.id))?`Você seguiu @${post.author.username}.`:`Você deixou de seguir @${post.author.username}.`):null}
+        {!isMine?opt(<VolumeX size={21} color={theme.text}/>,`Silenciar @${post.author.username}`,
+          async()=> (await toggleMuteUser(post.author.id))?`@${post.author.username} silenciado. Desfaça em Configurações → Privacidade.`:`@${post.author.username} dessilenciado.`):null}
+        {!isMine?opt(<EyeOff size={21} color={theme.text}/>,'Não tenho interesse neste post',
+          async()=>{ await hidePost(post.id); return 'Post ocultado do seu feed.'; }):null}
+        {!isMine?opt(<Flag size={21} color={theme.danger}/>,'Denunciar post',
+          async()=>{ await reportPost(post.id,'Denúncia pelo app'); return 'Denúncia enviada. Obrigado por avisar.'; },true):null}
+        {!isMine?opt(<Trash2 size={21} color={theme.danger}/>,'Bloquear conta',
+          async()=> (await toggleBlockUser(post.author.id))?`@${post.author.username} bloqueado.`:`@${post.author.username} desbloqueado.`,true):null}
+        {isMine?opt(<Pin size={21} color={theme.text}/>,post.pinned?'Desafixar do perfil':'Fixar no perfil',
+          async()=> (await togglePinPost(post.id))?'Post fixado no perfil.':'Post desafixado.'):null}
+        {isMine?opt(<Trash2 size={21} color={theme.danger}/>,'Excluir post',
+          async()=>{ await deletePost(post.id); return 'Post excluído.'; },true):null}
+      </View>
+    </Sheet>
   </View>;
+  function opt(icon:React.ReactNode,label:string,fn:()=>Promise<string>,danger=false){
+    return <Pressable key={label} onPress={async()=>{ setMenu(false);
+        try{ const m=await fn(); if(m) onActionError?.(m); refresh(true); }
+        catch(e:any){ onActionError?.(e?.message??'Não foi possível agora.'); } }}
+      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:13,opacity:pressed?0.6:1})}>
+      {icon}<Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text></Pressable>;
+  }
 }
