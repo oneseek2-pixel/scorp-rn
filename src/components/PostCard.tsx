@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { BarChart3, Bookmark, Copy, EyeOff, Flag, Heart, Link2, MessageCircle, MoreHorizontal, Pin, Repeat2, Share as ShareIcon, Trash2, UserMinus, UserPlus, VolumeX } from 'lucide-react-native';
+import { BarChart3, Bookmark, Copy, Eye, EyeOff, Flag, Heart, Link2, MessageCircle, MoreHorizontal, Pin, Quote, Repeat2, Rocket, Share as ShareIcon, ThumbsDown, Trash2, UserMinus, UserPlus, Users, VolumeX, X } from 'lucide-react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
-import { bookmarkPost, deletePost, hidePost, likePost, postShareUrl, reportPost, repostPost, toggleBlockUser, toggleFollow, toggleMuteUser, togglePinPost } from '@/api/client';
+import { bookmarkPost, boostPost, deletePost, dislikePost, hidePost, likePost, postShareUrl, reportPost, repostPost, toggleBlockUser, toggleFollow, toggleMuteUser, togglePinPost, votePoll } from '@/api/client';
 import type { Post } from '@/api/types';
 import { spacing, useTheme } from '@/theme';
 import { Avatar, ConfirmSheet, Seals, Sheet } from './ui';
@@ -28,6 +28,8 @@ const fmt=(n:number)=>n>=1000?`${(n/1000).toFixed(1).replace('.',',')} mil`:Stri
 export function PostCard({post,onActionError,feed=false}:{post:Post;onActionError?:(m:string)=>void;feed?:boolean}){
   const {theme,swipeGestures,hideFeedMetrics}=useTheme(); const {state,refresh}=useAppState();
   const [menu,setMenu]=useState(false); const [share,setShare]=useState(false);
+  const [repostSheet,setRepostSheet]=useState(false); const [lightbox,setLightbox]=useState<string|null>(null);
+  const [voted,setVoted]=useState<string|undefined>(post.poll?.votedOptionId);
   const [confirm,setConfirm]=useState<null|{title:string;body:string;label:string;fn:()=>Promise<string>}>(null); const isMine=!!state.me&&post.author.id===state.me.id;
   const followingAuthor=!!state.me&&(state.followEdges[state.me.id]??[]).includes(post.author.id);
   const showMetrics=!(feed&&hideFeedMetrics); // so o feed esconde; post aberto/perfil/busca mostram tudo
@@ -71,18 +73,70 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
             <Pressable onPress={()=>setMenu(true)} hitSlop={10} accessibilityLabel="Opções do post">
               <MoreHorizontal size={20} color={theme.muted}/></Pressable>
           </View>
+          {(post.boosted||post.visibility==='close_friends'||post.isArticle||post.communityId||post.location)?
+            <Text style={{color:theme.muted,fontSize:12.5,fontWeight:'600'}}>
+              {[post.boosted?'Impulsionado':null,post.visibility==='close_friends'?'Amigos próximos':null,
+                post.isArticle?'Artigo':null,
+                post.communityId?state.communities.find(c=>c.id===post.communityId)?.name:null,
+                post.location].filter(Boolean).join(' · ')}</Text>:null}
+          {post.coAuthorIds.length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:6,alignItems:'center'}}>
+            <Users size={14} color={theme.muted}/>
+            <Text style={{color:theme.muted,fontSize:13}}>com </Text>
+            {post.coAuthorIds.map(id=>{ const u=state.users.find(x=>x.id===id); if(!u) return null;
+              return <Pressable key={id} onPress={()=>router.push(`/perfil/${u.username}` as any)}>
+                <Text style={{color:theme.text,fontWeight:'700',fontSize:13}}>@{u.username}</Text></Pressable>; })}
+          </View>:null}
+          {post.articleTitle?<Text style={{color:theme.text,fontWeight:'800',fontSize:18,lineHeight:24}} onPress={openPost}>{post.articleTitle}</Text>:null}
           {post.text?<Text style={{color:theme.text,fontSize:15,lineHeight:21}} onPress={openPost}>
-            {post.text.split(/(#[\p{L}0-9_]+)/gu).map((part,i)=>part.startsWith('#')
+            {post.text.split(/(#[\p{L}0-9_]+|@[A-Za-z0-9_]+)/gu).map((part,i)=>part.startsWith('@')
+              ?<Text key={i} style={{color:theme.text,fontWeight:'700'}}
+                  onPress={()=>router.push(`/perfil/${part.slice(1)}` as any)}>{part}</Text>
+              :part.startsWith('#')
               ?<Text key={i} style={{color:theme.text,fontWeight:'700'}}
                   onPress={()=>router.push(`/hashtag/${encodeURIComponent(part.slice(1))}` as any)}>{part}</Text>
               :<Text key={i}>{part}</Text>)}</Text>:null}
-          {post.imageUrl&&!post.videoUrl?<Pressable onPress={openPost}><Image source={{uri:post.imageUrl}} style={{width:'100%',aspectRatio:16/10,borderRadius:16,marginTop:8,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>:null}
+          {!post.videoUrl&&post.media.filter(m=>m.type==='image').length?
+            <View style={{flexDirection:'row',flexWrap:'wrap',gap:4,marginTop:8,borderRadius:16,overflow:'hidden'}}>
+              {post.media.filter(m=>m.type==='image').slice(0,4).map(m=>(
+                <Pressable key={m.url} onPress={()=>setLightbox(m.url)}
+                  style={{flexGrow:1,flexBasis:post.media.filter(x=>x.type==='image').length>1?'48%':'100%'}}>
+                  <Image source={{uri:m.url}} style={{width:'100%',aspectRatio:post.media.filter(x=>x.type==='image').length>1?1:16/10,backgroundColor:theme.surface}} contentFit="cover"/>
+                </Pressable>))}
+            </View>:null}
           {post.videoUrl?<FeedVideo url={post.videoUrl} poster={post.imageUrl}/>:null}
+          {post.poll?<View style={{gap:8,marginTop:10}}>
+            {post.poll.options.map(o=>{ const total=post.poll!.options.reduce((a,x)=>a+x.votes,0);
+              const pct=total?Math.round(o.votes/total*100):0; const mine=voted===o.id;
+              return <Pressable key={o.id} disabled={!!voted} onPress={async()=>{
+                  setVoted(o.id);
+                  try{ await votePoll(post.id,o.id); refresh(true); }
+                  catch(e:any){ setVoted(undefined); onActionError?.(e?.message??'Não foi possível votar.'); } }}
+                style={{borderWidth:1,borderColor:mine?theme.text:theme.border,borderRadius:12,padding:12,overflow:'hidden'}}>
+                {voted?<View style={{position:'absolute',left:0,top:0,bottom:0,width:`${pct}%`,backgroundColor:theme.surfaceMuted}}/>:null}
+                <View style={{flexDirection:'row',justifyContent:'space-between'}}>
+                  <Text style={{color:theme.text,fontWeight:mine?'800':'600'}}>{o.text}</Text>
+                  {voted?<Text style={{color:theme.muted,fontWeight:'700'}}>{pct}%</Text>:null}
+                </View></Pressable>; })}
+            <Text style={{color:theme.muted,fontSize:13}}>{post.poll.options.reduce((a,x)=>a+x.votes,0)} votos</Text>
+          </View>:null}
+          {post.quotePostId?(()=>{ const q=state.allPosts.find(x=>x.id===post.quotePostId);
+            if(!q) return <View style={{borderWidth:1,borderColor:theme.border,borderRadius:16,padding:14,marginTop:10}}>
+              <Text style={{color:theme.muted}}>Post citado não está mais disponível.</Text></View>;
+            return <Pressable onPress={()=>router.push(`/post/${q.id}` as any)}
+              style={{borderWidth:1,borderColor:theme.border,borderRadius:16,padding:14,marginTop:10,gap:4}}>
+              <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
+                <Avatar user={q.author} size={24}/>
+                <Text style={{color:theme.text,fontWeight:'800',fontSize:14}}>{q.author.name}</Text>
+                <Text style={{color:theme.muted,fontSize:13}}>@{q.author.username}</Text></View>
+              {q.text?<Text style={{color:theme.text,fontSize:14.5,lineHeight:20}} numberOfLines={4}>{q.text}</Text>:null}
+              {q.imageUrl?<Image source={{uri:q.imageUrl}} style={{width:'100%',aspectRatio:16/9,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/>:null}
+            </Pressable>; })():null}
           {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',marginTop:10,paddingRight:8}}>
             {action(<MessageCircle size={19} color={theme.muted}/>,post.comments,openPost)}
-            {action(<Repeat2 size={20} color={reposted?'#00BA7C':theme.muted}/>,reposts,doRepost)}
+            {action(<Repeat2 size={20} color={reposted?'#00BA7C':theme.muted}/>,reposts,()=>setRepostSheet(true))}
             {action(<Heart size={19} color={liked?'#F4212E':theme.muted} fill={liked?'#F4212E':'transparent'}/>,likes,doLike)}
             {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,0,doSave)}
+            {action(<Eye size={18} color={theme.muted}/>,post.views,openPost)}
             {action(<ShareIcon size={18} color={theme.muted}/>,0,()=>setShare(true))}
           </View>:null}
         </View>
@@ -111,6 +165,12 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
           async()=>{ setConfirm({title:`Bloquear @${post.author.username}?`,
             body:'Você não verá mais posts dessa conta e ela não poderá te seguir nem mandar mensagem.',
             label:'Bloquear',fn:async()=> (await toggleBlockUser(post.author.id))?`@${post.author.username} bloqueado.`:`@${post.author.username} desbloqueado.`}); return ''; },true):null}
+        {!isMine?opt(<ThumbsDown size={21} color={theme.text}/>,post.disliked?'Remover não gostei':'Não gostei',
+          async()=>{ await dislikePost(post.id); return post.disliked?'Não gostei removido.':'Marcado como não gostei. Você verá menos posts assim.'; }):null}
+        {opt(<Quote size={21} color={theme.text}/>,'Citar post',
+          async()=>{ router.push(`/compor?quote=${post.id}` as any); return ''; })}
+        {isMine&&!post.boosted?opt(<Rocket size={21} color={theme.text}/>,'Impulsionar grátis',
+          async()=>{ await boostPost(post.id); return 'Post impulsionado no feed.'; }):null}
         {isMine?opt(<Pin size={21} color={theme.text}/>,post.pinned?'Desafixar do perfil':'Fixar no perfil',
           async()=> (await togglePinPost(post.id))?'Post fixado no perfil.':'Post desafixado.'):null}
         {isMine?opt(<Trash2 size={21} color={theme.danger}/>,'Excluir post',
@@ -125,6 +185,27 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
         {shareOpt(<Copy size={21} color={theme.text}/>,'Copiar texto',post.text||postShareUrl(post.id))}
         {shareOpt(<ShareIcon size={21} color={theme.text}/>,'Enviar para…',`${post.text?post.text+'\n':''}${postShareUrl(post.id)}`)}
         {shareOpt(<Bookmark size={21} color={theme.text}/>,saved?'Remover dos salvos':'Salvar post',null)}
+      </View>
+    </Sheet>
+    <Sheet visible={repostSheet} onClose={()=>setRepostSheet(false)}>
+      <View style={{gap:2}}>
+        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>Repostar</Text>
+        <Pressable onPress={async()=>{ setRepostSheet(false); await doRepost(); }}
+          style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:13}}>
+          <Repeat2 size={21} color={theme.text}/>
+          <Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>{reposted?'Desfazer repost':'Repostar'}</Text></Pressable>
+        <Pressable onPress={()=>{ setRepostSheet(false); router.push(`/compor?quote=${post.id}` as any); }}
+          style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:13}}>
+          <Quote size={21} color={theme.text}/>
+          <Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>Citar post</Text></Pressable>
+      </View>
+    </Sheet>
+    {lightbox?<View style={{position:'absolute',top:0,left:0,right:0,bottom:0}}/>:null}
+    <Sheet visible={!!lightbox} onClose={()=>setLightbox(null)}>
+      <View style={{gap:12}}>
+        {lightbox?<Image source={{uri:lightbox}} style={{width:'100%',aspectRatio:1,borderRadius:16,backgroundColor:theme.surface}} contentFit="contain"/>:null}
+        <Pressable onPress={()=>setLightbox(null)} style={{flexDirection:'row',gap:10,alignItems:'center',justifyContent:'center',paddingVertical:8}}>
+          <X size={20} color={theme.text}/><Text style={{color:theme.text,fontWeight:'700'}}>Fechar</Text></Pressable>
       </View>
     </Sheet>
     <ConfirmSheet visible={!!confirm} title={confirm?.title??''} body={confirm?.body}

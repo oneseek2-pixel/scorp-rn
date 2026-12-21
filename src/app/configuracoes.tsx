@@ -187,7 +187,7 @@ export default function Configuracoes(){
           style={{flexDirection:'row',gap:12,alignItems:'center',paddingVertical:6}}>
           <LogOut size={20} color={theme.danger}/><Text style={{color:theme.danger,fontWeight:'700',fontSize:15}}>Sair da conta</Text></Pressable>
         {notice?<Pressable onPress={()=>setNotice(null)}><Text style={{color:theme.muted,lineHeight:19}}>{notice}</Text></Pressable>:null}
-        <Text style={{color:theme.faint,fontSize:12}}>SCØRP 6.0.5 · app React Native (sem WebView)</Text>
+        <Text style={{color:theme.faint,fontSize:12}}>SCØRP 6.0.7 · app React Native (sem WebView)</Text>
       </View>
     </ScrollView>
   </SafeAreaView>;

@@ -38,15 +38,17 @@ export function FeedVideo({url,poster}:{url:string;poster?:string}){
     <Pressable onPress={toggle} accessibilityLabel={playing?'Pausar vídeo':'Tocar vídeo'}
       style={{position:'absolute',top:0,left:0,right:0,bottom:0,alignItems:'center',justifyContent:'center'}}>
       {loading&&!failed?<ActivityIndicator color="#fff" size="large"/>:null}
-      {!playing&&!loading&&!failed?<View style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:16}}>
-        <Play size={30} color="#fff" fill="#fff"/></View>:null}
+      {!playing&&!loading&&!failed?<View style={{position:'absolute',left:'50%',top:'50%',width:62,height:62,
+        marginLeft:-31,marginTop:-31,backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,
+        alignItems:'center',justifyContent:'center'}}>
+        <Play size={30} color="#fff" fill="#fff" style={{marginLeft:4}}/></View>:null}
       {failed?<View style={{alignItems:'center',gap:8,padding:16}}>
         <Text style={{color:'#fff',fontWeight:'700',textAlign:'center'}}>Não deu para carregar o vídeo</Text>
         <Text style={{color:'rgba(255,255,255,0.75)',fontSize:13}}>Toque para tentar de novo</Text></View>:null}
     </Pressable>
     <View style={{position:'absolute',left:10,bottom:10,backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,
       paddingHorizontal:10,paddingVertical:4,flexDirection:'row',gap:5,alignItems:'center'}}>
-      {playing?<Pause size={13} color="#fff" fill="#fff"/>:<Play size={13} color="#fff" fill="#fff"/>}
+      {playing?<Pause size={13} color="#fff" fill="#fff"/>:null}
       <Text style={{color:'#fff',fontSize:12,fontWeight:'700'}}>Vídeo</Text>
     </View>
     <View style={{position:'absolute',right:10,bottom:10,flexDirection:'row',gap:8}}>

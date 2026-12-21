@@ -1,62 +1,154 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useVideoPlayer, VideoView } from 'expo-video';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { createPost } from '@/api/client';
+import { ArrowUpDown, ImagePlus, X } from 'lucide-react-native';
+import { createPost, registerView, uploadMedia } from '@/api/client';
+import type { PostMedia } from '@/api/types';
 import { PostCard } from '@/components/PostCard';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { Avatar, EmptyState } from '@/components/ui';
+import { Avatar, EmptyState, Seals, Sheet } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 
-function VideoBlock({url}:{url:string}){
-  const player=useVideoPlayer(url,p=>{p.loop=true;});
-  return <VideoView player={player} style={{width:'100%',aspectRatio:9/12,maxHeight:520,backgroundColor:'#000'}}
-    contentFit="contain" nativeControls/>;
-}
+const fullDate=(iso?:string)=>{
+  if(!iso) return ''; const d=new Date(iso); if(Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString('pt-BR',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short',year:'numeric'});
+};
+
+/** Detalhe do post igual ao site: thread, estatísticas com listas de quem
+ *  curtiu/repostou/salvou/viu, respostas encadeadas e responder com mídia. */
 export default function PostAberto(){
   const {id}=useLocalSearchParams<{id:string}>(); const {theme}=useTheme();
   const {state,refresh,signedIn}=useAppState();
   const [text,setText]=useState(''); const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState<string|null>(null);
-  useEffect(()=>{ refresh(true); },[]);
+  const [list,setList]=useState<null|{title:string;ids:string[]}>(null);
+  const [sort,setSort]=useState<'recentes'|'populares'>('recentes');
+  const [sortSheet,setSortSheet]=useState(false);
+  const [media,setMedia]=useState<{uri:string;type:'image'|'video';mimeType:string;fileName:string}|null>(null);
+  useEffect(()=>{ refresh(true); if(id) registerView(id); },[id]);
   const post=state.allPosts.find(p=>p.id===id);
+  const parent=post?.replyToId?state.allPosts.find(p=>p.id===post.replyToId):undefined;
   const replies=state.allPosts.filter(p=>p.replyToId===id)
-    .sort((a,b)=>(Date.parse(a.createdAt??'')||0)-(Date.parse(b.createdAt??'')||0));
+    .sort((a,b)=>sort==='populares'?(b.likes+b.comments)-(a.likes+a.comments)
+      :(Date.parse(a.createdAt??'')||0)-(Date.parse(b.createdAt??'')||0));
+  const pick=async()=>{
+    const perm=await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if(!perm.granted) return setNotice('Permita o acesso às fotos e vídeos para anexar mídia.');
+    const r=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images','videos'],quality:0.85,videoMaxDuration:180});
+    if(r.canceled||!r.assets?.[0]) return; const a=r.assets[0];
+    const type=a.type==='video'?'video':'image';
+    setMedia({uri:a.uri,type,mimeType:a.mimeType??(type==='video'?'video/mp4':'image/jpeg'),
+      fileName:a.fileName??`scorp-${Date.now()}.${type==='video'?'mp4':'jpg'}`});
+  };
   const reply=async()=>{
     if(!signedIn) return router.push('/login' as any);
-    if(!text.trim()||!post) return; setBusy(true); setNotice(null);
-    try{ await createPost(text.trim(),{replyToId:post.id}); setText(''); await refresh(); }
-    catch(e:any){ setNotice(e?.message??'Não foi possível responder agora.'); }
+    if((!text.trim()&&!media)||!post) return; setBusy(true); setNotice(null);
+    try{
+      let uploaded:PostMedia[]|undefined;
+      if(media){ const url=await uploadMedia(media.uri,media.mimeType,media.fileName);
+        uploaded=[{type:media.type,url}]; }
+      await createPost(text.trim(),{replyToId:post.id,media:uploaded});
+      setText(''); setMedia(null); await refresh();
+    }catch(e:any){ setNotice(e?.message??'Não foi possível responder agora.'); }
     finally{ setBusy(false); }
   };
   if(!post) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Post"/>
     <EmptyState title="Post não encontrado" body="Ele pode ter sido apagado. Volte e atualize o feed."/>
   </SafeAreaView>;
+  const stat=(label:string,count:number,ids:string[])=>(
+    <Pressable onPress={()=>setList({title:label,ids})} hitSlop={6}
+      style={{flexDirection:'row',gap:5,alignItems:'center'}}>
+      <Text style={{color:theme.text,fontWeight:'800',fontSize:14}}>{count}</Text>
+      <Text style={{color:theme.muted,fontSize:14}}>{label}</Text></Pressable>);
   return <SafeAreaView edges={['top','bottom']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Post"/>
     <FlatList data={replies} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:24}}
       ListHeaderComponent={<View>
+        {parent?<><Text style={{color:theme.muted,fontSize:13,fontWeight:'700',paddingHorizontal:spacing.lg,paddingTop:12}}>
+          Respondendo a @{parent.author.username}</Text>
+          <PostCard post={parent} onActionError={setNotice}/></>:null}
         <PostCard post={post} onActionError={setNotice}/>
-        {post.videoUrl?<VideoBlock url={post.videoUrl}/>:null}
-        {post.media.filter(m=>m.type==='image').slice(1).map(m=>(
-          <Image key={m.url} source={{uri:m.url}} style={{width:'100%',aspectRatio:16/10,backgroundColor:theme.surface}} contentFit="cover"/>))}
-        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,letterSpacing:0.6,paddingHorizontal:spacing.lg,paddingTop:18,paddingBottom:6}}>
-          RESPOSTAS{replies.length?` · ${replies.length}`:''}</Text>
+        <View style={{paddingHorizontal:spacing.lg,paddingTop:12,gap:12,
+          borderBottomWidth:0.5,borderBottomColor:theme.border,paddingBottom:14}}>
+          {post.createdAt?<Text style={{color:theme.muted,fontSize:13.5}}>{fullDate(post.createdAt)}</Text>:null}
+          <View style={{flexDirection:'row',flexWrap:'wrap',gap:18}}>
+            {stat('Curtidas',post.likes,post.likedByIds)}
+            {stat('Reposts',post.reposts,post.repostedByIds)}
+            {stat('Comentários',post.comments,replies.map(r=>r.author.id))}
+            {stat('Salvos',post.bookmarks,post.bookmarkedByIds)}
+            {stat('Visualizações',post.views,post.viewedByIds)}
+          </View>
+        </View>
+        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',
+          paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:6}}>
+          <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,letterSpacing:0.6}}>
+            RESPOSTAS{replies.length?` · ${replies.length}`:''}</Text>
+          <Pressable onPress={()=>setSortSheet(true)} hitSlop={8}
+            style={{flexDirection:'row',gap:6,alignItems:'center'}}>
+            <ArrowUpDown size={15} color={theme.muted}/>
+            <Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>
+              {sort==='recentes'?'Mais recentes':'Mais populares'}</Text></Pressable>
+        </View>
       </View>}
-      renderItem={({item})=><PostCard post={item} onActionError={setNotice}/>}
+      renderItem={({item})=>{
+        const nested=state.allPosts.filter(p=>p.replyToId===item.id);
+        return <View>
+          <PostCard post={item} onActionError={setNotice}/>
+          {nested.map(n=><View key={n.id} style={{marginLeft:36,borderLeftWidth:2,borderLeftColor:theme.border}}>
+            <PostCard post={n} onActionError={setNotice}/></View>)}
+        </View>; }}
       ListEmptyComponent={<EmptyState title="Sem respostas ainda" body="Seja a primeira pessoa a responder."/>}/>
     {notice?<Text style={{color:theme.muted,paddingHorizontal:spacing.lg,paddingBottom:6}}>{notice}</Text>:null}
+    {media?<View style={{paddingHorizontal:spacing.lg,paddingBottom:8}}>
+      {media.type==='image'
+        ?<Image source={{uri:media.uri}} style={{width:120,aspectRatio:1,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/>
+        :<Text style={{color:theme.muted,fontWeight:'700'}}>Vídeo anexado</Text>}
+      <Pressable onPress={()=>setMedia(null)} hitSlop={8}
+        style={{position:'absolute',top:6,left:spacing.lg+104,backgroundColor:'rgba(0,0,0,0.6)',borderRadius:999,padding:5}}>
+        <X size={15} color="#fff"/></Pressable>
+    </View>:null}
     <View style={{flexDirection:'row',gap:10,alignItems:'center',padding:spacing.md,borderTopWidth:0.5,borderTopColor:theme.border}}>
       <Avatar user={state.me} size={36}/>
+      <Pressable onPress={pick} hitSlop={8} accessibilityLabel="Anexar foto ou vídeo">
+        <ImagePlus size={24} color={theme.text}/></Pressable>
       <TextInput value={text} onChangeText={setText} placeholder="Responder…" placeholderTextColor={theme.faint}
         maxLength={280} style={{flex:1,backgroundColor:theme.input,color:theme.text,borderRadius:radius.pill,paddingHorizontal:16,paddingVertical:11,fontSize:15}}/>
-      <Pressable onPress={reply} disabled={busy||!text.trim()}
-        style={{backgroundColor:theme.publish,borderRadius:radius.pill,paddingVertical:10,paddingHorizontal:16,opacity:!text.trim()?0.45:1}}>
+      <Pressable onPress={reply} disabled={busy||(!text.trim()&&!media)}
+        style={{backgroundColor:theme.publish,borderRadius:radius.pill,paddingVertical:10,paddingHorizontal:16,opacity:!text.trim()&&!media?0.45:1}}>
         {busy?<ActivityIndicator color={theme.publishText}/>:<Text style={{color:theme.publishText,fontWeight:'800'}}>Responder</Text>}</Pressable>
     </View>
+    <Sheet visible={!!list} onClose={()=>setList(null)}>
+      <View style={{gap:4}}>
+        <Text style={{color:theme.text,fontWeight:'800',fontSize:17,paddingBottom:8}}>{list?.title}</Text>
+        {(list?.ids??[]).length===0?<Text style={{color:theme.muted,lineHeight:20}}>Ninguém por aqui ainda.</Text>:null}
+        {[...new Set(list?.ids??[])].map(uid=>{ const u=state.users.find(x=>x.id===uid); if(!u) return null;
+          return <Pressable key={uid} onPress={()=>{ setList(null); router.push(`/perfil/${u.username}` as any); }}
+            style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:9}}>
+            <Avatar user={u} size={44}/>
+            <View style={{flex:1}}>
+              <View style={{flexDirection:'row',gap:5,alignItems:'center'}}>
+                <Text style={{color:theme.text,fontWeight:'800'}}>{u.name}</Text><Seals user={u}/></View>
+              <Text style={{color:theme.muted}}>@{u.username}</Text>
+            </View></Pressable>; })}
+      </View>
+    </Sheet>
+    <Sheet visible={sortSheet} onClose={()=>setSortSheet(false)}>
+      <View style={{gap:2}}>
+        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>Ordenar respostas</Text>
+        {(['recentes','populares'] as const).map(k=>(
+          <Pressable key={k} onPress={()=>{ setSort(k); setSortSheet(false); }}
+            style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingVertical:14,
+              backgroundColor:sort===k?theme.surfaceMuted:'transparent',borderRadius:12,paddingHorizontal:12}}>
+            <Text style={{color:theme.text,fontWeight:'700',fontSize:15.5}}>
+              {k==='recentes'?'Mais recentes':'Mais populares'}</Text>
+            {sort===k?<Text style={{color:theme.text,fontWeight:'800'}}>✓</Text>:null}
+          </Pressable>))}
+      </View>
+    </Sheet>
   </SafeAreaView>;
 }

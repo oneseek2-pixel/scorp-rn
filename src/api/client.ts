@@ -40,7 +40,7 @@ export async function apiFetch<T=any>(path:string, init:RequestInit={}):Promise<
   const ctrl=new AbortController(); const timer=setTimeout(()=>ctrl.abort(),90000);
   try{
     const res=await fetch(`${API_BASE}${path}`,{...init,signal:ctrl.signal,
-      headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{}),...(init.headers??{})}});
+      headers:{'Content-Type':'application/json','Cache-Control':'no-cache',...(token?{Authorization:`Bearer ${token}`}:{}),...(init.headers??{})}});
     const text=await res.text(); let data:any=null; try{data=text?JSON.parse(text):null;}catch{data=text;}
     if(!res.ok) throw new ApiError((data&&data.error)||`A Scørp respondeu ${res.status}. Tente de novo em instantes.`,res.status);
     return data as T;
@@ -104,6 +104,13 @@ export function normalizePost(raw:any,usersById?:Map<string,any>,meId='',edges?:
   const likedIds=ids(raw.likedByUserIds??raw.likedBy);
   const repostedIds=ids(raw.repostedByUserIds??raw.repostedBy);
   const bookmarkedIds=ids(raw.bookmarkedByUserIds??raw.bookmarkedBy);
+  const dislikedIds=ids(raw.dislikedByUserIds??raw.dislikedBy);
+  const poll=raw.poll&&Array.isArray(raw.poll.options)&&raw.poll.options.length?{
+    options:raw.poll.options.map((o:any,i:number)=>({id:String(o.id??`opt${i}`),
+      text:String(o.text??o.label??''),voterIds:ids(o.voterIds),
+      votes:Math.max(num(o.votes),ids(o.voterIds).length)})),
+    votedOptionId:str(raw.poll.votedOptionId)??raw.poll.options.find((o:any)=>ids(o.voterIds).includes(meId))?.id,
+    endsAt:str(raw.poll.endsAt)}:undefined;
   return { id:String(raw.id??''),
     author:normalizeUser(raw.author??raw.user??usersById?.get(String(raw.authorId??''))??{id:raw.authorId},edges),
     text:str(raw.content)??str(raw.text)??'', createdAt:str(raw.createdAt)??str(raw.time),
@@ -112,11 +119,21 @@ export function normalizePost(raw:any,usersById?:Map<string,any>,meId='',edges?:
     likes:Math.max(num(raw.likesCount??raw.likes),likedIds.length),
     reposts:Math.max(num(raw.repostsCount??raw.reposts),repostedIds.length),
     comments:num(raw.repliesCount??raw.commentsCount??raw.comments),
-    bookmarks:Math.max(num(raw.bookmarksCount),bookmarkedIds.length), views:num(raw.viewsCount),
+    bookmarks:Math.max(num(raw.bookmarksCount),bookmarkedIds.length),
+    views:Math.max(num(raw.viewsCount),ids(raw.viewedByUserIds).length),
+    dislikes:Math.max(num(raw.dislikesCount),dislikedIds.length),
     liked:meId?likedIds.includes(meId):!!raw.likedByMe,
     reposted:meId?repostedIds.includes(meId):!!raw.repostedByMe,
     bookmarked:meId?bookmarkedIds.includes(meId):!!raw.bookmarkedByMe,
-    highlighted:!!raw.highlighted, pinned:!!raw.pinned, communityId:str(raw.communityId), audience:str(raw.audience??raw.replyAudience) };
+    disliked:meId?dislikedIds.includes(meId):!!raw.dislikedByMe,
+    likedByIds:likedIds, repostedByIds:repostedIds, bookmarkedByIds:bookmarkedIds,
+    viewedByIds:ids(raw.viewedByUserIds),
+    highlighted:!!raw.highlighted, pinned:!!raw.pinned, communityId:str(raw.communityId),
+    audience:str(raw.audience??raw.replyAudience), poll,
+    quotePostId:str(raw.quotePostId), boosted:!!raw.boosted,
+    isArticle:!!raw.isArticle, articleTitle:str(raw.articleTitle),
+    articleSubtitle:str(raw.articleSubtitle), location:str(raw.location),
+    visibility:str(raw.visibility) };
 }
 const byDateDesc=(a:{createdAt?:string},b:{createdAt?:string})=>(Date.parse(b.createdAt??'')||0)-(Date.parse(a.createdAt??'')||0);
 export function normalizeState(raw:any):ScorpState{
@@ -200,6 +217,8 @@ export function normalizeState(raw:any):ScorpState{
     scheduledPosts:arr(raw.scheduledPosts).map((d:any)=>({id:String(d.id??''),text:String(d.text??d.content??''),createdAt:str(d.createdAt),scheduledAt:str(d.scheduledAt)})).filter(d=>d.id),
     settings:(raw.settings&&typeof raw.settings==='object')?raw.settings:{},
     creatorSubscriptions:arr(raw.creatorSubscriptions), creatorTips:arr(raw.creatorTips),
+    creatorPayouts:arr(raw.creatorPayouts), bookmarkFolders:arr(raw.bookmarkFolders),
+    recentSearches:arr(raw.recentSearches).map(String).filter(Boolean),
     liveStudio:(raw.liveStudio&&typeof raw.liveStudio==='object')?raw.liveStudio:{} };
 }
 
@@ -210,7 +229,7 @@ let lastRawState:any=null;
 export const rawState=()=>lastRawState;
 export const myId=()=>String(lastRawState?.me?.id??lastRawState?.currentUserId??'');
 export async function fetchState():Promise<ScorpState>{
-  const raw:any=await apiFetch(ENDPOINTS.state);
+  const raw:any=await apiFetch(`${ENDPOINTS.state}&t=${Date.now()}`); // sem cache velho: post do site aparece
   const stateObj=raw?.state??raw;
   const [meRes,dirRes]=await Promise.allSettled([apiFetch<any>(ENDPOINTS.me),apiFetch<any>(ENDPOINTS.directory)]);
   if(meRes.status==='fulfilled'&&meRes.value?.user){ stateObj.me=meRes.value.user; stateObj.currentUserId=meRes.value.user.id; }
@@ -275,12 +294,18 @@ export async function updateProfile(patch:{name?:string;bio?:string;avatar?:stri
 export const changeUsername=(username:string)=>apiFetch(ENDPOINTS.username,{method:'PATCH',body:JSON.stringify({username})});
 export const changePassword=(currentPassword:string,newPassword:string)=>
   apiFetch(ENDPOINTS.changePassword,{method:'POST',body:JSON.stringify({currentPassword,newPassword})});
-export async function createPost(text:string,opts:{replyToId?:string;media?:PostMedia[];communityId?:string;audience?:string}={}){
+export async function createPost(text:string,opts:{replyToId?:string;media?:PostMedia[];communityId?:string;audience?:string;pollOptions?:string[];quotePostId?:string;coAuthorIds?:string[];location?:string;isArticle?:boolean;articleTitle?:string}={}){
   const me=myId(); if(!me) throw new ApiError('Entre na sua conta para publicar.');
   const post={ id:`p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,7)}`,
     authorId:me, content:text, createdAt:new Date().toISOString(), countryCode:'BR', language:'pt',
     replyAudience:opts.audience??'everyone', audience:opts.audience??'everyone',
     ...(opts.communityId?{communityId:opts.communityId}:{}), ...(opts.replyToId?{replyToId:opts.replyToId}:{}),
+    ...(opts.quotePostId?{quotePostId:opts.quotePostId}:{}),
+    ...(opts.coAuthorIds?.length?{coAuthorIds:opts.coAuthorIds.slice(0,3)}:{}),
+    ...(opts.location?{location:opts.location}:{}),
+    ...(opts.isArticle?{isArticle:true,articleTitle:opts.articleTitle??''}:{}),
+    ...(opts.pollOptions&&opts.pollOptions.length>=2?{poll:{options:opts.pollOptions.slice(0,4)
+      .map((text,i)=>({id:`opt${i}`,text,votes:0,voterIds:[]}))}}:{}),
     ...(opts.media?.length?{media:opts.media.map(m=>({type:m.type,url:m.url}))}:{}),
     likesCount:0, dislikesCount:0, repostsCount:0, repliesCount:0, bookmarksCount:0, viewsCount:1,
     likedByMe:false, dislikedByMe:false, repostedByMe:false, bookmarkedByMe:false,
@@ -481,3 +506,46 @@ export async function setLiveStudio(patch:Record<string,any>){
   await syncCollections({liveStudio:{...(lastRawState?.liveStudio??{}),...patch}});
 }
 export const postShareUrl=(id:string)=>`https://oneseek2-pixel.github.io/scorp-teste/#post/${id}`;
+
+export const dislikePost=(id:string)=>toggleInPost(id,'dislikedByUserIds','dislikedByMe','dislikesCount');
+/** Votar na enquete (mesmo formato do site: poll.options[].voterIds/votes). */
+export async function votePoll(id:string,optionId:string){
+  const me=myId(); if(!me) throw new ApiError('Entre na sua conta para votar.');
+  const raw=rawPost(id); if(!raw?.poll?.options) throw new ApiError('Enquete não encontrada.');
+  if(raw.poll.options.some((o:any)=>ids(o.voterIds).includes(me))) throw new ApiError('Você já votou nesta enquete.');
+  const poll={...raw.poll,votedOptionId:optionId,options:raw.poll.options.map((o:any)=>{
+    if(String(o.id)!==optionId) return o;
+    const voterIds=[...new Set([...ids(o.voterIds),me])];
+    return {...o,voterIds,votes:voterIds.length}; })};
+  await syncCollections({posts:[{...raw,poll}]});
+}
+/** Impulsionar grátis (site: boosted + freeBoostCredits no usuário). */
+export async function boostPost(id:string){
+  const raw=rawPost(id); if(!raw) throw new ApiError('Post não encontrado.');
+  await syncCollections({posts:[{...raw,boosted:true}]});
+}
+/** Registrar visualização ao abrir o post (viewsCount/viewedByUserIds). */
+export async function registerView(id:string){
+  const me=myId(); const raw=rawPost(id); if(!raw) return;
+  const viewed=ids(raw.viewedByUserIds);
+  if(me&&viewed.includes(me)) return;
+  const next=me?[...viewed,me]:viewed;
+  await syncCollections({posts:[{...raw,viewedByUserIds:next,
+    viewsCount:Math.max(num(raw.viewsCount),next.length)+(me?0:1)}]}).catch(()=>{});
+}
+export async function requestPayout(amount:number){
+  await syncCollections({creatorPayouts:[{id:uid('payout'),userId:myId(),amount,
+    status:'solicitado',createdAt:new Date().toISOString()}]});
+}
+export async function createAdCampaign(title:string,budget:number){
+  await syncCollections({settings:{[`ad_${uid('camp')}`]:{title,budget,status:'ativa',
+    createdAt:new Date().toISOString(),ownerId:myId()}}});
+}
+export async function openAppeal(subject:string,message:string){
+  await syncCollections({supportTickets:[{id:uid('appeal'),userId:myId(),kind:'apelacao',
+    subject,message,status:'aberto',createdAt:new Date().toISOString()}]});
+}
+export async function saveRecentSearch(q:string){
+  const cur=arr(lastRawState?.recentSearches).map(String).filter(x=>x!==q);
+  await syncCollections({recentSearches:[q,...cur].slice(0,8)}).catch(()=>{});
+}

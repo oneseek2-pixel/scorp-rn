@@ -3,6 +3,7 @@ import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-na
 import { router } from 'expo-router';
 import { AudioLines, Clapperboard, Search, Settings } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { saveRecentSearch } from '@/api/client';
 import { PostCard } from '@/components/PostCard';
 import { Avatar, EmptyState, Seals, SkeletonPosts } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
@@ -29,7 +30,7 @@ export default function Buscar(){
       <View style={{flex:1,flexDirection:'row',alignItems:'center',gap:8,backgroundColor:theme.input,borderRadius:radius.pill,paddingHorizontal:14}}>
         <Search size={18} color={theme.muted}/>
         <TextInput value={q} onChangeText={setQ} placeholder="Buscar pessoas, assuntos…" placeholderTextColor={theme.faint}
-          style={{flex:1,color:theme.text,paddingVertical:10,fontSize:14.5}} returnKeyType="search"/>
+          style={{flex:1,color:theme.text,paddingVertical:10,fontSize:14.5}} returnKeyType="search" onSubmitEditing={()=>{ if(q.trim()) saveRecentSearch(q.trim()); }}/>
       </View>
       <Pressable onPress={()=>router.push('/spaces' as any)} hitSlop={8} accessibilityLabel="Spaces"><AudioLines size={24} color={theme.text}/></Pressable>
       <Pressable onPress={()=>router.push('/shorts' as any)} hitSlop={8} accessibilityLabel="Vídeos curtos"><Clapperboard size={24} color={theme.text}/></Pressable>
@@ -47,6 +48,14 @@ export default function Buscar(){
       {error&&!loading?<Pressable onPress={()=>refresh()} style={{padding:16}}><Text style={{color:theme.muted,textAlign:'center',fontSize:13}}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable>:null}</>
     : <FlatList data={posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:110}}
         ListHeaderComponent={<View>
+          {!query&&state.recentSearches.length?<View style={{paddingHorizontal:spacing.lg,paddingVertical:12,gap:8}}>
+            <Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>Buscas recentes</Text>
+            <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+              {state.recentSearches.map(r=><Pressable key={r} onPress={()=>setQ(r)}
+                style={{backgroundColor:theme.button,borderRadius:999,paddingHorizontal:14,paddingVertical:8}}>
+                <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:13}}>{r}</Text></Pressable>)}
+            </View>
+          </View>:null}
           {!query&&state.trends.length?<View style={{paddingHorizontal:spacing.lg,paddingVertical:12,gap:8}}>
             <Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>Assuntos do momento</Text>
             {state.trends.slice(0,5).map(tr=><Pressable key={tr} onPress={()=>setQ(tr)}>

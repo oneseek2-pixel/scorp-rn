@@ -24,7 +24,7 @@ export function AppStateProvider({children}:{children:React.ReactNode}){
     finally{ busy.current=false; if(!silent) setLoading(false); }
   },[]);
   useEffect(()=>{ getToken().then(t=>setSignedIn(!!t)); refresh();
-    const t=setInterval(()=>refresh(true),45000); return ()=>clearInterval(t); },[refresh]);
+    const t=setInterval(()=>refresh(true),20000); return ()=>clearInterval(t); },[refresh]);
   const value=useMemo(()=>({state,loading,error,fromCache,signedIn,refresh,setSignedIn}),
     [state,loading,error,fromCache,signedIn,refresh]);
   return <C.Provider value={value}>{children}</C.Provider>;

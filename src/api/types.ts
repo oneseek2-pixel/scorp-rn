@@ -3,10 +3,16 @@ export interface User { id:string; name:string; username:string; avatarUrl?:stri
   followers?:number; following?:number; postsCount?:number;
   verified?:'blue'|'gold'|boolean; humanReal?:boolean; premium?:boolean; premiumExpiresAt?:string|null; }
 export interface PostMedia { type:'image'|'video'|'file'; url:string; }
+export interface PollOption { id:string; text:string; votes:number; voterIds:string[]; }
+export interface PostPoll { options:PollOption[]; votedOptionId?:string; endsAt?:string; }
 export interface Post { id:string; author:User; text:string; createdAt?:string;
   imageUrl?:string; videoUrl?:string; media:PostMedia[]; replyToId?:string; coAuthorIds:string[];
-  likes:number; reposts:number; comments:number; bookmarks:number; views:number;
-  liked?:boolean; reposted?:boolean; bookmarked?:boolean; highlighted?:boolean; pinned?:boolean; communityId?:string; audience?:string; }
+  likes:number; reposts:number; comments:number; bookmarks:number; views:number; dislikes:number;
+  liked?:boolean; reposted?:boolean; bookmarked?:boolean; disliked?:boolean;
+  likedByIds:string[]; repostedByIds:string[]; bookmarkedByIds:string[]; viewedByIds:string[];
+  highlighted?:boolean; pinned?:boolean; communityId?:string; audience?:string;
+  poll?:PostPoll; quotePostId?:string; boosted?:boolean; isArticle?:boolean;
+  articleTitle?:string; articleSubtitle?:string; location?:string; visibility?:string; }
 export interface ShortVideo { id:string; author:User; caption?:string; videoUrl?:string; posterUrl?:string; likes:number; comments:number; liked?:boolean; }
 export interface AppNotification { id:string; text:string; createdAt?:string; actor?:User; read?:boolean; postId?:string; }
 export interface Message { id:string; text:string; mine:boolean; senderId?:string; createdAt?:string; read?:boolean; }
@@ -22,7 +28,8 @@ export interface ScorpState { me?:User|null; users:User[]; posts:Post[]; allPost
   conversations:Conversation[]; suggestedUsers:User[]; trends:string[];
   mutedUserIds:string[]; blockedUserIds:string[]; closeFriendIds:string[]; hiddenPostIds:string[];
   communities:Community[]; spaces:SpaceRoom[]; lists:UserList[]; drafts:Draft[]; scheduledPosts:Draft[];
-  settings:Record<string,any>; creatorSubscriptions:any[]; creatorTips:any[]; liveStudio:Record<string,any>; }
+  settings:Record<string,any>; creatorSubscriptions:any[]; creatorTips:any[]; creatorPayouts:any[]; bookmarkFolders:any[];
+  recentSearches:string[]; liveStudio:Record<string,any>; }
 export const emptyState: ScorpState = { me:null, users:[], posts:[], allPosts:[], followingPosts:[],
   followEdges:{}, shorts:[], notifications:[], conversations:[], suggestedUsers:[], trends:[],
-  mutedUserIds:[], blockedUserIds:[], closeFriendIds:[], hiddenPostIds:[], communities:[], spaces:[], lists:[], drafts:[], scheduledPosts:[], settings:{}, creatorSubscriptions:[], creatorTips:[], liveStudio:{} };
+  mutedUserIds:[], blockedUserIds:[], closeFriendIds:[], hiddenPostIds:[], communities:[], spaces:[], lists:[], drafts:[], scheduledPosts:[], settings:{}, creatorSubscriptions:[], creatorTips:[], creatorPayouts:[], bookmarkFolders:[], recentSearches:[], liveStudio:{} };
