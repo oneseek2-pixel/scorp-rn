@@ -1,0 +1,82 @@
+import React, { useEffect } from 'react';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { BadgeCheck, CircleUserRound, RotateCcw } from 'lucide-react-native';
+import Svg, { Path } from 'react-native-svg';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming, withRepeat, withSequence } from 'react-native-reanimated';
+import { radius, spacing, useTheme } from '@/theme';
+import type { User } from '@/api/types';
+
+/** Logo oficial "S" geométrico (favicon.svg do APK original, viewBox 340x440, fill #fff1e7). */
+export function Logo({size=30}:{size?:number}){
+  const {theme}=useTheme();
+  return <Svg width={size*0.773} height={size} viewBox="0 0 340 440" accessibilityLabel="Scørp">
+    <Path fill={theme.logo} stroke={theme.bg} strokeWidth={7} strokeLinejoin="bevel"
+      d="M 170 12 L 265 108 L 269 177 L 174 183 L 287 250 L 298 319 L 184 428 L 49 322 L 55 258 L 174 257 L 53 184 L 55 113 Z"/>
+    <Path fill="none" stroke={theme.bg} strokeWidth={9} strokeLinecap="square"
+      d="M 174 82 L 174 183 L 269 177"/>
+    <Path fill="none" stroke={theme.bg} strokeWidth={9} strokeLinecap="square" d="M 181 257 L 181 328"/>
+  </Svg>;
+}
+export function Avatar({user,size=42,onPress}:{user?:User|null;size?:number;onPress?:()=>void}){
+  const {theme}=useTheme();
+  const inner=user?.avatarUrl
+    ? <Image source={{uri:user.avatarUrl}} style={{width:size,height:size,borderRadius:size/2}} contentFit="cover"/>
+    : <View style={{width:size,height:size,borderRadius:size/2,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
+        <CircleUserRound size={size*0.72} color={theme.muted}/></View>;
+  return onPress?<Pressable onPress={onPress} hitSlop={6}>{inner}</Pressable>:inner;
+}
+/** Selo roxo simples de humano real + verificado (azul/dourado) quando houver. */
+export function Seals({user}:{user:User}){
+  const {theme}=useTheme();
+  return <View style={{flexDirection:'row',gap:3,alignItems:'center'}}>
+    {user.verified?<BadgeCheck size={16} color={user.verified==='gold'?'#E2B719':theme.verifiedBlue} fill={user.verified==='gold'?'#E2B719':theme.verifiedBlue}/>:null}
+    {user.humanReal?<BadgeCheck size={16} color={theme.human} fill={theme.human}/>:null}
+  </View>;
+}
+export function GrayButton({label,onPress,primary}:{label:string;onPress:()=>void;primary?:boolean}){
+  const {theme}=useTheme();
+  return <Pressable onPress={onPress} style={({pressed})=>({backgroundColor:primary?theme.text:theme.button,borderRadius:radius.pill,paddingVertical:11,paddingHorizontal:20,alignItems:'center',opacity:pressed?0.75:1})}>
+    <Text style={{color:primary?theme.bg:theme.buttonText,fontWeight:'700',fontSize:15}}>{label}</Text></Pressable>;
+}
+export function EmptyState({title,body,icon}:{title:string;body?:string;icon?:React.ReactNode}){
+  const {theme}=useTheme();
+  return <View style={{paddingHorizontal:spacing.xxl,paddingVertical:36,alignItems:'center',gap:10}}>
+    {icon??<Logo size={36}/>}<Text style={{color:theme.text,fontWeight:'800',fontSize:20,textAlign:'center'}}>{title}</Text>
+    {body?<Text style={{color:theme.muted,textAlign:'center',lineHeight:20}}>{body}</Text>:null}</View>;
+}
+export function ErrorState({message,onRetry}:{message:string;onRetry:()=>void}){
+  const {theme}=useTheme();
+  return <View style={{padding:spacing.xl,alignItems:'center',gap:12}}>
+    <Text style={{color:theme.text,fontWeight:'800',fontSize:17,textAlign:'center'}}>Não deu para carregar</Text>
+    <Text style={{color:theme.muted,textAlign:'center',lineHeight:20}}>{message}</Text>
+    <Pressable onPress={onRetry} style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:theme.button,borderRadius:radius.pill,paddingVertical:10,paddingHorizontal:18}}>
+      <RotateCcw size={16} color={theme.buttonText}/><Text style={{color:theme.buttonText,fontWeight:'700'}}>Tentar de novo</Text></Pressable>
+  </View>;
+}
+export function SkeletonPosts({count=3}:{count?:number}){
+  const {theme}=useTheme(); const o=useSharedValue(0.45);
+  useEffect(()=>{o.value=withRepeat(withSequence(withTiming(0.9,{duration:650}),withTiming(0.45,{duration:650})),-1);},[o]);
+  const anim=useAnimatedStyle(()=>({opacity:o.value}));
+  return <Animated.View style={anim}>{Array.from({length:count}).map((_,i)=>(
+    <View key={i} style={{flexDirection:'row',gap:12,padding:spacing.lg,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:theme.border}}>
+      <View style={{width:48,height:48,borderRadius:24,backgroundColor:theme.skeleton}}/>
+      <View style={{flex:1,gap:9}}>
+        <View style={{height:13,width:'55%',borderRadius:7,backgroundColor:theme.skeleton}}/>
+        <View style={{height:13,width:'92%',borderRadius:7,backgroundColor:theme.skeleton}}/>
+        <View style={{height:13,width:'70%',borderRadius:7,backgroundColor:theme.skeleton}}/>
+        {i===1?<View style={{height:190,borderRadius:radius.md,backgroundColor:theme.skeleton}}/>:null}
+      </View></View>))}</Animated.View>;
+}
+/** Modal cinza opaco, arredondado, subindo de baixo (regra do site). */
+export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>void;children:React.ReactNode}){
+  const {theme}=useTheme(); const y=useSharedValue(420);
+  useEffect(()=>{ if(visible) y.value=withTiming(0,{duration:260}); },[visible,y]);
+  const anim=useAnimatedStyle(()=>({transform:[{translateY:y.value}]}));
+  return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Pressable style={{flex:1,backgroundColor:theme.overlay,justifyContent:'flex-end'}} onPress={onClose}>
+      <Animated.View style={[{backgroundColor:theme.modal,borderTopLeftRadius:radius.lg,borderTopRightRadius:radius.lg,padding:spacing.xl,paddingBottom:spacing.xxl},anim]}>
+        <Pressable onPress={()=>{}}>{children}</Pressable>
+      </Animated.View></Pressable></Modal>;
+}
+export const styles=StyleSheet.create({ row:{flexDirection:'row',alignItems:'center'} });

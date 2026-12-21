@@ -1,0 +1,51 @@
+import React, { useMemo, useState } from 'react';
+import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { router } from 'expo-router';
+import { Clapperboard, Search, Settings } from 'lucide-react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { PostCard } from '@/components/PostCard';
+import { Avatar, EmptyState, Seals, SkeletonPosts } from '@/components/ui';
+import { useAppState } from '@/state/AppState';
+import { radius, spacing, useTheme } from '@/theme';
+
+const CATS=['Assuntos do momento','Notícias','Esportes','Entretenimento'];
+/** Busca/explorar como o site: avatar, busca em pílula, shorts, configurações; categorias sem linha azul. */
+export default function Buscar(){
+  const {theme}=useTheme(); const {state,loading,error,refresh}=useAppState();
+  const [q,setQ]=useState(''); const [cat,setCat]=useState(CATS[0]); const [notice,setNotice]=useState<string|null>(null);
+  const query=q.trim().toLowerCase();
+  const users=useMemo(()=>state.suggestedUsers.filter(u=>!query||u.name.toLowerCase().includes(query)||u.username.toLowerCase().includes(query)),[state,query]);
+  const posts=useMemo(()=>state.posts.filter(p=>!query||p.text.toLowerCase().includes(query)||p.author.username.toLowerCase().includes(query)),[state,query]);
+  return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
+    <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,height:56}}>
+      <Avatar user={state.me} size={32} onPress={()=>router.push('/menu' as any)}/>
+      <View style={{flex:1,flexDirection:'row',alignItems:'center',gap:8,backgroundColor:theme.input,borderRadius:radius.pill,paddingHorizontal:14}}>
+        <Search size={18} color={theme.muted}/>
+        <TextInput value={q} onChangeText={setQ} placeholder="Buscar pessoas, assuntos…" placeholderTextColor={theme.faint}
+          style={{flex:1,color:theme.text,paddingVertical:10,fontSize:14.5}} returnKeyType="search"/>
+      </View>
+      <Pressable onPress={()=>router.push('/shorts' as any)} hitSlop={8} accessibilityLabel="Vídeos curtos"><Clapperboard size={24} color={theme.text}/></Pressable>
+      <Pressable onPress={()=>router.push('/configuracoes' as any)} hitSlop={8} accessibilityLabel="Configurações"><Settings size={24} color={theme.text}/></Pressable>
+    </View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}}
+      contentContainerStyle={{paddingHorizontal:spacing.lg,gap:22,borderBottomWidth:0.5,borderBottomColor:theme.border}}>
+      {CATS.map(c=><Pressable key={c} onPress={()=>setCat(c)} style={{height:50,justifyContent:'center'}}>
+        <Text style={{color:cat===c?theme.text:theme.muted,fontWeight:cat===c?'800':'500',fontSize:15}}>{c}</Text>
+        {cat===c?<View style={{position:'absolute',bottom:0,left:0,right:0,height:3,borderRadius:2,backgroundColor:theme.tabIndicator}}/>:null}
+      </Pressable>)}
+    </ScrollView>
+    {notice?<Pressable onPress={()=>setNotice(null)} style={{backgroundColor:theme.surface,padding:12}}><Text style={{color:theme.text,textAlign:'center'}}>{notice}</Text></Pressable>:null}
+    {(loading||error)&&posts.length===0&&users.length===0?<><SkeletonPosts/>
+      {error&&!loading?<Pressable onPress={refresh} style={{padding:16}}><Text style={{color:theme.muted,textAlign:'center',fontSize:13}}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable>:null}</>
+    : <FlatList data={posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:110}}
+        ListHeaderComponent={users.length?<View>{users.map(u=>(
+          <Pressable key={u.id||u.username} onPress={()=>router.push(`/perfil/${u.username}` as any)}
+            style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingVertical:12}}>
+            <Avatar user={u}/><View style={{flex:1}}>
+              <View style={{flexDirection:'row',gap:5,alignItems:'center'}}><Text style={{color:theme.text,fontWeight:'800'}}>{u.name}</Text><Seals user={u}/></View>
+              <Text style={{color:theme.muted}}>@{u.username}</Text></View>
+          </Pressable>))}</View>:<View/>}
+        renderItem={({item})=><PostCard post={item} onActionError={setNotice}/>}
+        ListEmptyComponent={users.length?<View/>:<EmptyState title="Nada encontrado" body="Tente outro nome, @ ou assunto. Quando a API voltar, a busca completa aparece aqui."/>}/>}
+  </SafeAreaView>;
+}

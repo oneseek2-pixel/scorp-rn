@@ -1,0 +1,174 @@
+name: iOS (IPA não assinado)
+
+# Build real do app React Native (sem WebView), via Expo prebuild + Xcode,
+# SEM assinatura: gera SCORP-unsigned.ipa para instalar com AltStore/
+# Sideloadly (Apple ID grátis, renovar a cada 7 dias) ou certificado pago.
+# Ver docs/BUILDS.md. Nada aqui publica na App Store/TestFlight nem sobe
+# arquivo para o site/Vercel.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPECTED_BUNDLE_ID: com.delta.social
+  CI: "true"
+
+jobs:
+  build:
+    name: IPA não assinado
+    # macos-26 traz o Xcode mais novo (Swift 6.2+), exigência já vista no
+    # build anterior com ExpoModulesJSI. Runner mais antigo quebra o build.
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Selecionar o Xcode mais novo (Swift 6.2+)
+        run: |
+          set -euo pipefail
+          XCODE="$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)"
+          echo "Xcode escolhido: $XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+          swift --version
+          SWIFT_VER="$(swift --version | head -n 1 | sed -E 's/.*Swift version ([0-9]+\.[0-9]+).*/\1/')"
+          echo "Swift: $SWIFT_VER"
+          python3 - "$SWIFT_VER" <<'PY'
+          import sys
+          major, minor = (int(x) for x in sys.argv[1].split('.'))
+          if (major, minor) < (6, 2):
+              sys.exit(f"ERRO: Swift {sys.argv[1]} < 6.2; o build iOS anterior exigiu Swift tools 6.2 "
+                       "(ExpoModulesJSI). Use runner/Xcode mais novo.")
+          PY
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Conferir bundle identifier
+        run: |
+          npx expo config --type public --json > /tmp/expo-config.json
+          python3 - <<'PY'
+          import json, os, sys
+          cfg = json.load(open('/tmp/expo-config.json'))
+          ios = cfg.get('ios') or {}
+          bid = ios.get('bundleIdentifier')
+          print(f"name={cfg.get('name')} slug={cfg.get('slug')} version={cfg.get('version')}")
+          print(f"ios.bundleIdentifier={bid} ios.buildNumber={ios.get('buildNumber')}")
+          if bid != os.environ['EXPECTED_BUNDLE_ID']:
+              sys.exit(f"ERRO: ios.bundleIdentifier deve ser {os.environ['EXPECTED_BUNDLE_ID']}, "
+                       f"veio {bid!r}. Corrija no app.json antes de buildar.")
+          PY
+
+      - name: Expo prebuild (iOS)
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ios/Pods
+            ~/Library/Caches/CocoaPods
+          key: pods-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            pods-${{ runner.os }}-
+
+      - name: CocoaPods
+        working-directory: ios
+        run: pod install
+
+      - name: Build Release sem assinatura (arm64)
+        run: |
+          set -euo pipefail
+          WORKSPACE="$(ls -d ios/*.xcworkspace | head -n 1)"
+          SCHEME="$(python3 - "$WORKSPACE" <<'PY'
+          import json, os, subprocess, sys
+          ws = sys.argv[1]
+          out = subprocess.check_output(
+              ['xcodebuild', '-list', '-json', '-workspace', ws], text=True)
+          schemes = json.loads(out)['workspace']['schemes']
+          base = os.path.basename(ws).replace('.xcworkspace', '')
+          print(base if base in schemes else next(s for s in schemes if s != 'Pods'))
+          PY
+          )"
+          echo "workspace=$WORKSPACE scheme=$SCHEME"
+          set -o pipefail
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ios/build \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            build 2>&1 | tee /tmp/xcodebuild.log
+          tail -n 30 /tmp/xcodebuild.log
+
+      - name: Empacotar Payload/*.app em SCORP-unsigned.ipa e validar
+        run: |
+          set -euo pipefail
+          APP="$(find ios/build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)"
+          test -n "$APP"
+          echo "app: $APP"
+          PLIST="$APP/Info.plist"
+          BID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")"
+          VER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")"
+          BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")"
+          echo "bundleId=$BID version=$VER build=$BUILD"
+          test "$BID" = "$EXPECTED_BUNDLE_ID" || {
+            echo "ERRO: bundle id do .app nao e $EXPECTED_BUNDLE_ID"; exit 1; }
+
+          mkdir -p artifacts Payload
+          cp -R "$APP" Payload/
+          zip -qry artifacts/SCORP-unsigned.ipa Payload
+          rm -rf Payload
+          unzip -l artifacts/SCORP-unsigned.ipa | grep -E 'Payload/[^/]+\.app/Info\.plist' \
+            || { echo "ERRO: IPA sem Payload/*.app/Info.plist"; exit 1; }
+
+          (cd artifacts && shasum -a 256 SCORP-unsigned.ipa > SHA256SUMS.txt)
+          {
+            echo "commit: $GITHUB_SHA"
+            echo "assinatura: NENHUMA (IPA nao assinado; assinar na instalacao)"
+            echo "bundleId: $BID"
+            echo "version: $VER ($BUILD)"
+            echo "app: $(basename "$APP")"
+            ls -lh artifacts/SCORP-unsigned.ipa
+            cat artifacts/SHA256SUMS.txt
+          } > artifacts/BUILD-INFO.txt
+
+          {
+            echo "## iOS — IPA não assinado"
+            echo ""
+            echo "- Bundle: \`$BID\` · versão $VER ($BUILD)"
+            echo "- Assinatura: nenhuma (AltStore/Sideloadly ou certificado pago — ver docs/BUILDS.md)"
+            echo ""
+            echo '```'
+            cat artifacts/BUILD-INFO.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scorp-ios-unsigned-${{ github.run_number }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 30

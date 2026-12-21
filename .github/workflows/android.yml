@@ -1,0 +1,275 @@
+name: Android (APK + AAB)
+
+# Build real do app React Native (sem WebView), via Expo prebuild + Gradle.
+# Assinatura oficial: secrets do GitHub (ver docs/BUILDS.md). Sem secrets,
+# gera uma keystore efêmera só para este run e declara isso no resumo —
+# esse APK NÃO atualiza por cima de nenhuma instalação anterior.
+# Nada aqui publica em loja nem sobe arquivo para o site/Vercel.
+
+on:
+  workflow_dispatch:
+    inputs:
+      architectures:
+        description: "ABIs do APK/AAB (x86_64 só serve p/ emulador e dobra o tempo)"
+        required: false
+        default: "arm64-v8a,armeabi-v7a"
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # APK original do Antigravity (~/workspace/scorp-rollback-original):
+  # package com.delta.social, versionCode 30, versionName 5.7.0.
+  # O app novo é atualização dele: mesmo package e versionCode maior.
+  EXPECTED_PACKAGE: com.delta.social
+  ORIGINAL_VERSION_CODE: "30"
+  CI: "true"
+  GRADLE_OPTS: "-Xmx4g -Dorg.gradle.daemon=false -Dkotlin.incremental=true"
+
+jobs:
+  build:
+    name: APK + AAB release
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Cache do Gradle entre runs: é o que evita repetir o build de 47 min
+      # que foi cancelado sem gerar arquivo. A chave muda com o lockfile;
+      # restore-keys reaproveita o cache anterior mesmo assim.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.android/build-cache
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Conferir package e versionCode (atualização do APK original)
+        run: |
+          npx expo config --type public --json > /tmp/expo-config.json
+          python3 - <<'PY'
+          import json, os, sys
+          cfg = json.load(open('/tmp/expo-config.json'))
+          android = cfg.get('android') or {}
+          pkg = android.get('package')
+          vc = android.get('versionCode')
+          expected = os.environ['EXPECTED_PACKAGE']
+          original = int(os.environ['ORIGINAL_VERSION_CODE'])
+          print(f"name={cfg.get('name')} slug={cfg.get('slug')} version={cfg.get('version')}")
+          print(f"android.package={pkg} android.versionCode={vc}")
+          if pkg != expected:
+              sys.exit(f"ERRO: android.package deve ser {expected} (mesmo do APK original), veio {pkg!r}. "
+                       "Corrija no app.json antes de buildar.")
+          if not isinstance(vc, int) or vc <= original:
+              sys.exit(f"ERRO: android.versionCode deve ser maior que {original} (APK original 5.7.0); "
+                       f"veio {vc!r}. Recomendado: 32 ou maior (a v5.7.1 já usou 31).")
+          if vc == original + 1:
+              print("AVISO: versionCode 31 já foi usado pela v5.7.1; quem tem ela instalada não "
+                    "atualiza por cima. Prefira 32+.")
+          PY
+
+      - name: Expo prebuild (Android)
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Preparar assinatura release
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KS="$RUNNER_TEMP/scorp-release.jks"
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KS"
+            chmod 600 "$KS"
+            {
+              echo "SCORP_KEYSTORE_PATH=$KS"
+              echo "SCORP_KEY_ALIAS=${ANDROID_KEY_ALIAS:-scorp}"
+              echo "SCORP_STORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+              echo "SCORP_KEY_PASSWORD=${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+              echo "SCORP_SIGNING_MODE=oficial (keystore dos secrets)"
+            } >> "$GITHUB_ENV"
+            echo "Assinatura: keystore oficial vinda dos secrets do GitHub."
+          else
+            # Sem secrets: chave efêmera, só para provar o build. Cada run gera
+            # uma assinatura diferente — instalar exige desinstalar o anterior.
+            EPH_PASS="$(openssl rand -hex 16)"
+            echo "::add-mask::$EPH_PASS"
+            keytool -genkeypair -v -keystore "$KS" -alias scorp-ephemeral \
+              -keyalg RSA -keysize 2048 -validity 365 \
+              -storepass "$EPH_PASS" -keypass "$EPH_PASS" \
+              -dname "CN=SCORP CI ephemeral, O=Delta, C=BR" > /dev/null
+            chmod 600 "$KS"
+            {
+              echo "SCORP_KEYSTORE_PATH=$KS"
+              echo "SCORP_KEY_ALIAS=scorp-ephemeral"
+              echo "SCORP_STORE_PASSWORD=$EPH_PASS"
+              echo "SCORP_KEY_PASSWORD=$EPH_PASS"
+              echo "SCORP_SIGNING_MODE=EFEMERA (sem secrets; nao atualiza por cima de nada)"
+            } >> "$GITHUB_ENV"
+            echo "::warning::Secrets de assinatura ausentes: APK/AAB assinados com chave efêmera de CI. NÃO é a assinatura oficial e não atualiza por cima de instalação anterior. Ver docs/BUILDS.md."
+          fi
+
+      - name: Ligar signingConfig release no build.gradle gerado
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          path = 'android/app/build.gradle'
+          src = open(path).read()
+
+          def block_span(text, start):
+              """Retorna (inicio, fim) do bloco { ... } que abre depois de start."""
+              open_idx = text.index('{', start)
+              depth = 0
+              for i in range(open_idx, len(text)):
+                  if text[i] == '{':
+                      depth += 1
+                  elif text[i] == '}':
+                      depth -= 1
+                      if depth == 0:
+                          return open_idx, i
+              sys.exit('ERRO: bloco nao fechado em ' + path)
+
+          release_cfg = '''
+                  release {
+                      storeFile file(System.getenv("SCORP_KEYSTORE_PATH") ?: "debug.keystore")
+                      storePassword System.getenv("SCORP_STORE_PASSWORD")
+                      keyAlias System.getenv("SCORP_KEY_ALIAS")
+                      keyPassword System.getenv("SCORP_KEY_PASSWORD")
+                  }
+          '''
+
+          m = re.search(r'signingConfigs\s*\{', src)
+          if not m:
+              sys.exit('ERRO: signingConfigs nao encontrado em ' + path + '; template do Expo mudou, revisar workflow.')
+          sc_open, sc_close = block_span(src, m.start())
+          inner = src[sc_open:sc_close]
+          if re.search(r'\brelease\s*\{', inner):
+              # Ja existe release: substitui o bloco inteiro pela versao via env.
+              rm = re.search(r'\brelease\s*\{', inner)
+              r_open, r_close = block_span(inner, rm.start())
+              inner = inner[:rm.start()] + release_cfg.strip() + inner[r_close + 1:]
+              src = src[:sc_open] + inner + src[sc_close:]
+          else:
+              src = src[:sc_close] + release_cfg + src[sc_close:]
+
+          m = re.search(r'buildTypes\s*\{', src)
+          if not m:
+              sys.exit('ERRO: buildTypes nao encontrado em ' + path)
+          bt_open, bt_close = block_span(src, m.start())
+          bt = src[bt_open:bt_close]
+          rm = re.search(r'\brelease\s*\{', bt)
+          if not rm:
+              sys.exit('ERRO: buildType release nao encontrado em ' + path)
+          r_open, r_close = block_span(bt, rm.start())
+          rel = bt[r_open:r_close]
+          if 'signingConfigs.debug' in rel:
+              rel = rel.replace('signingConfigs.debug', 'signingConfigs.release')
+          elif 'signingConfigs.release' not in rel:
+              rel = rel[:1] + '\n            signingConfig signingConfigs.release' + rel[1:]
+          bt = bt[:r_open] + rel + bt[r_close:]
+          src = src[:bt_open] + bt + src[bt_close:]
+
+          open(path, 'w').write(src)
+          print('build.gradle: signingConfig release ligado via variaveis de ambiente (sem segredo no arquivo).')
+          PY
+
+      - name: Otimizações do Gradle
+        run: |
+          cat >> android/gradle.properties <<'EOF'
+          org.gradle.parallel=true
+          org.gradle.caching=true
+          org.gradle.workers.max=4
+          kotlin.incremental=true
+          EOF
+
+      - name: Build release (APK + AAB)
+        working-directory: android
+        env:
+          ARCHITECTURES: ${{ inputs.architectures || 'arm64-v8a,armeabi-v7a' }}
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease bundleRelease \
+            --parallel --build-cache --max-workers=4 \
+            -x lint -x test \
+            -PreactNativeArchitectures="$ARCHITECTURES" \
+            2>&1 | tee /tmp/gradle.log
+          tail -n 30 /tmp/gradle.log
+
+      - name: Coletar e validar artefatos
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          APK="$(find android/app/build/outputs/apk/release -name '*.apk' | head -n 1)"
+          AAB="$(find android/app/build/outputs/bundle/release -name '*.aab' | head -n 1)"
+          test -n "$APK" && test -n "$AAB"
+          cp "$APK" artifacts/SCORP-release.apk
+          cp "$AAB" artifacts/SCORP-release.aab
+
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)"
+          echo "build-tools: $BUILD_TOOLS"
+          BADGING="$("$BUILD_TOOLS/aapt2" dump badging artifacts/SCORP-release.apk | head -n 5)"
+          echo "$BADGING"
+          echo "$BADGING" | grep -q "package: name='$EXPECTED_PACKAGE'" || {
+            echo "ERRO: package do APK nao e $EXPECTED_PACKAGE"; exit 1; }
+
+          CERTS="$("$BUILD_TOOLS/apksigner" verify --print-certs artifacts/SCORP-release.apk)"
+          echo "$CERTS"
+
+          (cd artifacts && sha256sum SCORP-release.apk SCORP-release.aab > SHA256SUMS.txt)
+          {
+            echo "commit: $GITHUB_SHA"
+            echo "assinatura: $SCORP_SIGNING_MODE"
+            echo "badging:"
+            echo "$BADGING"
+            echo "certificado:"
+            echo "$CERTS"
+            echo "tamanhos:"
+            ls -lh artifacts/SCORP-release.apk artifacts/SCORP-release.aab
+            echo "sha256:"
+            cat artifacts/SHA256SUMS.txt
+          } > artifacts/BUILD-INFO.txt
+
+          {
+            echo "## Android — APK + AAB"
+            echo ""
+            echo "- Assinatura: **$SCORP_SIGNING_MODE**"
+            echo "- \`$BADGING\`" | head -n 2
+            echo ""
+            echo '```'
+            cat artifacts/BUILD-INFO.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scorp-android-${{ github.run_number }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 30
