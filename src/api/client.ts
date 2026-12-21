@@ -44,7 +44,7 @@ export class ApiError extends Error { status?:number; constructor(m:string,s?:nu
 
 export async function apiFetch<T=any>(path:string, init:RequestInit={}):Promise<T>{
   const token=await getToken();
-  const ctrl=new AbortController(); const timer=setTimeout(()=>ctrl.abort(),12000);
+  const ctrl=new AbortController(); const timer=setTimeout(()=>ctrl.abort(),90000);
   try{
     const res=await fetch(`${API_BASE}${path}`,{...init,signal:ctrl.signal,
       headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{}),...(init.headers??{})}});
