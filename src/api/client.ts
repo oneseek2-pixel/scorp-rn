@@ -75,7 +75,7 @@ export function normalizeUser(raw:any,edges?:Record<string,string[]>):User{
     avatarUrl:absUrl(str(raw.avatarUrl)??str(raw.avatar)??str(raw.profileImage)),
     bannerUrl:absUrl(str(raw.bannerUrl)??str(raw.banner)),
     bio:str(raw.bio), location:str(raw.location), website:str(raw.website),
-    joinedDate:str(raw.joinedDate), email:str(raw.email),
+    joinedDate:str(raw.joinedDate), email:str(raw.email), birthDate:str(raw.birthDate),
     followers, following, postsCount:num(raw.postsCount),
     // Site: Premium ativo = selo azul mesmo se verified vier "none";
     // dourado/cinza explícitos vencem. hideVerifiedBadge esconde o azul.
@@ -205,7 +205,7 @@ export function normalizeState(raw:any):ScorpState{
     users, posts, allPosts,
     followingPosts:posts.filter(p=>followIds.has(p.author.id)||p.author.id===meId),
     followEdges:edges,
-    shorts:posts.filter(p=>p.videoUrl).map(p=>({id:p.id,author:p.author,caption:p.text,
+    shorts:allPosts.filter(p=>p.videoUrl&&!p.replyToId&&!hidden.has(p.id)).map(p=>({id:p.id,author:p.author,caption:p.text,
       videoUrl:p.videoUrl,posterUrl:p.imageUrl,likes:p.likes,comments:p.comments,liked:p.liked})),
     notifications, conversations,
     suggestedUsers:users.filter(u=>u.id!==meId),
@@ -213,7 +213,9 @@ export function normalizeState(raw:any):ScorpState{
     mutedUserIds:ids(raw.mutedUserIds), blockedUserIds:ids(raw.blockedUserIds),
     closeFriendIds:ids(raw.closeFriendIds), hiddenPostIds:ids(raw.hiddenPostIds),
     communities:arr(raw.communities).map((c:any)=>({id:String(c.id??''),name:str(c.name)??'Comunidade',
-      description:str(c.description),ownerId:str(c.ownerId),memberIds:ids(c.memberIds??c.members),createdAt:str(c.createdAt)})).filter(c=>c.id),
+      description:str(c.description),ownerId:str(c.ownerId),memberIds:ids(c.memberIds??c.members),createdAt:str(c.createdAt),
+      bannerUrl:absUrl(str(c.bannerUrl)??str(c.banner)),avatarUrl:absUrl(str(c.avatarUrl)??str(c.avatar)),
+      rules:str(c.rules),privacy:str(c.privacy),category:str(c.category)})).filter(c=>c.id),
     spaces:arr(raw.spaces).map((c:any)=>({id:String(c.id??''),title:str(c.title)??'Space',hostId:str(c.hostId??c.ownerId),
       participantIds:ids(c.participantIds??c.participants),speakerIds:ids(c.speakerIds),requestedSpeakerIds:ids(c.requestedSpeakerIds),
       status:str(c.status)??'live',createdAt:str(c.createdAt),
@@ -294,7 +296,7 @@ export async function toggleFollow(userId:string):Promise<boolean>{
   return !has;
 }
 export const isFollowing=(userId:string)=>ids(lastRawState?.followEdges?.[myId()]).includes(userId);
-export async function updateProfile(patch:{name?:string;bio?:string;avatar?:string;banner?:string;location?:string;website?:string}){
+export async function updateProfile(patch:{name?:string;bio?:string;avatar?:string;banner?:string;location?:string;website?:string;birthDate?:string}){
   const r:any=await apiFetch(ENDPOINTS.profile,{method:'PATCH',body:JSON.stringify(patch)});
   return r?.user?normalizeUser(r.user):null;
 }
@@ -403,8 +405,8 @@ async function putStatePatch(patch:Record<string,any>){
   return res;
 }
 export const saveSettings=(patch:Record<string,any>)=>syncCollections({settings:patch});
-export async function createCommunity(name:string,description=''){
-  const me=myId(); const c={id:uid('com'),name,description,ownerId:me,memberIds:[me],createdAt:new Date().toISOString()};
+export async function createCommunity(name:string,description='',opts:{rules?:string;privacy?:string;category?:string;banner?:string;avatar?:string}={}){
+  const me=myId(); const c={id:uid('com'),name,description,ownerId:me,memberIds:[me],createdAt:new Date().toISOString(),...opts};
   await syncCollections({communities:[c]}); return c.id;
 }
 export async function toggleCommunity(id:string):Promise<boolean>{

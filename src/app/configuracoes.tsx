@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { BadgeCheck, Bell, ChevronDown, ChevronRight, CircleHelp, EyeOff, FileLock2, Globe, Hand, Lock, LogOut, Palette, Search, ShieldCheck, UserRound, Users, UsersRound } from 'lucide-react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { Image } from 'expo-image';
+import { BadgeCheck, Bell, Camera, ImagePlus, ChevronDown, ChevronRight, CircleHelp, EyeOff, FileLock2, Globe, Hand, Lock, LogOut, Palette, Search, ShieldCheck, UserRound, Users, UsersRound } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Avatar, Seals } from '@/components/ui';
-import { changePassword, changeUsername, getCloseFriends, logout, saveSettings, setCloseFriends } from '@/api/client';
+import { changePassword, changeUsername, getCloseFriends, logout, saveSettings, setCloseFriends, updateProfile, uploadMedia } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme, type ThemeName } from '@/theme';
 
@@ -33,6 +35,15 @@ export default function Configuracoes(){
   const run=async(fn:()=>Promise<string>)=>{ setBusy(true); setNotice(null);
     try{ setNotice(await fn()); }catch(e:any){ setNotice(e?.message??'Não foi possível agora.'); }
     finally{ setBusy(false); } };
+  const pickProfileImage=async(kind:'avatar'|'banner')=>{
+    if(!me){ router.push('/login' as any); return; }
+    const perm=await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if(!perm.granted){ setNotice('Permita o acesso às fotos para escolher a imagem.'); return; }
+    const r=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],quality:0.85,allowsEditing:true,aspect:kind==='avatar'?[1,1]:[3,1]});
+    if(r.canceled||!r.assets?.[0]) return; const a=r.assets[0];
+    run(async()=>{ const url=await uploadMedia(a.uri,a.mimeType??'image/jpeg',a.fileName??`${kind}-${Date.now()}.jpg`);
+      await updateProfile(kind==='avatar'?{avatar:url}:{banner:url}); await refresh();
+      return kind==='avatar'?'Foto de perfil atualizada.':'Banner atualizado.'; }); };
   const field=(ph:string,value:string,set:(v:string)=>void,secure=false)=>(
     <TextInput value={value} onChangeText={set} placeholder={ph} placeholderTextColor={theme.faint}
       autoCapitalize="none" secureTextEntry={secure}
@@ -49,6 +60,25 @@ export default function Configuracoes(){
         <Text style={{color:theme.muted}}>@{u.username}</Text></View>{right}</View>;
   };
   const sections:{key:string;icon:React.ReactNode;title:string;sub:string;body?:React.ReactNode;href?:string}[]=[
+    {key:'perfil',icon:<ImagePlus size={24} color={theme.text}/>,title:'Foto e banner do perfil',
+      sub:'Adicionar imagem de banner e foto de perfil',
+      body:<View style={{gap:12}}>
+        {me?.bannerUrl?<Image source={{uri:me.bannerUrl}} style={{width:'100%',height:110,borderRadius:16,backgroundColor:theme.surface}} contentFit="cover"/>
+          :<View style={{width:'100%',height:110,borderRadius:16,backgroundColor:theme.bannerEmpty,alignItems:'center',justifyContent:'center',gap:6}}>
+            <Camera size={24} color={theme.muted}/><Text style={{color:theme.muted,fontWeight:'700'}}>Sem banner ainda</Text></View>}
+        <Pressable onPress={()=>pickProfileImage('banner')} disabled={busy}
+          style={{flexDirection:'row',gap:8,alignItems:'center',justifyContent:'center',backgroundColor:theme.publish,borderRadius:radius.pill,height:48}}>
+          <ImagePlus size={19} color={theme.publishText}/>
+          <Text style={{color:theme.publishText,fontWeight:'800'}}>Adicionar imagem de banner</Text></Pressable>
+        <View style={{flexDirection:'row',gap:12,alignItems:'center'}}>
+          <Avatar user={me} size={56}/>
+          <Pressable onPress={()=>pickProfileImage('avatar')} disabled={busy}
+            style={{flex:1,flexDirection:'row',gap:8,alignItems:'center',justifyContent:'center',backgroundColor:theme.button,borderRadius:radius.pill,height:48}}>
+            <Camera size={18} color={theme.buttonText}/>
+            <Text style={{color:theme.buttonText,fontWeight:'800'}}>Adicionar foto de perfil</Text></Pressable>
+        </View>
+      </View>},
+  ]; const sectionsAll:{key:string;icon:React.ReactNode;title:string;sub:string;body?:React.ReactNode;href?:string}[]=[
     {key:'conta',icon:<UserRound size={24} color={theme.text}/>,title:'Sua conta',sub:'Dados, @ exclusivo, senha e sair',
       body:<View style={{gap:12}}>
         <Text style={{color:theme.muted,lineHeight:20}}>{me?`${me.name} · @${me.username}${me.email?` · ${me.email}`:''}`:'Você está como visitante.'}</Text>
@@ -121,7 +151,7 @@ export default function Configuracoes(){
     {key:'ajuda',icon:<CircleHelp size={24} color={theme.text}/>,title:'Central de Ajuda',
       sub:'FAQ, status e chamados',href:'/ajuda'},
   ];
-  const shown=sections.filter(r=>!q||r.title.toLowerCase().includes(q.toLowerCase()));
+  const shown=[...sections,...sectionsAll].filter(r=>!q||r.title.toLowerCase().includes(q.toLowerCase()));
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Configurações" subtitle={me?`@${me.username}`:'@visitante'}/>
     <ScrollView contentContainerStyle={{paddingBottom:60}}>
@@ -187,7 +217,7 @@ export default function Configuracoes(){
           style={{flexDirection:'row',gap:12,alignItems:'center',paddingVertical:6}}>
           <LogOut size={20} color={theme.danger}/><Text style={{color:theme.danger,fontWeight:'700',fontSize:15}}>Sair da conta</Text></Pressable>
         {notice?<Pressable onPress={()=>setNotice(null)}><Text style={{color:theme.muted,lineHeight:19}}>{notice}</Text></Pressable>:null}
-        <Text style={{color:theme.faint,fontSize:12}}>SCØRP 6.0.7 · app React Native (sem WebView)</Text>
+        <Text style={{color:theme.faint,fontSize:12}}>SCØRP 6.0.9 · app React Native (sem WebView)</Text>
       </View>
     </ScrollView>
   </SafeAreaView>;

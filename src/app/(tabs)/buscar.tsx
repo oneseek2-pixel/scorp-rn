@@ -10,10 +10,11 @@ import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 
 const CATS=['Assuntos do momento','Notícias','Esportes','Entretenimento'];
+const QTABS=['Principal','Contas','Posts','Mídia'];
 /** Busca/explorar como o site: avatar, busca em pílula, shorts, configurações; categorias sem linha azul. */
 export default function Buscar(){
   const {theme}=useTheme(); const {state,loading,error,refresh}=useAppState();
-  const [q,setQ]=useState(''); const [cat,setCat]=useState(CATS[0]); const [notice,setNotice]=useState<string|null>(null);
+  const [q,setQ]=useState(''); const [cat,setCat]=useState(CATS[0]); const [qtab,setQtab]=useState(QTABS[0]); const [notice,setNotice]=useState<string|null>(null);
   const query=q.trim().toLowerCase();
   const users=useMemo(()=>state.users.filter(u=>!query||u.name.toLowerCase().includes(query)||u.username.toLowerCase().includes(query.replace(/^@/,''))),[state,query]);
   const posts=useMemo(()=>{
@@ -22,8 +23,9 @@ export default function Buscar(){
     if(!query&&cat==='Notícias') list=list.filter(p=>/not[ií]cia|jornal|governo|pol[ií]tica/i.test(p.text));
     if(!query&&cat==='Esportes') list=list.filter(p=>/futebol|jogo|gol|esporte|time/i.test(p.text));
     if(!query&&cat==='Entretenimento') list=list.filter(p=>p.media.length||/filme|m[uú]sica|show|live/i.test(p.text));
+    if(query&&qtab==='Mídia') list=list.filter(p=>p.media.length);
     return list;
-  },[state,query,cat]);
+  },[state,query,cat,qtab]);
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,height:56}}>
       <Avatar user={state.me} size={32} onPress={()=>router.push('/menu' as any)}/>
@@ -38,15 +40,15 @@ export default function Buscar(){
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}}
       contentContainerStyle={{paddingHorizontal:spacing.lg,gap:22,borderBottomWidth:0.5,borderBottomColor:theme.border}}>
-      {CATS.map(c=><Pressable key={c} onPress={()=>setCat(c)} style={{height:50,justifyContent:'center'}}>
-        <Text style={{color:cat===c?theme.text:theme.muted,fontWeight:cat===c?'800':'500',fontSize:15}}>{c}</Text>
-        {cat===c?<View style={{position:'absolute',bottom:0,left:0,right:0,height:3,borderRadius:2,backgroundColor:theme.tabIndicator}}/>:null}
+      {(query?QTABS:CATS).map(c=><Pressable key={c} onPress={()=>query?setQtab(c):setCat(c)} style={{height:50,justifyContent:'center'}}>
+        <Text style={{color:(query?qtab:cat)===c?theme.text:theme.muted,fontWeight:(query?qtab:cat)===c?'800':'500',fontSize:15}}>{c}</Text>
+        {(query?qtab:cat)===c?<View style={{position:'absolute',bottom:0,left:0,right:0,height:3,borderRadius:2,backgroundColor:theme.tabIndicator}}/>:null}
       </Pressable>)}
     </ScrollView>
     {notice?<Pressable onPress={()=>setNotice(null)} style={{backgroundColor:theme.surface,padding:12}}><Text style={{color:theme.text,textAlign:'center'}}>{notice}</Text></Pressable>:null}
     {(loading||error)&&posts.length===0&&users.length===0?<><SkeletonPosts/>
       {error&&!loading?<Pressable onPress={()=>refresh()} style={{padding:16}}><Text style={{color:theme.muted,textAlign:'center',fontSize:13}}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable>:null}</>
-    : <FlatList data={posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:110}}
+    : <FlatList data={query&&qtab==='Contas'?[]:posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:110}}
         ListHeaderComponent={<View>
           {!query&&state.recentSearches.length?<View style={{paddingHorizontal:spacing.lg,paddingVertical:12,gap:8}}>
             <Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>Buscas recentes</Text>
@@ -61,7 +63,9 @@ export default function Buscar(){
             {state.trends.slice(0,5).map(tr=><Pressable key={tr} onPress={()=>setQ(tr)}>
               <Text style={{color:theme.muted}}>{tr}</Text></Pressable>)}
           </View>:null}
-          {users.length?<View>{users.map(u=>(
+          {users.length&&(!query||qtab==='Principal'||qtab==='Contas')?<View>
+          <Text style={{color:theme.text,fontWeight:'800',fontSize:16,paddingHorizontal:spacing.lg,paddingTop:12}}>{query?'Contas':'Quem seguir'}</Text>
+          {(query?users:users.filter(u=>u.id!==state.me?.id).slice(0,8)).map(u=>(
           <Pressable key={u.id||u.username} onPress={()=>router.push(`/perfil/${u.username}` as any)}
             style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingVertical:12}}>
             <Avatar user={u}/><View style={{flex:1}}>
@@ -69,6 +73,6 @@ export default function Buscar(){
               <Text style={{color:theme.muted}}>@{u.username}</Text></View>
           </Pressable>))}</View>:null}</View>}
         renderItem={({item})=><PostCard post={item} onActionError={setNotice}/>}
-        ListEmptyComponent={users.length?<View/>:<EmptyState title="Nada encontrado" body="Tente outro nome, @ ou assunto."/>}/>}
+        ListEmptyComponent={users.length&&(!query||qtab!=='Posts'&&qtab!=='Mídia')?<View/>:<EmptyState title="Nada encontrado" body="Tente outro nome, @ ou assunto."/>}/>}
   </SafeAreaView>;
 }

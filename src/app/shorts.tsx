@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { FlatList, Pressable, Text, View, useWindowDimensions } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { ChevronLeft, Heart, MessageCircle, Pause, Play, Share as ShareIcon, Volume2, VolumeX } from 'lucide-react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { Share } from 'react-native';
@@ -49,13 +49,13 @@ function ShortItem({item,height,active}:{item:ShortVideo;height:number;active:bo
   </View>;
 }
 export default function Shorts(){
-  const {state,error,refresh}=useAppState();
-  React.useEffect(()=>{ refresh(true); },[]); const {height}=useWindowDimensions();
+  const {state,error,loading,refresh}=useAppState();
+  useFocusEffect(React.useCallback(()=>{ refresh(true); },[])); const {height}=useWindowDimensions();
   const [index,setIndex]=useState(0);
   const onView=useRef(({viewableItems}:{viewableItems:any[]})=>{ if(viewableItems[0]) setIndex(viewableItems[0].index??0); }).current;
   return <View style={{flex:1,backgroundColor:'#000'}}>
     {state.shorts.length===0
-      ?<View style={{flex:1,justifyContent:'center'}}><EmptyState title="Nenhum vídeo curto agora"
+      ?<View style={{flex:1,justifyContent:'center'}}><EmptyState title={loading&&!state.shorts.length?"Carregando vídeos…":"Nenhum vídeo curto agora"}
           body={error?'Não foi possível atualizar agora. Toque em tentar de novo.':'Publique um post com vídeo e ele passa aqui em tela cheia, deslizando para cima.'}/>
         <View style={{alignItems:'center',gap:12}}>
           <Pressable onPress={()=>router.push('/compor' as any)} style={{backgroundColor:'#eff3f4',borderRadius:999,height:42,paddingHorizontal:22,justifyContent:'center'}}>

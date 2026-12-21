@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { BarChart3, Bookmark, Copy, Eye, EyeOff, Flag, Heart, Link2, MessageCircle, MoreHorizontal, Pin, Quote, Repeat2, Rocket, Share as ShareIcon, ThumbsDown, Trash2, UserMinus, UserPlus, Users, VolumeX, X } from 'lucide-react-native';
@@ -26,7 +26,7 @@ const fmt=(n:number)=>n>=1000?`${(n/1000).toFixed(1).replace('.',',')} mil`:Stri
  * configurável em Configurações, com caixinha atrás mostrando o ícone.
  */
 export function PostCard({post,onActionError,feed=false}:{post:Post;onActionError?:(m:string)=>void;feed?:boolean}){
-  const {theme,swipeGestures,hideFeedMetrics}=useTheme(); const {state,refresh}=useAppState();
+  const {theme,swipeGestures,hideFeedMetrics}=useTheme(); const {state,refresh}=useAppState(); const win=useWindowDimensions();
   const [menu,setMenu]=useState(false); const [share,setShare]=useState(false);
   const [repostSheet,setRepostSheet]=useState(false); const [lightbox,setLightbox]=useState<string|null>(null);
   const [voted,setVoted]=useState<string|undefined>(post.poll?.votedOptionId);
@@ -129,7 +129,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
                 <Text style={{color:theme.text,fontWeight:'800',fontSize:14}}>{q.author.name}</Text>
                 <Text style={{color:theme.muted,fontSize:13}}>@{q.author.username}</Text></View>
               {q.text?<Text style={{color:theme.text,fontSize:14.5,lineHeight:20}} numberOfLines={4}>{q.text}</Text>:null}
-              {q.imageUrl?<Image source={{uri:q.imageUrl}} style={{width:'100%',aspectRatio:16/9,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/>:null}
+              {q.imageUrl?<Pressable onPress={()=>setLightbox(q.imageUrl??null)}><Image source={{uri:q.imageUrl}} style={{width:'100%',aspectRatio:16/9,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>:null}
             </Pressable>; })():null}
           {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',marginTop:10,paddingRight:8}}>
             {action(<MessageCircle size={19} color={theme.muted}/>,post.comments,openPost)}
@@ -200,14 +200,18 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
           <Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>Citar post</Text></Pressable>
       </View>
     </Sheet>
-    {lightbox?<View style={{position:'absolute',top:0,left:0,right:0,bottom:0}}/>:null}
-    <Sheet visible={!!lightbox} onClose={()=>setLightbox(null)}>
-      <View style={{gap:12}}>
-        {lightbox?<Image source={{uri:lightbox}} style={{width:'100%',aspectRatio:1,borderRadius:16,backgroundColor:theme.surface}} contentFit="contain"/>:null}
-        <Pressable onPress={()=>setLightbox(null)} style={{flexDirection:'row',gap:10,alignItems:'center',justifyContent:'center',paddingVertical:8}}>
-          <X size={20} color={theme.text}/><Text style={{color:theme.text,fontWeight:'700'}}>Fechar</Text></Pressable>
+    <Modal visible={!!lightbox} transparent={false} animationType="fade" onRequestClose={()=>setLightbox(null)} statusBarTranslucent>
+      <View style={{flex:1,backgroundColor:'#000'}}>
+        <ScrollView style={{flex:1}} contentContainerStyle={{flexGrow:1,alignItems:'center',justifyContent:'center'}}
+          maximumZoomScale={4} minimumZoomScale={1} centerContent showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+          {lightbox?<Pressable onPress={()=>setLightbox(null)}>
+            <Image source={{uri:lightbox}} style={{width:win.width,height:win.height}} contentFit="contain"/></Pressable>:null}
+        </ScrollView>
+        <Pressable onPress={()=>setLightbox(null)} hitSlop={10} accessibilityLabel="Fechar imagem"
+          style={{position:'absolute',top:48,left:16,backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:9}}>
+          <X size={24} color="#fff"/></Pressable>
       </View>
-    </Sheet>
+    </Modal>
     <ConfirmSheet visible={!!confirm} title={confirm?.title??''} body={confirm?.body}
       confirmLabel={confirm?.label??'Confirmar'} danger onClose={()=>setConfirm(null)}
       onConfirm={async()=>{ const c=confirm; setConfirm(null); if(!c) return;

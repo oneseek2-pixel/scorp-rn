@@ -91,7 +91,7 @@ export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>vo
   useEffect(()=>{ if(visible){ y.value=560; y.value=withTiming(0,{duration:280}); } },[visible,y]);
   const anim=useAnimatedStyle(()=>({transform:[{translateY:y.value}]}));
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-    <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={{flex:1,justifyContent:'flex-end'}}>
+    <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={0} style={{flex:1,justifyContent:'flex-end'}}>
       <BlurView intensity={theme.dark?36:28} tint={theme.dark?'dark':'light'}
         style={{position:'absolute',top:0,left:0,right:0,bottom:0}}/>
       <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:theme.overlay}}

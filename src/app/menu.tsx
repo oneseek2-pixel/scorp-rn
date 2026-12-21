@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { AudioLines, BadgeDollarSign, BarChart3, Bell, Bookmark, CircleHelp, Clapperboard, FileText, Home, Info, KeyRound, List, Mail, Megaphone, Radio, Search, Settings, User, UserPlus, Users, Wallet, X } from 'lucide-react-native';
+import { AudioLines, BadgeDollarSign, BarChart3, Bell, Bookmark, CircleHelp, Clapperboard, FileText, Home, Info, KeyRound, List, Mail, Radio, Search, Settings, User, UserPlus, Users, Wallet, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, Seals } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
@@ -44,7 +44,6 @@ export default function Menu(){
       {item(<BadgeDollarSign size={28} color={c}/>,'Criadores','/criadores')}
       {item(<Wallet size={28} color={c}/>,'Monetização','/monetizacao')}
       {item(<BarChart3 size={28} color={c}/>,'Análises','/analises')}
-      {item(<Megaphone size={28} color={c}/>,'Anúncios','/anuncios')}
       {item(<KeyRound size={28} color={c}/>,'Premium','/premium')}
       <View style={{height:0.5,backgroundColor:theme.border,marginVertical:10,marginHorizontal:spacing.xl}}/>
       {item(<Settings size={28} color={c}/>,'Configurações','/configuracoes')}

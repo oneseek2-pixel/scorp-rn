@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { PenLine, Users } from 'lucide-react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { EmptyState } from '@/components/ui';
@@ -23,8 +24,13 @@ export default function ComunidadeDetalhe(){
   const posts=state.allPosts.filter(p=>p.communityId===c.id&&!p.replyToId);
   const members=state.users.filter(u=>c.memberIds.includes(u.id));
   const header=<View style={{paddingHorizontal:spacing.lg,paddingVertical:16,gap:10}}>
-    <View style={{width:56,height:56,borderRadius:16,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
-      <Users size={28} color={theme.text}/></View>
+    {c.bannerUrl?<Image source={{uri:c.bannerUrl}} style={{width:'100%',height:140,borderRadius:16,backgroundColor:theme.bannerEmpty}} contentFit="cover"/>:null}
+    {c.avatarUrl?<Image source={{uri:c.avatarUrl}} style={{width:56,height:56,borderRadius:16,backgroundColor:theme.surfaceMuted}} contentFit="cover"/>
+    :<View style={{width:56,height:56,borderRadius:16,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
+      <Users size={28} color={theme.text}/></View>}
+    {(c.category||c.privacy)?<Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>{[c.category,c.privacy==='privada'?'Privada':c.privacy==='restrita'?'Restrita':'Pública'].filter(Boolean).join(' · ')}</Text>:null}
+    {c.rules?<View style={{gap:4}}><Text style={{color:theme.text,fontWeight:'800'}}>Regras</Text>
+      <Text style={{color:theme.muted,lineHeight:19}}>{c.rules}</Text></View>:null}
     <Text style={{color:theme.text,fontWeight:'800',fontSize:22}}>{c.name}</Text>
     {c.description?<Text style={{color:theme.muted,lineHeight:20}}>{c.description}</Text>:null}
     <Text style={{color:theme.muted}}><Text style={{color:theme.text,fontWeight:'800'}}>{c.memberIds.length}</Text> membros · <Text style={{color:theme.text,fontWeight:'800'}}>{posts.length}</Text> posts</Text>
