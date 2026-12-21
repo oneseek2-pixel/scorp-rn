@@ -13,7 +13,7 @@ export interface Message { id:string; text:string; mine:boolean; senderId?:strin
 export interface Conversation { id:string; user:User; participantIds:string[]; messages:Message[];
   lastMessage?:string; updatedAt?:string; unread?:number; isRequest?:boolean; requestForUserId?:string; }
 export interface Community { id:string; name:string; description?:string; ownerId?:string; memberIds:string[]; createdAt?:string; }
-export interface SpaceRoom { id:string; title:string; hostId?:string; participantIds:string[]; speakerIds:string[];
+export interface SpaceRoom { id:string; title:string; hostId?:string; participantIds:string[]; speakerIds:string[]; requestedSpeakerIds:string[];
   status:string; createdAt?:string; messages:{id:string;senderId?:string;text:string;createdAt?:string}[]; }
 export interface UserList { id:string; name:string; description?:string; ownerId?:string; memberIds:string[]; pinned?:boolean; }
 export interface Draft { id:string; text:string; createdAt?:string; scheduledAt?:string; }

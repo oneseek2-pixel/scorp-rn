@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { BarChart3, Bookmark, Copy, EyeOff, Flag, Heart, Link2, MessageCircle, MoreHorizontal, Pin, Play, Repeat2, Share as ShareIcon, Trash2, UserMinus, UserPlus, VolumeX } from 'lucide-react-native';
+import { BarChart3, Bookmark, Copy, EyeOff, Flag, Heart, Link2, MessageCircle, MoreHorizontal, Pin, Repeat2, Share as ShareIcon, Trash2, UserMinus, UserPlus, VolumeX } from 'lucide-react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { bookmarkPost, deletePost, hidePost, likePost, postShareUrl, reportPost, repostPost, toggleBlockUser, toggleFollow, toggleMuteUser, togglePinPost } from '@/api/client';
 import type { Post } from '@/api/types';
 import { spacing, useTheme } from '@/theme';
-import { Avatar, Seals, Sheet } from './ui';
+import { Avatar, ConfirmSheet, Seals, Sheet } from './ui';
+import { FeedVideo } from './FeedVideo';
 import { useAppState } from '@/state/AppState';
 
 function timeAgo(iso?:string){
@@ -26,7 +27,8 @@ const fmt=(n:number)=>n>=1000?`${(n/1000).toFixed(1).replace('.',',')} mil`:Stri
  */
 export function PostCard({post,onActionError,feed=false}:{post:Post;onActionError?:(m:string)=>void;feed?:boolean}){
   const {theme,swipeGestures,hideFeedMetrics}=useTheme(); const {state,refresh}=useAppState();
-  const [menu,setMenu]=useState(false); const isMine=!!state.me&&post.author.id===state.me.id;
+  const [menu,setMenu]=useState(false); const [share,setShare]=useState(false);
+  const [confirm,setConfirm]=useState<null|{title:string;body:string;label:string;fn:()=>Promise<string>}>(null); const isMine=!!state.me&&post.author.id===state.me.id;
   const followingAuthor=!!state.me&&(state.followEdges[state.me.id]??[]).includes(post.author.id);
   const showMetrics=!(feed&&hideFeedMetrics); // so o feed esconde; post aberto/perfil/busca mostram tudo
   const [liked,setLiked]=useState(!!post.liked); const [likes,setLikes]=useState(post.likes);
@@ -74,16 +76,14 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
               ?<Text key={i} style={{color:theme.text,fontWeight:'700'}}
                   onPress={()=>router.push(`/hashtag/${encodeURIComponent(part.slice(1))}` as any)}>{part}</Text>
               :<Text key={i}>{part}</Text>)}</Text>:null}
-          {post.imageUrl?<Pressable onPress={openPost}><Image source={{uri:post.imageUrl}} style={{width:'100%',aspectRatio:16/10,borderRadius:16,marginTop:8,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>:null}
-          {post.videoUrl?<Pressable onPress={()=>router.push('/shorts' as any)} style={{width:'100%',aspectRatio:16/10,borderRadius:16,marginTop:8,backgroundColor:'#000',alignItems:'center',justifyContent:'center'}}>
-            <View style={{backgroundColor:'rgba(255,255,255,0.16)',borderRadius:999,padding:16}}><Play size={30} color="#fff" fill="#fff"/></View>
-            <Text style={{color:'#fff',fontWeight:'700',marginTop:10}}>Vídeo curto</Text></Pressable>:null}
+          {post.imageUrl&&!post.videoUrl?<Pressable onPress={openPost}><Image source={{uri:post.imageUrl}} style={{width:'100%',aspectRatio:16/10,borderRadius:16,marginTop:8,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>:null}
+          {post.videoUrl?<FeedVideo url={post.videoUrl} poster={post.imageUrl}/>:null}
           {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',marginTop:10,paddingRight:8}}>
             {action(<MessageCircle size={19} color={theme.muted}/>,post.comments,openPost)}
             {action(<Repeat2 size={20} color={reposted?'#00BA7C':theme.muted}/>,reposts,doRepost)}
             {action(<Heart size={19} color={liked?'#F4212E':theme.muted} fill={liked?'#F4212E':'transparent'}/>,likes,doLike)}
             {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,0,doSave)}
-            {action(<ShareIcon size={18} color={theme.muted}/>,0,()=>Share.share({message:post.text||'Scørp'}).catch(()=>{}))}
+            {action(<ShareIcon size={18} color={theme.muted}/>,0,()=>setShare(true))}
           </View>:null}
         </View>
       </Animated.View>
@@ -108,14 +108,38 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
         {!isMine?opt(<Flag size={21} color={theme.danger}/>,'Denunciar post',
           async()=>{ await reportPost(post.id,'Denúncia pelo app'); return 'Denúncia enviada. Obrigado por avisar.'; },true):null}
         {!isMine?opt(<Trash2 size={21} color={theme.danger}/>,'Bloquear conta',
-          async()=> (await toggleBlockUser(post.author.id))?`@${post.author.username} bloqueado.`:`@${post.author.username} desbloqueado.`,true):null}
+          async()=>{ setConfirm({title:`Bloquear @${post.author.username}?`,
+            body:'Você não verá mais posts dessa conta e ela não poderá te seguir nem mandar mensagem.',
+            label:'Bloquear',fn:async()=> (await toggleBlockUser(post.author.id))?`@${post.author.username} bloqueado.`:`@${post.author.username} desbloqueado.`}); return ''; },true):null}
         {isMine?opt(<Pin size={21} color={theme.text}/>,post.pinned?'Desafixar do perfil':'Fixar no perfil',
           async()=> (await togglePinPost(post.id))?'Post fixado no perfil.':'Post desafixado.'):null}
         {isMine?opt(<Trash2 size={21} color={theme.danger}/>,'Excluir post',
-          async()=>{ await deletePost(post.id); return 'Post excluído.'; },true):null}
+          async()=>{ setConfirm({title:'Excluir este post?',body:'Isso apaga o post para todo mundo e não dá para desfazer.',
+            label:'Excluir',fn:async()=>{ await deletePost(post.id); return 'Post excluído.'; }}); return ''; },true):null}
       </View>
     </Sheet>
+    <Sheet visible={share} onClose={()=>setShare(false)}>
+      <View style={{gap:2}}>
+        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>Compartilhar post</Text>
+        {shareOpt(<Link2 size={21} color={theme.text}/>,'Copiar link do post',postShareUrl(post.id))}
+        {shareOpt(<Copy size={21} color={theme.text}/>,'Copiar texto',post.text||postShareUrl(post.id))}
+        {shareOpt(<ShareIcon size={21} color={theme.text}/>,'Enviar para…',`${post.text?post.text+'\n':''}${postShareUrl(post.id)}`)}
+        {shareOpt(<Bookmark size={21} color={theme.text}/>,saved?'Remover dos salvos':'Salvar post',null)}
+      </View>
+    </Sheet>
+    <ConfirmSheet visible={!!confirm} title={confirm?.title??''} body={confirm?.body}
+      confirmLabel={confirm?.label??'Confirmar'} danger onClose={()=>setConfirm(null)}
+      onConfirm={async()=>{ const c=confirm; setConfirm(null); if(!c) return;
+        try{ const m=await c.fn(); if(m) onActionError?.(m); refresh(true); }
+        catch(e:any){ onActionError?.(e?.message??'Não foi possível agora.'); } }}/>
   </View>;
+  function shareOpt(icon:React.ReactNode,label:string,message:string|null){
+    return <Pressable key={label} onPress={async()=>{ setShare(false);
+        if(message===null){ await doSave(); onActionError?.(saved?'Removido dos salvos.':'Salvo em Salvos.'); return; }
+        await Share.share({message}).catch(()=>{}); }}
+      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:13,opacity:pressed?0.6:1})}>
+      {icon}<Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text></Pressable>;
+  }
   function opt(icon:React.ReactNode,label:string,fn:()=>Promise<string>,danger=false){
     return <Pressable key={label} onPress={async()=>{ setMenu(false);
         try{ const m=await fn(); if(m) onActionError?.(m); refresh(true); }

@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { CalendarClock, Clapperboard, FileText, ImagePlus, Users, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/ui';
+import { FeedVideo } from '@/components/FeedVideo';
 import { createPost, saveDraft, uploadMedia } from '@/api/client';
 import type { PostMedia } from '@/api/types';
 import { useAppState } from '@/state/AppState';
@@ -60,8 +61,7 @@ export default function Compor(){
     {media?<View style={{marginHorizontal:spacing.lg,marginTop:8}}>
       {media.type==='image'
         ?<Image source={{uri:media.uri}} style={{width:'100%',aspectRatio:16/10,borderRadius:16,backgroundColor:theme.surface}} contentFit="cover"/>
-        :<View style={{width:'100%',aspectRatio:16/10,borderRadius:16,backgroundColor:'#000',alignItems:'center',justifyContent:'center',gap:8}}>
-          <Clapperboard size={34} color="#fff"/><Text style={{color:'#fff',fontWeight:'700'}}>Vídeo curto selecionado</Text></View>}
+        :<FeedVideo url={media.uri}/>}
       <Pressable onPress={()=>setMedia(null)} hitSlop={8}
         style={{position:'absolute',top:10,right:10,backgroundColor:'rgba(0,0,0,0.6)',borderRadius:999,padding:6}}>
         <X size={18} color="#fff"/></Pressable>

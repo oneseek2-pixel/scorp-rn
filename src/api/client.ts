@@ -191,7 +191,7 @@ export function normalizeState(raw:any):ScorpState{
     communities:arr(raw.communities).map((c:any)=>({id:String(c.id??''),name:str(c.name)??'Comunidade',
       description:str(c.description),ownerId:str(c.ownerId),memberIds:ids(c.memberIds??c.members),createdAt:str(c.createdAt)})).filter(c=>c.id),
     spaces:arr(raw.spaces).map((c:any)=>({id:String(c.id??''),title:str(c.title)??'Space',hostId:str(c.hostId??c.ownerId),
-      participantIds:ids(c.participantIds??c.participants),speakerIds:ids(c.speakerIds),
+      participantIds:ids(c.participantIds??c.participants),speakerIds:ids(c.speakerIds),requestedSpeakerIds:ids(c.requestedSpeakerIds),
       status:str(c.status)??'live',createdAt:str(c.createdAt),
       messages:arr(c.messages).map((m:any)=>({id:String(m.id??''),senderId:str(m.senderId),text:String(m.text??''),createdAt:str(m.createdAt)})).filter(m=>m.id)})).filter(c=>c.id),
     lists:arr(raw.lists).map((c:any)=>({id:String(c.id??''),name:str(c.name)??'Lista',description:str(c.description),
@@ -268,7 +268,7 @@ export async function toggleFollow(userId:string):Promise<boolean>{
   return !has;
 }
 export const isFollowing=(userId:string)=>ids(lastRawState?.followEdges?.[myId()]).includes(userId);
-export async function updateProfile(patch:{name?:string;bio?:string;avatar?:string;banner?:string}){
+export async function updateProfile(patch:{name?:string;bio?:string;avatar?:string;banner?:string;location?:string;website?:string}){
   const r:any=await apiFetch(ENDPOINTS.profile,{method:'PATCH',body:JSON.stringify(patch)});
   return r?.user?normalizeUser(r.user):null;
 }
@@ -396,6 +396,31 @@ export async function joinSpace(id:string){
 export async function endSpace(id:string){
   const raw=arr(lastRawState?.spaces).find((c:any)=>String(c.id)===id);
   if(raw) await syncCollections({spaces:[{...raw,status:'ended',endedAt:new Date().toISOString()}]});
+}
+function rawSpace(id:string){ const raw=arr(lastRawState?.spaces).find((c:any)=>String(c.id)===id);
+  if(!raw) throw new ApiError('Space não encontrado. Atualize e tente de novo.'); return raw; }
+export async function leaveSpace(id:string){
+  const me=myId(); const raw=rawSpace(id);
+  await syncCollections({spaces:[{...raw,
+    participantIds:ids(raw.participantIds).filter(i=>i!==me),
+    speakerIds:ids(raw.speakerIds).filter(i=>i!==me),
+    requestedSpeakerIds:ids(raw.requestedSpeakerIds).filter(i=>i!==me)}]});
+}
+/** Pedir a palavra: entra na fila real do Space (requestedSpeakerIds no servidor). */
+export async function requestToSpeak(id:string):Promise<boolean>{
+  const me=myId(); if(!me) throw new ApiError('Entre na sua conta para falar no Space.');
+  const raw=rawSpace(id);
+  if(ids(raw.speakerIds).includes(me)) return true;
+  const req=ids(raw.requestedSpeakerIds); const has=req.includes(me);
+  await syncCollections({spaces:[{...raw,requestedSpeakerIds:has?req.filter(i=>i!==me):[...req,me]}]});
+  return !has;
+}
+/** Anfitrião aprova/recusa quem pediu a palavra. */
+export async function approveSpeaker(id:string,userId:string,approve=true){
+  const raw=rawSpace(id);
+  await syncCollections({spaces:[{...raw,
+    requestedSpeakerIds:ids(raw.requestedSpeakerIds).filter(i=>i!==userId),
+    speakerIds:approve?[...new Set([...ids(raw.speakerIds),userId])]:ids(raw.speakerIds)}]});
 }
 export async function sendSpaceMessage(id:string,text:string){
   const raw=arr(lastRawState?.spaces).find((c:any)=>String(c.id)===id);

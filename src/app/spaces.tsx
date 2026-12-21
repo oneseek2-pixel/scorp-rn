@@ -23,6 +23,11 @@ export default function Spaces(){
     <ScreenHeader title="Spaces" right={signedIn?<Pressable onPress={()=>setOpen(true)} hitSlop={8}
       style={{backgroundColor:theme.button,borderRadius:999,padding:8}}><Plus size={20} color={theme.text}/></Pressable>:undefined}/>
     <Tabs items={['Ao vivo','Gravações']} value={tab} set={setTab}/>
+    <View style={{paddingHorizontal:spacing.lg,paddingTop:14}}>
+      {signedIn
+        ?<PrimaryBtn label="Criar Space ao vivo" onPress={()=>setOpen(true)}/>
+        :<PrimaryBtn label="Entrar para criar um Space" onPress={()=>router.push('/login' as any)}/>}
+    </View>
     <Notice text={notice} onClose={()=>setNotice(null)}/>
     <FlatList data={list} keyExtractor={s=>s.id} contentContainerStyle={{paddingBottom:110}}
       renderItem={({item:s})=>{ const host=state.users.find(u=>u.id===s.hostId);
@@ -40,7 +45,7 @@ export default function Spaces(){
         </View>; }}
       ListEmptyComponent={<EmptyState icon={<AudioLines size={30} color={theme.muted}/>}
         title={tab==='Ao vivo'?'Nenhum Space ao vivo':'Nenhuma gravação ainda'}
-        body={tab==='Ao vivo'?'Crie uma sala de áudio ao vivo em segundos, igual ao site.':'Spaces encerrados aparecem aqui com o chat da sala.'}/>}/>
+        body={tab==='Ao vivo'?'Toque em Criar Space ao vivo, dê um título e a sala abre na hora para todo mundo entrar.':'Spaces encerrados aparecem aqui com o chat da sala.'}/>}/>
     <Sheet visible={open} onClose={()=>setOpen(false)}><View style={{gap:14}}>
       <Text style={{color:theme.text,fontWeight:'800',fontSize:19}}>Criar Space</Text>
       <Field label="Título" value={title} set={setTitle} ph="Sobre o que vocês vão falar?"/>

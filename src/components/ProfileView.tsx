@@ -93,7 +93,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   };
   const saveEdit=async()=>{
     setBusy(true);
-    try{ await updateProfile({name:name.trim()||user.name,bio:bio.trim(),
+    try{ await updateProfile({name:name.trim()||user.name,bio:bio.trim(),location:location.trim(),website:website.trim(),
       ...(avatar.trim()?{avatar:avatar.trim()}:{}),...(banner.trim()?{banner:banner.trim()}:{})});
       setEdit(false); setMsg('Perfil atualizado.'); await refresh(); }
     catch(e:any){ setMsg(e?.message??'Não foi possível salvar o perfil.'); }

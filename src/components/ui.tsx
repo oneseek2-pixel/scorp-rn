@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
+import { BlurView } from 'expo-blur';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BadgeCheck, CircleUserRound, RotateCcw } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming, withRepeat, withSequence } from 'react-native-reanimated';
@@ -69,15 +71,54 @@ export function SkeletonPosts({count=3}:{count?:number}){
         {i===1?<View style={{height:190,borderRadius:radius.md,backgroundColor:theme.skeleton}}/>:null}
       </View></View>))}</Animated.View>;
 }
-/** Modal cinza opaco, arredondado, subindo de baixo (regra do site). */
+/**
+ * Modal/sheet igual ao site: cinza opaco (nunca transparente nem preto
+ * igual ao fundo), arredondado 28px no topo, backdrop escurecido + blur,
+ * subindo de baixo, com rolagem quando o conteúdo é alto (opções do post,
+ * editar perfil) e fechando ao tocar fora ou no voltar do Android.
+ */
 export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>void;children:React.ReactNode}){
-  const {theme}=useTheme(); const y=useSharedValue(420);
-  useEffect(()=>{ if(visible) y.value=withTiming(0,{duration:260}); },[visible,y]);
+  const {theme}=useTheme(); const insets=useSafeAreaInsets();
+  const y=useSharedValue(560);
+  useEffect(()=>{ if(visible){ y.value=560; y.value=withTiming(0,{duration:280}); } },[visible,y]);
   const anim=useAnimatedStyle(()=>({transform:[{translateY:y.value}]}));
-  return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-    <Pressable style={{flex:1,backgroundColor:theme.overlay,justifyContent:'flex-end'}} onPress={onClose}>
-      <Animated.View style={[{backgroundColor:theme.modal,borderTopLeftRadius:radius.lg,borderTopRightRadius:radius.lg,padding:spacing.xl,paddingBottom:spacing.xxl},anim]}>
-        <Pressable onPress={()=>{}}>{children}</Pressable>
-      </Animated.View></Pressable></Modal>;
+  return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={{flex:1,justifyContent:'flex-end'}}>
+      <BlurView intensity={theme.dark?36:28} tint={theme.dark?'dark':'light'}
+        style={{position:'absolute',top:0,left:0,right:0,bottom:0}}/>
+      <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:theme.overlay}}
+        onPress={onClose} accessibilityLabel="Fechar"/>
+      <Animated.View style={[{backgroundColor:theme.modal,borderTopLeftRadius:28,borderTopRightRadius:28,
+        maxHeight:'88%',paddingTop:10},anim]}>
+        <View style={{alignSelf:'center',width:42,height:5,borderRadius:3,
+          backgroundColor:theme.dark?'rgba(255,255,255,0.28)':'rgba(0,0,0,0.22)',marginBottom:8}}/>
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+          contentContainerStyle={{paddingHorizontal:spacing.xl,paddingBottom:spacing.xl+insets.bottom}}>
+          {children}
+        </ScrollView>
+      </Animated.View>
+    </KeyboardAvoidingView></Modal>;
+}
+/** Confirmação no mesmo sheet cinza do site (excluir, bloquear, encerrar…). */
+export function ConfirmSheet({visible,title,body,confirmLabel,danger,onConfirm,onClose,busy}:
+  {visible:boolean;title:string;body?:string;confirmLabel:string;danger?:boolean;
+   onConfirm:()=>void;onClose:()=>void;busy?:boolean}){
+  const {theme}=useTheme();
+  return <Sheet visible={visible} onClose={onClose}>
+    <View style={{gap:12}}>
+      <Text style={{color:theme.text,fontWeight:'800',fontSize:19,lineHeight:25}}>{title}</Text>
+      {body?<Text style={{color:theme.muted,lineHeight:20}}>{body}</Text>:null}
+      <Pressable onPress={onConfirm} disabled={busy}
+        style={({pressed})=>({backgroundColor:danger?theme.danger:theme.publish,borderRadius:radius.pill,
+          height:50,alignItems:'center',justifyContent:'center',opacity:pressed||busy?0.7:1})}>
+        <Text style={{color:danger?'#fff':theme.publishText,fontWeight:'800',fontSize:15}}>{confirmLabel}</Text>
+      </Pressable>
+      <Pressable onPress={onClose} disabled={busy}
+        style={({pressed})=>({backgroundColor:theme.button,borderRadius:radius.pill,height:50,
+          alignItems:'center',justifyContent:'center',opacity:pressed?0.7:1})}>
+        <Text style={{color:theme.buttonText,fontWeight:'800',fontSize:15}}>Cancelar</Text>
+      </Pressable>
+    </View>
+  </Sheet>;
 }
 export const styles=StyleSheet.create({ row:{flexDirection:'row',alignItems:'center'} });

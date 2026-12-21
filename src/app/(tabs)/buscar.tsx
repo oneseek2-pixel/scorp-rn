@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { Clapperboard, Search, Settings } from 'lucide-react-native';
+import { AudioLines, Clapperboard, Search, Settings } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PostCard } from '@/components/PostCard';
 import { Avatar, EmptyState, Seals, SkeletonPosts } from '@/components/ui';
@@ -31,6 +31,7 @@ export default function Buscar(){
         <TextInput value={q} onChangeText={setQ} placeholder="Buscar pessoas, assuntos…" placeholderTextColor={theme.faint}
           style={{flex:1,color:theme.text,paddingVertical:10,fontSize:14.5}} returnKeyType="search"/>
       </View>
+      <Pressable onPress={()=>router.push('/spaces' as any)} hitSlop={8} accessibilityLabel="Spaces"><AudioLines size={24} color={theme.text}/></Pressable>
       <Pressable onPress={()=>router.push('/shorts' as any)} hitSlop={8} accessibilityLabel="Vídeos curtos"><Clapperboard size={24} color={theme.text}/></Pressable>
       <Pressable onPress={()=>router.push('/configuracoes' as any)} hitSlop={8} accessibilityLabel="Configurações"><Settings size={24} color={theme.text}/></Pressable>
     </View>
