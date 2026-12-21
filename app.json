@@ -37,6 +37,13 @@
     "web": {
       "bundler": "metro",
       "favicon": "./assets/favicon.png"
+    },
+    "experiments": {
+      "inlineModules": {
+        "watchedDirectories": [
+          "src"
+        ]
+      }
     }
   }
 }
