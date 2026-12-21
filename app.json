@@ -9,13 +9,13 @@
       },
       "package": "com.delta.social",
       "predictiveBackGestureEnabled": false,
-      "versionCode": 600
+      "versionCode": 601
     },
     "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "com.delta.social",
       "supportsTablet": true,
-      "buildNumber": "600"
+      "buildNumber": "601"
     },
     "name": "SCØRP",
     "orientation": "portrait",
@@ -23,17 +23,30 @@
       "expo-router",
       "expo-secure-store",
       "expo-image",
-      "expo-video"
+      "expo-video",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-logo.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#000000",
+          "dark": {
+            "image": "./assets/splash-logo.png",
+            "backgroundColor": "#000000"
+          }
+        }
+      ]
     ],
     "scheme": "scorp",
     "slug": "scorp",
     "splash": {
-      "backgroundColor": "#000000",
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain"
+      "image": "./assets/splash-logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#000000"
     },
     "userInterfaceStyle": "dark",
-    "version": "6.0.0",
+    "version": "6.0.1",
     "web": {
       "bundler": "metro",
       "favicon": "./assets/favicon.png"
