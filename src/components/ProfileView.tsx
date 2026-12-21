@@ -1,89 +1,145 @@
-import React, { useState } from 'react';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { ChevronDown, ChevronLeft, Ellipsis, Search, Star, Settings } from 'lucide-react-native';
+import { CalendarDays, ChevronDown, ChevronLeft, Link2, MapPin, MessageCircle, Search, Settings } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { startConversation, toggleFollow, updateProfile } from '@/api/client';
 import type { Post, User } from '@/api/types';
+import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
-import { Avatar, EmptyState, Seals, SkeletonPosts } from './ui';
+import { Avatar, EmptyState, Seals, Sheet, SkeletonPosts } from './ui';
 import { PostCard } from './PostCard';
 
-const CATS=['Posts','Colab','Respostas','Destaques'];
-/** Perfil como o site: banner, avatar grande, nome/@/bio, contadores, categorias em botões cinza arredondados. */
-export function ProfileView({user,posts,isMe,notice}:{user:User|null;posts:Post[];isMe?:boolean;notice?:string}){
-  const {theme}=useTheme(); const [cat,setCat]=useState('Posts'); const [msg,setMsg]=useState<string|null>(null);
+const CATS=['Posts','Respostas','Mídia','Colab','Destaques'];
+/** Perfil como o site: banner, avatar grande, nome/@/bio, contadores, categorias em botões cinza. */
+export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
+  {user:User|null;posts:Post[];isMe?:boolean;notice?:string;loading?:boolean;onRetry?:()=>void}){
+  const {theme}=useTheme(); const {state,refresh,signedIn}=useAppState();
+  const [cat,setCat]=useState('Posts'); const [msg,setMsg]=useState<string|null>(null);
+  const [following,setFollowing]=useState(false); const [busy,setBusy]=useState(false);
+  const [edit,setEdit]=useState(false);
+  const [name,setName]=useState(''); const [bio,setBio]=useState('');
+  const [avatar,setAvatar]=useState(''); const [banner,setBanner]=useState('');
+  useEffect(()=>{ if(user&&state.me) setFollowing((state.followEdges[state.me.id]??[]).includes(user.id)); },
+    [user?.id,state.me?.id,state.followEdges]);
   if(!user) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <View style={{width:'100%',height:192,backgroundColor:theme.bannerEmpty}}>
       <View style={{position:'absolute',top:10,left:12,right:12,flexDirection:'row',justifyContent:'space-between'}}>
         <Pressable onPress={()=>router.back()} hitSlop={8} style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:7}}><ChevronLeft size={22} color="#fff"/></Pressable>
-        <View style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:8}}><Search size={20} color="#fff"/></View>
+        <Pressable onPress={()=>router.push('/(tabs)/buscar' as any)} hitSlop={8} style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:8}}><Search size={20} color="#fff"/></Pressable>
       </View>
     </View>
     <View style={{paddingHorizontal:spacing.lg,gap:6}}>
       <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end',marginTop:-34}}>
         <View style={{borderWidth:4,borderColor:theme.bg,borderRadius:44}}><Avatar size={80}/></View>
-        <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
-          <View style={{borderWidth:1,borderColor:theme.border,borderRadius:999,padding:8}}><Ellipsis size={18} color={theme.text}/></View>
-          <View style={{borderWidth:1,borderColor:theme.border,borderRadius:999,padding:8}}><Star size={18} color={theme.text}/></View>
-          <Pressable onPress={()=>router.push('/login' as any)}
-            style={{backgroundColor:theme.button,borderRadius:radius.pill,height:36,paddingHorizontal:16,justifyContent:'center'}}>
-            <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:13.5}}>Entrar</Text></Pressable>
-        </View>
+        {!signedIn?<Pressable onPress={()=>router.push('/login' as any)}
+          style={{backgroundColor:theme.button,borderRadius:radius.pill,height:36,paddingHorizontal:16,justifyContent:'center'}}>
+          <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:13.5}}>Entrar</Text></Pressable>:null}
       </View>
-      <Text style={{color:theme.text,fontWeight:'800',fontSize:20}}>Visitante Scørp</Text>
-      <Text style={{color:theme.muted}}>@visitante</Text>
-      <View style={{flexDirection:'row',gap:18,paddingVertical:4}}>
-        <Text style={{color:theme.muted}}><Text style={{color:theme.text,fontWeight:'800'}}>0</Text> Seguindo</Text>
-        <Text style={{color:theme.muted}}><Text style={{color:theme.text,fontWeight:'800'}}>0</Text> Seguidores</Text>
-      </View>
-      <View style={{flexDirection:'row',gap:8,paddingVertical:10}}>
-        {CATS.map((c,i)=><View key={c} style={{flexDirection:'row',alignItems:'center',gap:4,height:36,paddingHorizontal:16,borderRadius:radius.pill,backgroundColor:i===0?theme.publish:theme.button}}>
-          <Text style={{color:i===0?theme.publishText:theme.buttonText,fontWeight:'700',fontSize:13.5}}>{c}</Text>
-          {i===0?<ChevronDown size={15} color={theme.publishText}/>:null}</View>)}
-      </View>
+      <Text style={{color:theme.text,fontWeight:'800',fontSize:20}}>{loading?'Carregando perfil…':'Perfil não encontrado'}</Text>
+      <Text style={{color:theme.muted}}>{notice??'Confira o @ e tente de novo.'}</Text>
+      {onRetry&&!loading?<Pressable onPress={onRetry} style={{alignSelf:'flex-start',backgroundColor:theme.button,borderRadius:radius.pill,paddingVertical:9,paddingHorizontal:18,marginTop:8}}>
+        <Text style={{color:theme.buttonText,fontWeight:'700'}}>Tentar de novo</Text></Pressable>:null}
     </View>
-    {notice?<Text style={{color:theme.muted,textAlign:'center',fontSize:13,paddingHorizontal:24,paddingVertical:8}}>Pré-visualizando o Scørp — entre para ver seu perfil.</Text>:null}
-    <SkeletonPosts count={2}/>
+    {loading?<SkeletonPosts count={2}/>:null}
   </SafeAreaView>;
-  const shown=cat==='Posts'?posts:[];
+  const mine=posts.filter(p=>p.author.id===user.id);
+  const shown=cat==='Posts'?mine.filter(p=>!p.replyToId)
+    :cat==='Respostas'?mine.filter(p=>p.replyToId)
+    :cat==='Mídia'?mine.filter(p=>p.media.length)
+    :cat==='Colab'?posts.filter(p=>p.coAuthorIds.includes(user.id))
+    :mine.filter(p=>p.highlighted||p.likes>0).sort((a,b)=>b.likes-a.likes);
+  const doFollow=async()=>{
+    if(!signedIn) return router.push('/login' as any);
+    const next=!following; setFollowing(next); setBusy(true);
+    try{ await toggleFollow(user.id); refresh(true); }
+    catch(e:any){ setFollowing(!next); setMsg(e?.message??'Não foi possível seguir agora.'); }
+    finally{ setBusy(false); }
+  };
+  const doMessage=async()=>{
+    if(!signedIn) return router.push('/login' as any);
+    setBusy(true);
+    try{ const id=await startConversation(user.id); await refresh(true); router.push(`/conversa/${id}` as any); }
+    catch(e:any){ setMsg(e?.message??'Não foi possível abrir a conversa.'); }
+    finally{ setBusy(false); }
+  };
+  const openEdit=()=>{ setName(user.name); setBio(user.bio??''); setAvatar(''); setBanner(''); setEdit(true); };
+  const saveEdit=async()=>{
+    setBusy(true);
+    try{ await updateProfile({name:name.trim()||user.name,bio:bio.trim(),
+      ...(avatar.trim()?{avatar:avatar.trim()}:{}),...(banner.trim()?{banner:banner.trim()}:{})});
+      setEdit(false); setMsg('Perfil atualizado.'); await refresh(); }
+    catch(e:any){ setMsg(e?.message??'Não foi possível salvar o perfil.'); }
+    finally{ setBusy(false); }
+  };
+  const field=(label:string,value:string,set:(v:string)=>void,ph:string)=>(
+    <View style={{gap:6}}><Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>{label}</Text>
+      <TextInput value={value} onChangeText={set} placeholder={ph} placeholderTextColor={theme.faint}
+        autoCapitalize="none" style={{backgroundColor:theme.input,color:theme.text,borderRadius:radius.md,paddingHorizontal:14,height:48,fontSize:15}}/></View>);
   const header=<View>
     <View>
       {user.bannerUrl?<Image source={{uri:user.bannerUrl}} style={{width:'100%',height:192,backgroundColor:theme.bannerEmpty}} contentFit="cover"/>
         :<View style={{width:'100%',height:192,backgroundColor:theme.bannerEmpty}}/>}
       <View style={{position:'absolute',top:10,left:12,right:12,flexDirection:'row',justifyContent:'space-between'}}>
         <Pressable onPress={()=>router.back()} hitSlop={8} style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:7}}><ChevronLeft size={22} color="#fff"/></Pressable>
-        {isMe?<Pressable onPress={()=>router.push('/configuracoes' as any)} hitSlop={8} style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:7}}><Settings size={20} color="#fff"/></Pressable>:null}
+        {isMe?<Pressable onPress={()=>router.push('/configuracoes' as any)} hitSlop={8} style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:7}}><Settings size={20} color="#fff"/></Pressable>
+          :<Pressable onPress={()=>router.push('/(tabs)/buscar' as any)} hitSlop={8} style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:8}}><Search size={20} color="#fff"/></Pressable>}
       </View>
     </View>
     <View style={{paddingHorizontal:spacing.lg,gap:6}}>
       <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end',marginTop:-34}}>
         <View style={{borderWidth:4,borderColor:theme.bg,borderRadius:44}}><Avatar user={user} size={80}/></View>
-        <Pressable onPress={()=>setMsg(isMe?'Editar perfil abre quando a API voltar — nada foi alterado.':'Seguir abre quando a API voltar — nada foi alterado.')}
-          style={{backgroundColor:isMe?theme.button:theme.text,borderRadius:radius.pill,paddingVertical:9,paddingHorizontal:18}}>
-          <Text style={{color:isMe?theme.buttonText:theme.bg,fontWeight:'800'}}>{isMe?'Editar perfil':'Seguir'}</Text></Pressable>
+        <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
+          {!isMe?<Pressable onPress={doMessage} disabled={busy} hitSlop={6}
+            style={{borderWidth:1,borderColor:theme.border,borderRadius:999,padding:9}}>
+            <MessageCircle size={18} color={theme.text}/></Pressable>:null}
+          <Pressable onPress={isMe?openEdit:doFollow} disabled={busy}
+            style={{backgroundColor:isMe||following?theme.button:theme.text,borderRadius:radius.pill,paddingVertical:9,paddingHorizontal:18,minWidth:96,alignItems:'center'}}>
+            {busy?<ActivityIndicator color={theme.muted}/>:<Text style={{color:isMe||following?theme.buttonText:theme.bg,fontWeight:'800'}}>
+              {isMe?'Editar perfil':following?'Seguindo':'Seguir'}</Text>}</Pressable>
+        </View>
       </View>
       <View style={{flexDirection:'row',gap:6,alignItems:'center'}}><Text style={{color:theme.text,fontWeight:'800',fontSize:20}}>{user.name}</Text><Seals user={user}/></View>
       <Text style={{color:theme.muted}}>@{user.username}</Text>
       {user.humanReal?<View style={{alignSelf:'flex-start',backgroundColor:theme.surface,borderRadius:radius.pill,paddingVertical:5,paddingHorizontal:11}}>
         <Text style={{color:theme.human,fontWeight:'700',fontSize:12}}>Humano real</Text></View>:null}
       {user.bio?<Text style={{color:theme.text,lineHeight:20}}>{user.bio}</Text>:null}
+      <View style={{flexDirection:'row',flexWrap:'wrap',gap:14,paddingTop:2}}>
+        {user.location?<Text style={{color:theme.muted}}><MapPin size={14} color={theme.muted}/> {user.location}</Text>:null}
+        {user.website?<Text style={{color:theme.muted}}><Link2 size={14} color={theme.muted}/> {user.website}</Text>:null}
+        {user.joinedDate?<Text style={{color:theme.muted}}><CalendarDays size={14} color={theme.muted}/> Entrou em {user.joinedDate}</Text>:null}
+      </View>
       <View style={{flexDirection:'row',gap:18,paddingVertical:4}}>
         <Text style={{color:theme.muted}}><Text style={{color:theme.text,fontWeight:'800'}}>{user.following??0}</Text> Seguindo</Text>
         <Text style={{color:theme.muted}}><Text style={{color:theme.text,fontWeight:'800'}}>{user.followers??0}</Text> Seguidores</Text>
+        <Text style={{color:theme.muted}}><Text style={{color:theme.text,fontWeight:'800'}}>{mine.filter(p=>!p.replyToId).length}</Text> Posts</Text>
       </View>
-      {msg?<Pressable onPress={()=>setMsg(null)}><Text style={{color:theme.muted}}>{msg}</Text></Pressable>:null}
-      <View style={{flexDirection:'row',gap:8,paddingVertical:10}}>
-        {CATS.map(c=><Pressable key={c} onPress={()=>setCat(c)}
+      {msg?<Pressable onPress={()=>setMsg(null)}><Text style={{color:theme.muted,lineHeight:19}}>{msg}</Text></Pressable>:null}
+      <FlatList horizontal showsHorizontalScrollIndicator={false} data={CATS} keyExtractor={c=>c}
+        contentContainerStyle={{gap:8,paddingVertical:10}}
+        renderItem={({item:c})=><Pressable onPress={()=>setCat(c)}
           style={{flexDirection:'row',alignItems:'center',gap:4,height:36,paddingHorizontal:16,borderRadius:radius.pill,backgroundColor:cat===c?theme.publish:theme.button}}>
           <Text style={{color:cat===c?theme.publishText:theme.buttonText,fontWeight:'700',fontSize:13.5}}>{c}</Text>
-          {c==='Posts'?<ChevronDown size={15} color={cat===c?theme.publishText:theme.buttonText}/>:null}</Pressable>)}
-      </View>
+          {c==='Posts'?<ChevronDown size={15} color={cat===c?theme.publishText:theme.buttonText}/>:null}</Pressable>}/>
     </View>
   </View>;
   return <View style={{flex:1,backgroundColor:theme.bg}}>
     <FlatList data={shown} keyExtractor={p=>p.id} ListHeaderComponent={header} contentContainerStyle={{paddingBottom:110}}
       renderItem={({item})=><PostCard post={item} onActionError={setMsg}/>}
-      ListEmptyComponent={<EmptyState title={`Nenhum item em ${cat}`} body="Quando houver conteúdo aqui, ele aparece nesta lista."/>}/>
+      ListEmptyComponent={<EmptyState title={`Nenhum item em ${cat}`}
+        body={cat==='Posts'?'Quando houver posts aqui, eles aparecem nesta lista.':`Nada em ${cat} por enquanto.`}/>}/>
+    <Sheet visible={edit} onClose={()=>setEdit(false)}>
+      <View style={{gap:14}}>
+        <Text style={{color:theme.text,fontWeight:'800',fontSize:19}}>Editar perfil</Text>
+        {field('Nome',name,setName,'Seu nome')}
+        {field('Bio',bio,setBio,'Fale de você')}
+        {field('Foto (URL, opcional)',avatar,setAvatar,'https://…')}
+        {field('Banner (URL, opcional)',banner,setBanner,'https://…')}
+        <Pressable onPress={saveEdit} disabled={busy}
+          style={{backgroundColor:theme.publish,borderRadius:radius.pill,height:50,alignItems:'center',justifyContent:'center'}}>
+          {busy?<ActivityIndicator color={theme.publishText}/>:<Text style={{color:theme.publishText,fontWeight:'800'}}>Salvar</Text>}</Pressable>
+      </View>
+    </Sheet>
   </View>;
 }

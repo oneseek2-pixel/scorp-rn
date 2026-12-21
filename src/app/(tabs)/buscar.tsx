@@ -14,8 +14,15 @@ export default function Buscar(){
   const {theme}=useTheme(); const {state,loading,error,refresh}=useAppState();
   const [q,setQ]=useState(''); const [cat,setCat]=useState(CATS[0]); const [notice,setNotice]=useState<string|null>(null);
   const query=q.trim().toLowerCase();
-  const users=useMemo(()=>state.suggestedUsers.filter(u=>!query||u.name.toLowerCase().includes(query)||u.username.toLowerCase().includes(query)),[state,query]);
-  const posts=useMemo(()=>state.posts.filter(p=>!query||p.text.toLowerCase().includes(query)||p.author.username.toLowerCase().includes(query)),[state,query]);
+  const users=useMemo(()=>state.users.filter(u=>!query||u.name.toLowerCase().includes(query)||u.username.toLowerCase().includes(query.replace(/^@/,''))),[state,query]);
+  const posts=useMemo(()=>{
+    let list=state.allPosts.filter(p=>!query||p.text.toLowerCase().includes(query)
+      ||p.author.username.toLowerCase().includes(query.replace(/^@/,''))||p.author.name.toLowerCase().includes(query));
+    if(!query&&cat==='Notícias') list=list.filter(p=>/not[ií]cia|jornal|governo|pol[ií]tica/i.test(p.text));
+    if(!query&&cat==='Esportes') list=list.filter(p=>/futebol|jogo|gol|esporte|time/i.test(p.text));
+    if(!query&&cat==='Entretenimento') list=list.filter(p=>p.media.length||/filme|m[uú]sica|show|live/i.test(p.text));
+    return list;
+  },[state,query,cat]);
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,height:56}}>
       <Avatar user={state.me} size={32} onPress={()=>router.push('/menu' as any)}/>
@@ -36,16 +43,22 @@ export default function Buscar(){
     </ScrollView>
     {notice?<Pressable onPress={()=>setNotice(null)} style={{backgroundColor:theme.surface,padding:12}}><Text style={{color:theme.text,textAlign:'center'}}>{notice}</Text></Pressable>:null}
     {(loading||error)&&posts.length===0&&users.length===0?<><SkeletonPosts/>
-      {error&&!loading?<Pressable onPress={refresh} style={{padding:16}}><Text style={{color:theme.muted,textAlign:'center',fontSize:13}}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable>:null}</>
+      {error&&!loading?<Pressable onPress={()=>refresh()} style={{padding:16}}><Text style={{color:theme.muted,textAlign:'center',fontSize:13}}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable>:null}</>
     : <FlatList data={posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:110}}
-        ListHeaderComponent={users.length?<View>{users.map(u=>(
+        ListHeaderComponent={<View>
+          {!query&&state.trends.length?<View style={{paddingHorizontal:spacing.lg,paddingVertical:12,gap:8}}>
+            <Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>Assuntos do momento</Text>
+            {state.trends.slice(0,5).map(tr=><Pressable key={tr} onPress={()=>setQ(tr)}>
+              <Text style={{color:theme.muted}}>{tr}</Text></Pressable>)}
+          </View>:null}
+          {users.length?<View>{users.map(u=>(
           <Pressable key={u.id||u.username} onPress={()=>router.push(`/perfil/${u.username}` as any)}
             style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingVertical:12}}>
             <Avatar user={u}/><View style={{flex:1}}>
               <View style={{flexDirection:'row',gap:5,alignItems:'center'}}><Text style={{color:theme.text,fontWeight:'800'}}>{u.name}</Text><Seals user={u}/></View>
               <Text style={{color:theme.muted}}>@{u.username}</Text></View>
-          </Pressable>))}</View>:<View/>}
+          </Pressable>))}</View>:null}</View>}
         renderItem={({item})=><PostCard post={item} onActionError={setNotice}/>}
-        ListEmptyComponent={users.length?<View/>:<EmptyState title="Nada encontrado" body="Tente outro nome, @ ou assunto. Quando a API voltar, a busca completa aparece aqui."/>}/>}
+        ListEmptyComponent={users.length?<View/>:<EmptyState title="Nada encontrado" body="Tente outro nome, @ ou assunto."/>}/>}
   </SafeAreaView>;
 }

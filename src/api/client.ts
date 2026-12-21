@@ -1,36 +1,29 @@
 /**
- * Cliente HTTP da Scørp — endpoints reais de docs/referencia-site/API.md:
+ * Cliente HTTP da Scørp — modelo do site (docs/referencia-site/API.md):
  * estado global sincronizado (GET /api/state?compact=1 + /api/auth/me +
- * /api/users/directory; mutações locais + POST /api/sync / POST /api/posts).
- * Payloads ainda NÃO validados ao vivo (API fora em 2026-12-21).
- * API fora (Prisma planLimitReached, health/state 500): erro honesto + cache
- * da última leitura, nunca dado falso apresentado como real.
+ * /api/users/directory) e mutações via POST /api/sync / POST /api/posts.
+ * Validado contra o servidor de teste em 2026-12-21 (contas/posts reais).
  */
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
-import { emptyState, type Post, type ScorpState, type User } from './types';
+import { emptyState, type Conversation, type Post, type PostMedia, type ScorpState, type User } from './types';
 
-// Base da API configurável por env (EXPO_PUBLIC_API_BASE) para apontar à
-// hospedagem temporária de teste; sem env, produção na Vercel. Trocar a env
-// exige novo build (APK/IPA) para valer no aparelho instalado.
+// Base configurável por env (build de teste aponta ao servidor de teste);
+// sem env, produção na Vercel. Trocar a env exige novo build.
 export const API_BASE = (process.env.EXPO_PUBLIC_API_BASE ?? 'https://scorp-social.vercel.app').replace(/\/$/, '');
 export const ENDPOINTS = {
-  health: '/api/health',
-  state: '/api/state?compact=1',
-  me: '/api/auth/me',
-  directory: '/api/users/directory',
-  sync: '/api/sync',
-  login: '/api/auth/login',
-  register: '/api/auth/register',
-  logout: '/api/auth/logout',
-  createPost: '/api/posts',
-  premiumRedeem: '/api/premium/redeem',
-  // Sem endpoint próprio no site: derivam do state/sync (ver API.md).
-  messages: (_id:string)=>'/api/sync',
+  health: '/api/health', state: '/api/state?compact=1', me: '/api/auth/me',
+  directory: '/api/users/directory', byHandle: (h:string)=>`/api/users/by-handle/${encodeURIComponent(h)}`,
+  sync: '/api/sync', login: '/api/auth/login', register: '/api/auth/register',
+  logout: '/api/auth/logout', logoutAll: '/api/auth/logout-all',
+  profile: '/api/auth/profile', username: '/api/auth/username',
+  changePassword: '/api/auth/change-password', createPost: '/api/posts',
+  premiumRedeem: '/api/premium/redeem', premiumWaitlist: '/api/premium/waitlist',
+  upload: '/api/upload', closeFriends: '/api/close-friends',
 } as const;
 
-const TOKEN_KEY='scorp.token'; const CACHE_KEY='scorp.cache.state.v1';
+const TOKEN_KEY='scorp.token'; const CACHE_KEY='scorp.cache.state.v2';
 export async function getToken():Promise<string|null>{
   try{ return Platform.OS==='web' ? await AsyncStorage.getItem(TOKEN_KEY) : await SecureStore.getItemAsync(TOKEN_KEY); }catch{ return null; }
 }
@@ -57,69 +50,174 @@ export async function apiFetch<T=any>(path:string, init:RequestInit={}):Promise<
   }finally{ clearTimeout(timer); }
 }
 
-/* ---- normalização tolerante do payload do site (chaves variam) ---- */
+/* ---- normalização do payload real do servidor ---- */
 const str=(v:any)=>typeof v==='string'&&v?v:undefined;
-const abs=(u?:string)=>!u?undefined:u.startsWith('http')||u.startsWith('data:')?u:`${API_BASE}${u.startsWith('/')?'':'/'}${u}`;
-const num=(v:any)=>typeof v==='number'?v:Array.isArray(v)?v.length:0;
-export function normalizeUser(raw:any):User{
-  raw=raw??{};
-  return { id:String(raw.id??raw.username??raw.handle??''), name:str(raw.name)??str(raw.displayName)??str(raw.username)??'Usuário',
-    username:(str(raw.username)??str(raw.handle)??'').replace(/^@/,''),
-    avatarUrl:abs(str(raw.avatarUrl)??str(raw.avatar)??str(raw.profileImage)), bannerUrl:abs(str(raw.bannerUrl)??str(raw.banner)),
-    bio:str(raw.bio), followers:num(raw.followers??raw.followersCount), following:num(raw.following??raw.followingCount),
-    postsCount:num(raw.postsCount), verified:raw.verified==='blue'||raw.verified==='gold'?raw.verified:raw.verified===true?true:undefined, humanReal:!!(raw.humanReal??raw.realHuman), premium:!!raw.premium||(!!raw.premiumTier&&raw.premiumTier!=='none') };
-}
-export function normalizePost(raw:any,usersById?:Map<string,any>):Post{
-  raw=raw??{};
-  const media=arr(raw.media); const firstImg=media.find((m:any)=>m&&(m.type==='image'||m.kind==='image'||!m.type));
-  const firstVid=media.find((m:any)=>m&&(m.type==='video'||m.kind==='video'));
-  return { id:String(raw.id??''), author:normalizeUser(raw.author??raw.user??usersById?.get(String(raw.authorId??''))??raw),
-    text:str(raw.text)??str(raw.content)??'', createdAt:str(raw.createdAt)??str(raw.time),
-    imageUrl:abs(str(raw.imageUrl)??str(raw.image)??str(raw.mediaUrl)??str(firstImg?.url)??str(firstImg?.src)),
-    videoUrl:abs(str(raw.videoUrl)??str(firstVid?.url)??str(firstVid?.src)),
-    likes:num(raw.likes??raw.likedBy??raw.likesCount), reposts:num(raw.reposts??raw.repostedBy??raw.repostsCount),
-    comments:num(raw.comments??raw.replies??raw.commentsCount),
-    liked:!!(raw.liked??raw.likedByMe), reposted:!!(raw.reposted??raw.repostedByMe) };
-}
 const arr=(v:any)=>Array.isArray(v)?v:[];
+const ids=(v:any)=>arr(v).map(String).filter(Boolean);
+const num=(v:any)=>typeof v==='number'&&Number.isFinite(v)?v:Array.isArray(v)?v.filter(Boolean).length:0;
+/** URL de mídia/avatar virando absoluta válida no servidor atual.
+ *  - avatar padrão do site (./assets/default_avatar.svg) -> undefined (ícone local)
+ *  - upload salvo pelo site de teste (/scorp-teste/api/uploads/x) -> API_BASE/api/uploads/x */
+export function absUrl(u?:string):string|undefined{
+  if(!u) return undefined;
+  if(u.includes('default_avatar')) return undefined;
+  if(u.startsWith('http://')||u.startsWith('https://')||u.startsWith('data:')||u.startsWith('blob:')) return u;
+  const clean=u.replace(/^\.\//,'/').replace(/^\/scorp-teste(?=\/api\/)/,'');
+  return `${API_BASE}${clean.startsWith('/')?'':'/'}${clean}`;
+}
+export function normalizeUser(raw:any,edges?:Record<string,string[]>):User{
+  raw=raw??{};
+  const id=String(raw.id??raw.username??raw.handle??'');
+  const followers=edges?Object.values(edges).filter(list=>list.includes(id)).length:num(raw.followers??raw.followersCount);
+  const following=edges?(edges[id]?.length??0):num(raw.following??raw.followingCount);
+  return { id, name:str(raw.name)??str(raw.displayName)??str(raw.username)??'Usuário',
+    username:(str(raw.username)??str(raw.handle)??'').replace(/^@/,''),
+    avatarUrl:absUrl(str(raw.avatarUrl)??str(raw.avatar)??str(raw.profileImage)),
+    bannerUrl:absUrl(str(raw.bannerUrl)??str(raw.banner)),
+    bio:str(raw.bio), location:str(raw.location), website:str(raw.website),
+    joinedDate:str(raw.joinedDate), email:str(raw.email),
+    followers, following, postsCount:num(raw.postsCount),
+    verified:raw.verified==='blue'||raw.verified==='gold'?raw.verified:raw.verified===true?true:undefined,
+    humanReal:!!(raw.humanReal??raw.realHuman),
+    premium:!!raw.premium||(!!raw.premiumTier&&raw.premiumTier!=='none'),
+    premiumExpiresAt:raw.premiumExpiresAt??null };
+}
+function mediaOf(raw:any):PostMedia[]{
+  const out:PostMedia[]=[];
+  const push=(type:string,url?:string)=>{ const u=absUrl(url); if(u&&!out.some(m=>m.url===u))
+    out.push({type:type==='video'?'video':type==='image'?'image':'file',url:u}); };
+  for(const m of arr(raw.media)){
+    if(typeof m==='string'){ push(/\.(mp4|mov|webm)(\?|$)/i.test(m)?'video':'image',m); continue; }
+    if(!m) continue;
+    const url=str(m.url)??str(m.src)??str(m.uri);
+    const kind=String(m.type??m.kind??m.mimeType??'').toLowerCase();
+    push(kind.includes('video')||/\.(mp4|mov|webm)(\?|$)/i.test(url??'')?'video':'image',url);
+  }
+  push('image',str(raw.imageUrl)??str(raw.image));
+  push('video',str(raw.videoUrl)??str(raw.video));
+  if(!out.length&&str(raw.mediaUrl)) push(/\.(mp4|mov|webm)(\?|$)/i.test(raw.mediaUrl)?'video':'image',raw.mediaUrl);
+  return out;
+}
+export function normalizePost(raw:any,usersById?:Map<string,any>,meId='',edges?:Record<string,string[]>):Post{
+  raw=raw??{};
+  const media=mediaOf(raw);
+  const likedIds=ids(raw.likedByUserIds??raw.likedBy);
+  const repostedIds=ids(raw.repostedByUserIds??raw.repostedBy);
+  const bookmarkedIds=ids(raw.bookmarkedByUserIds??raw.bookmarkedBy);
+  return { id:String(raw.id??''),
+    author:normalizeUser(raw.author??raw.user??usersById?.get(String(raw.authorId??''))??{id:raw.authorId},edges),
+    text:str(raw.content)??str(raw.text)??'', createdAt:str(raw.createdAt)??str(raw.time),
+    media, imageUrl:media.find(m=>m.type==='image')?.url, videoUrl:media.find(m=>m.type==='video')?.url,
+    replyToId:str(raw.replyToId), coAuthorIds:ids(raw.coAuthorIds),
+    likes:Math.max(num(raw.likesCount??raw.likes),likedIds.length),
+    reposts:Math.max(num(raw.repostsCount??raw.reposts),repostedIds.length),
+    comments:num(raw.repliesCount??raw.commentsCount??raw.comments),
+    bookmarks:Math.max(num(raw.bookmarksCount),bookmarkedIds.length), views:num(raw.viewsCount),
+    liked:meId?likedIds.includes(meId):!!raw.likedByMe,
+    reposted:meId?repostedIds.includes(meId):!!raw.repostedByMe,
+    bookmarked:meId?bookmarkedIds.includes(meId):!!raw.bookmarkedByMe,
+    highlighted:!!raw.highlighted };
+}
+const byDateDesc=(a:{createdAt?:string},b:{createdAt?:string})=>(Date.parse(b.createdAt??'')||0)-(Date.parse(a.createdAt??'')||0);
 export function normalizeState(raw:any):ScorpState{
   if(!raw||typeof raw!=='object') return emptyState;
-  const users=arr(raw.users); const byId=new Map(users.map((u:any)=>[String(u.id),u]));
-  const meRaw=raw.me??raw.currentUser??users.find((u:any)=>String(u.id)===String(raw.currentUserId??''));
-  const allPosts=arr(raw.posts??raw.feed).map((p:any)=>normalizePost(p,byId)).filter(p=>p.id&&!(p as any).replyToId);
-  const followIds=new Set(arr(raw.followEdges?.[String(meRaw?.id??'')]).map(String));
-  const posts=allPosts;
-  return { me: meRaw?normalizeUser(meRaw):null,
-    posts, followingPosts:arr(raw.followingPosts).length?arr(raw.followingPosts).map((p:any)=>normalizePost(p,byId)).filter((p:Post)=>p.id)
-      :allPosts.filter(p=>followIds.has(p.author.id)),
-    shorts:(arr(raw.shorts??raw.shortVideos).length?arr(raw.shorts??raw.shortVideos).map((s:any)=>({id:String(s.id??''),author:normalizeUser(s.author??s.user??byId.get(String(s.authorId??''))),caption:str(s.caption)??str(s.text),videoUrl:abs(str(s.videoUrl)??str(s.url)),posterUrl:abs(str(s.posterUrl)??str(s.thumbnail)),likes:num(s.likes??s.likedBy),comments:num(s.comments)})).filter((s:any)=>s.id&&s.videoUrl)
-      :allPosts.filter(p=>p.videoUrl).map(p=>({id:p.id,author:p.author,caption:p.text,videoUrl:p.videoUrl,likes:p.likes,comments:p.comments}))),
-    notifications:arr(raw.notifications).map((n:any)=>({id:String(n.id??''),text:str(n.text)??str(n.message)??'',createdAt:str(n.createdAt),actor:n.actor?normalizeUser(n.actor):undefined,read:!!n.read})).filter((n:any)=>n.id),
-    conversations:arr(raw.conversations??raw.chats).map((c:any)=>{const otherId=arr(c.participantIds??c.userIds).map(String).find((i:string)=>i!==String(meRaw?.id??''));const msgs=arr(c.messages);return{id:String(c.id??''),user:normalizeUser(c.user??c.with??byId.get(otherId??'')),lastMessage:str(c.lastMessage)??str(msgs[msgs.length-1]?.text),updatedAt:str(c.updatedAt),unread:num(c.unread)};}).filter((c:any)=>c.id),
-    suggestedUsers:users.map(normalizeUser).filter((u:User)=>u.username&&u.id!==String(meRaw?.id??'')) };
+  const edges:Record<string,string[]>={};
+  if(raw.followEdges&&typeof raw.followEdges==='object')
+    for(const [k,v] of Object.entries(raw.followEdges)) edges[k]=ids(v);
+  const rawUsers=arr(raw.users);
+  const byId=new Map(rawUsers.map((u:any)=>[String(u.id),u]));
+  const meRaw=raw.me??raw.currentUser??rawUsers.find((u:any)=>String(u.id)===String(raw.currentUserId??''));
+  const meId=String(meRaw?.id??raw.currentUserId??'');
+  const users=rawUsers.map((u:any)=>normalizeUser(u,edges)).filter(u=>u.username);
+  const userById=new Map(users.map(u=>[u.id,u]));
+  const allPosts=arr(raw.posts??raw.feed).map((p:any)=>normalizePost(p,byId,meId,edges))
+    .filter(p=>p.id).sort(byDateDesc);
+  // comentários contam pelas respostas reais, não só pelo contador salvo
+  const replyCount=new Map<string,number>();
+  for(const p of allPosts) if(p.replyToId) replyCount.set(p.replyToId,(replyCount.get(p.replyToId)??0)+1);
+  for(const p of allPosts) p.comments=Math.max(p.comments,replyCount.get(p.id)??0);
+  const posts=allPosts.filter(p=>!p.replyToId);
+  const followIds=new Set(edges[meId]??[]);
+  const conversations:Conversation[]=arr(raw.conversations??raw.chats)
+    .filter((c:any)=>!meId||ids(c.participantIds??c.userIds).includes(meId))
+    .map((c:any)=>{
+      const parts=ids(c.participantIds??c.userIds);
+      const otherId=parts.find(i=>i!==meId)??parts[0]??'';
+      const messages=arr(c.messages).map((m:any)=>({id:String(m.id??''),text:String(m.text??m.content??''),
+        mine:String(m.senderId??'')===meId,senderId:str(m.senderId),createdAt:str(m.createdAt),read:!!m.read}))
+        .filter(m=>m.id).sort((a,b)=>(Date.parse(a.createdAt??'')||0)-(Date.parse(b.createdAt??'')||0));
+      const last=messages[messages.length-1];
+      return { id:String(c.id??''), user:userById.get(otherId)??normalizeUser(c.user??c.with??{id:otherId},edges),
+        participantIds:parts, messages, lastMessage:str(c.lastMessage)??last?.text,
+        updatedAt:str(c.updatedAt)??last?.createdAt,
+        unread:messages.filter(m=>!m.mine&&!m.read).length||num(c.unreadCount??c.unread),
+        isRequest:!!c.isRequest, requestForUserId:str(c.requestForUserId) };
+    }).filter(c=>c.id&&c.user.username).sort((a,b)=>(Date.parse(b.updatedAt??'')||0)-(Date.parse(a.updatedAt??'')||0));
+  // notificações: coleção do servidor; se vazia, derivar do que é real
+  // (respostas aos meus posts, curtidas de outros, quem me seguiu)
+  let notifications=arr(raw.notifications).map((n:any)=>({
+    id:String(n.id??''), text:str(n.text)??str(n.message)??str(n.title)??'',
+    createdAt:str(n.createdAt), read:!!n.read, postId:str(n.postId),
+    actor:(n.actorId&&userById.get(String(n.actorId)))||(n.actor?normalizeUser(n.actor,edges):undefined),
+  })).filter(n=>n.id&&n.text);
+  if(!notifications.length&&meId){
+    const derived:any[]=[];
+    for(const p of allPosts){
+      if(p.replyToId&&allPosts.find(x=>x.id===p.replyToId)?.author.id===meId&&p.author.id!==meId)
+        derived.push({id:`n-reply-${p.id}`,text:`${p.author.name} respondeu seu post`,createdAt:p.createdAt,actor:p.author,postId:p.replyToId,read:false});
+      const rawPost=arr(raw.posts).find((x:any)=>String(x.id)===p.id);
+      for(const uid of ids(rawPost?.likedByUserIds??rawPost?.likedBy))
+        if(p.author.id===meId&&uid!==meId&&userById.get(uid))
+          derived.push({id:`n-like-${p.id}-${uid}`,text:`${userById.get(uid)!.name} curtiu seu post`,createdAt:p.createdAt,actor:userById.get(uid),postId:p.id,read:false});
+    }
+    for(const [uid,list] of Object.entries(edges))
+      if(list.includes(meId)&&uid!==meId&&userById.get(uid))
+        derived.push({id:`n-follow-${uid}`,text:`${userById.get(uid)!.name} começou a seguir você`,actor:userById.get(uid),read:false});
+    notifications=derived.sort(byDateDesc);
+  }
+  return { me: meRaw?normalizeUser({...byId.get(meId),...meRaw},edges):null,
+    users, posts, allPosts,
+    followingPosts:posts.filter(p=>followIds.has(p.author.id)||p.author.id===meId),
+    followEdges:edges,
+    shorts:posts.filter(p=>p.videoUrl).map(p=>({id:p.id,author:p.author,caption:p.text,
+      videoUrl:p.videoUrl,posterUrl:p.imageUrl,likes:p.likes,comments:p.comments,liked:p.liked})),
+    notifications, conversations,
+    suggestedUsers:users.filter(u=>u.id!==meId),
+    trends:arr(raw.trends).map((t:any)=>typeof t==='string'?t:String(t?.name??t?.title??t?.tag??'')).filter(Boolean),
+    mutedUserIds:ids(raw.mutedUserIds), blockedUserIds:ids(raw.blockedUserIds),
+    closeFriendIds:ids(raw.closeFriendIds) };
 }
 
 export async function loadCachedState():Promise<ScorpState|null>{
   try{ const raw=await AsyncStorage.getItem(CACHE_KEY); return raw?normalizeState(JSON.parse(raw)):null; }catch{ return null; }
 }
 let lastRawState:any=null;
+export const rawState=()=>lastRawState;
+export const myId=()=>String(lastRawState?.me?.id??lastRawState?.currentUserId??'');
 export async function fetchState():Promise<ScorpState>{
   const raw:any=await apiFetch(ENDPOINTS.state);
   const stateObj=raw?.state??raw;
-  // auth/me e directory em paralelo, sem derrubar o feed se falharem
   const [meRes,dirRes]=await Promise.allSettled([apiFetch<any>(ENDPOINTS.me),apiFetch<any>(ENDPOINTS.directory)]);
-  if(meRes.status==='fulfilled'&&meRes.value?.user) stateObj.me=meRes.value.user;
-  if(dirRes.status==='fulfilled'&&Array.isArray(dirRes.value?.users)&&!arr(stateObj.users).length) stateObj.users=dirRes.value.users;
+  if(meRes.status==='fulfilled'&&meRes.value?.user){ stateObj.me=meRes.value.user; stateObj.currentUserId=meRes.value.user.id; }
+  if(dirRes.status==='fulfilled'&&Array.isArray(dirRes.value?.users)){
+    const known=new Set(arr(stateObj.users).map((u:any)=>String(u.id)));
+    stateObj.users=[...arr(stateObj.users),...dirRes.value.users.filter((u:any)=>!known.has(String(u.id)))];
+  }
   lastRawState=stateObj;
   AsyncStorage.setItem(CACHE_KEY,JSON.stringify(stateObj)).catch(()=>{});
   return normalizeState(stateObj);
 }
-/** Mutação no modelo do site: altera a coleção local e sincroniza via POST /api/sync. */
+export async function fetchUserByHandle(handle:string):Promise<User|null>{
+  try{ const r:any=await apiFetch(ENDPOINTS.byHandle(handle.replace(/^@/,'')));
+    return r?.user?normalizeUser(r.user,lastRawState?.followEdges):null; }catch{ return null; }
+}
+/** Mutação no modelo do site: sincroniza só o que mudou via POST /api/sync. */
 async function syncCollections(patch:Record<string,any>){
-  if(!lastRawState) throw new ApiError('Sessão ainda não carregada. Entre e tente de novo.');
-  const body={actorUserId:lastRawState.me?.id??lastRawState.currentUserId??'',...patch};
+  if(!lastRawState) await fetchState();
+  const body={actorUserId:myId(),...patch};
   const res:any=await apiFetch(ENDPOINTS.sync,{method:'POST',body:JSON.stringify(body)});
-  if(res?.state){ lastRawState=res.state; AsyncStorage.setItem(CACHE_KEY,JSON.stringify(res.state)).catch(()=>{}); }
+  if(res?.state){ lastRawState={...res.state,me:lastRawState?.me,currentUserId:myId()||res.state.currentUserId};
+    AsyncStorage.setItem(CACHE_KEY,JSON.stringify(lastRawState)).catch(()=>{}); }
   return res;
 }
 export async function login(identifier:string,password:string){
@@ -127,24 +225,95 @@ export async function login(identifier:string,password:string){
   const token=data?.token??data?.sessionToken; if(token) await setToken(String(token)); return data;
 }
 export async function register(name:string,username:string,email:string,password:string){
-  const data:any=await apiFetch(ENDPOINTS.register,{method:'POST',body:JSON.stringify({name,username,email,password})});
+  const data:any=await apiFetch(ENDPOINTS.register,{method:'POST',body:JSON.stringify({name,username,email,password,avatar:'./assets/default_avatar.svg'})});
   const token=data?.token??data?.sessionToken; if(token) await setToken(String(token)); return data;
 }
-function toggleInPost(id:string,field:string,meField:string){
-  const posts=arr(lastRawState?.posts).map((p:any)=>{
-    if(String(p.id)!==id) return p;
-    const meId=String(lastRawState?.me?.id??lastRawState?.currentUserId??'');
-    const list=arr(p[field]).map(String); const has=list.includes(meId)||!!p[meField];
-    return {...p,[field]:has?list.filter(i=>i!==meId):[...list,meId],[meField]:!has};
-  });
-  return syncCollections({posts});
+export async function logout(all=false){
+  try{ await apiFetch(all?ENDPOINTS.logoutAll:ENDPOINTS.logout,{method:'POST',body:'{}'}); }catch{}
+  await setToken(null); lastRawState=null;
 }
-export const likePost=(id:string)=>toggleInPost(id,'likedBy','likedByMe');
-export const repostPost=(id:string)=>toggleInPost(id,'repostedBy','repostedByMe');
-export async function createPost(text:string){
-  const meId=String(lastRawState?.me?.id??lastRawState?.currentUserId??'');
-  if(!meId) throw new ApiError('Entre na sua conta para publicar.');
-  const post={id:`p-${Date.now()}`,authorId:meId,text,createdAt:new Date().toISOString(),media:[]};
-  return apiFetch(ENDPOINTS.createPost,{method:'POST',body:JSON.stringify({posts:[post]})});
+function toggleInPost(id:string,idsField:string,meField:string,countField:string){
+  const me=myId(); if(!me) return Promise.reject(new ApiError('Entre na sua conta para interagir.'));
+  const raw=arr(lastRawState?.posts).find((p:any)=>String(p.id)===id);
+  if(!raw) return Promise.reject(new ApiError('Post não encontrado. Atualize e tente de novo.'));
+  const list=ids(raw[idsField]); const has=list.includes(me);
+  const next=has?list.filter(i=>i!==me):[...list,me];
+  const changed={...raw,[idsField]:next,[meField]:!has,[countField]:next.length};
+  return syncCollections({posts:[changed]});
+}
+export const likePost=(id:string)=>toggleInPost(id,'likedByUserIds','likedByMe','likesCount');
+export const repostPost=(id:string)=>toggleInPost(id,'repostedByUserIds','repostedByMe','repostsCount');
+export const bookmarkPost=(id:string)=>toggleInPost(id,'bookmarkedByUserIds','bookmarkedByMe','bookmarksCount');
+export async function toggleFollow(userId:string):Promise<boolean>{
+  const me=myId(); if(!me) throw new ApiError('Entre na sua conta para seguir.');
+  const edges={...(lastRawState?.followEdges??{})};
+  const mine=ids(edges[me]); const has=mine.includes(userId);
+  edges[me]=has?mine.filter(i=>i!==userId):[...mine,userId];
+  await syncCollections({followEdges:{[me]:edges[me]}});
+  return !has;
+}
+export const isFollowing=(userId:string)=>ids(lastRawState?.followEdges?.[myId()]).includes(userId);
+export async function updateProfile(patch:{name?:string;bio?:string;avatar?:string;banner?:string}){
+  const r:any=await apiFetch(ENDPOINTS.profile,{method:'PATCH',body:JSON.stringify(patch)});
+  return r?.user?normalizeUser(r.user):null;
+}
+export const changeUsername=(username:string)=>apiFetch(ENDPOINTS.username,{method:'PATCH',body:JSON.stringify({username})});
+export const changePassword=(currentPassword:string,newPassword:string)=>
+  apiFetch(ENDPOINTS.changePassword,{method:'POST',body:JSON.stringify({currentPassword,newPassword})});
+export async function createPost(text:string,opts:{replyToId?:string;media?:PostMedia[]}={}){
+  const me=myId(); if(!me) throw new ApiError('Entre na sua conta para publicar.');
+  const post={ id:`p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,7)}`,
+    authorId:me, content:text, createdAt:new Date().toISOString(), countryCode:'BR', language:'pt',
+    replyAudience:'everyone', ...(opts.replyToId?{replyToId:opts.replyToId}:{}),
+    ...(opts.media?.length?{media:opts.media.map(m=>({type:m.type,url:m.url}))}:{}),
+    likesCount:0, dislikesCount:0, repostsCount:0, repliesCount:0, bookmarksCount:0, viewsCount:1,
+    likedByMe:false, dislikedByMe:false, repostedByMe:false, bookmarkedByMe:false,
+    likedByUserIds:[], dislikedByUserIds:[], repostedByUserIds:[], bookmarkedByUserIds:[], viewedByUserIds:[me] };
+  const r=await apiFetch(ENDPOINTS.createPost,{method:'POST',body:JSON.stringify({posts:[post]})});
+  if(lastRawState) lastRawState.posts=[post,...arr(lastRawState.posts).filter((p:any)=>p.id!==post.id)];
+  return r;
+}
+export async function uploadMedia(uri:string,mimeType:string,filename:string):Promise<string>{
+  const token=await getToken(); if(!token) throw new ApiError('Entre na sua conta para enviar mídia.');
+  const blob=await (await fetch(uri)).blob();
+  if(blob.size>25_000_000) throw new ApiError('Arquivo maior que 25 MB (limite do servidor de teste).');
+  const res=await fetch(`${API_BASE}${ENDPOINTS.upload}`,{method:'POST',
+    headers:{'Content-Type':mimeType||'application/octet-stream','X-Filename':filename,Authorization:`Bearer ${token}`},
+    body:blob});
+  const data:any=await res.json().catch(()=>null);
+  if(!res.ok||!data?.url) throw new ApiError(data?.error||'Não foi possível enviar a mídia agora.');
+  return absUrl(String(data.url))!;
+}
+export async function sendMessage(conversationId:string,text:string){
+  const me=myId(); if(!me) throw new ApiError('Entre na sua conta para enviar mensagens.');
+  const raw=arr(lastRawState?.conversations).find((c:any)=>String(c.id)===conversationId);
+  if(!raw) throw new ApiError('Conversa não encontrada. Atualize e tente de novo.');
+  const msg={id:`dm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,7)}`,
+    senderId:me,text,createdAt:new Date().toISOString(),read:false};
+  const changed={...raw,messages:[...arr(raw.messages),msg],updatedAt:msg.createdAt};
+  await syncCollections({conversations:[changed]});
+  return msg;
+}
+export async function startConversation(otherUserId:string):Promise<string>{
+  const me=myId(); if(!me) throw new ApiError('Entre na sua conta para enviar mensagens.');
+  const existing=arr(lastRawState?.conversations).find((c:any)=>{
+    const parts=ids(c.participantIds); return parts.includes(me)&&parts.includes(otherUserId); });
+  if(existing) return String(existing.id);
+  const conv={id:`conv_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,7)}`,
+    participantIds:[me,otherUserId],messages:[],unreadCount:0,updatedAt:new Date().toISOString()};
+  await syncCollections({conversations:[conv]});
+  return conv.id;
+}
+export async function markConversationRead(conversationId:string){
+  const me=myId(); const raw=arr(lastRawState?.conversations).find((c:any)=>String(c.id)===conversationId);
+  if(!raw||!me) return;
+  const changed={...raw,unreadCount:0,messages:arr(raw.messages).map((m:any)=>
+    String(m.senderId)!==me?{...m,read:true}:m)};
+  await syncCollections({conversations:[changed]}).catch(()=>{});
 }
 export const activatePremiumToken=(code:string)=>apiFetch(ENDPOINTS.premiumRedeem,{method:'POST',body:JSON.stringify({code})});
+export const joinPremiumWaitlist=()=>apiFetch(ENDPOINTS.premiumWaitlist,{method:'POST',body:JSON.stringify({join:true})});
+export async function getCloseFriends():Promise<string[]>{
+  const r:any=await apiFetch(ENDPOINTS.closeFriends); return ids(r?.friendIds);
+}
+export const setCloseFriends=(friendIds:string[])=>apiFetch(ENDPOINTS.closeFriends,{method:'PUT',body:JSON.stringify({friendIds})});

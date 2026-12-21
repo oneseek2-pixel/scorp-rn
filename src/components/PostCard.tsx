@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Heart, MessageCircle, Repeat2, Share as ShareIcon } from 'lucide-react-native';
+import { Bookmark, Heart, MessageCircle, Play, Repeat2, Share as ShareIcon } from 'lucide-react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
-import { likePost, repostPost } from '@/api/client';
+import { bookmarkPost, likePost, repostPost } from '@/api/client';
 import type { Post } from '@/api/types';
 import { spacing, useTheme } from '@/theme';
 import { Avatar, Seals } from './ui';
@@ -28,6 +28,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
   const showMetrics=!(feed&&hideFeedMetrics); // so o feed esconde; post aberto/perfil/busca mostram tudo
   const [liked,setLiked]=useState(!!post.liked); const [likes,setLikes]=useState(post.likes);
   const [reposted,setReposted]=useState(!!post.reposted); const [reposts,setReposts]=useState(post.reposts);
+  const [saved,setSaved]=useState(!!post.bookmarked);
   const x=useSharedValue(0);
   const doLike=async()=>{ const next=!liked; setLiked(next); setLikes(v=>v+(next?1:-1));
     try{ await likePost(post.id); }catch(e:any){ setLiked(!next); setLikes(v=>v+(next?-1:1)); onActionError?.(e?.message??'Não foi possível curtir agora.'); } };
@@ -39,6 +40,9 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
   const cardAnim=useAnimatedStyle(()=>({transform:[{translateX:x.value}]}));
   const likeBox=useAnimatedStyle(()=>({opacity:x.value>8?Math.min(1,x.value/56):0}));
   const repostBox=useAnimatedStyle(()=>({opacity:x.value<-8?Math.min(1,-x.value/56):0}));
+  const doSave=async()=>{ const next=!saved; setSaved(next);
+    try{ await bookmarkPost(post.id); }catch(e:any){ setSaved(!next); onActionError?.(e?.message??'Não foi possível salvar agora.'); } };
+  const openPost=()=>router.push(`/post/${post.id}` as any);
   const openProfile=()=>{ if(post.author.username) router.push(`/perfil/${post.author.username}` as any); };
   const action=(icon:React.ReactNode,count:number,onPress:()=>void)=>(
     <Pressable onPress={onPress} hitSlop={8} style={{flexDirection:'row',alignItems:'center',gap:5,minWidth:52}}>
@@ -57,12 +61,16 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
             <Seals user={post.author}/>
             <Text style={{color:theme.muted,fontSize:14}}>@{post.author.username}{post.createdAt?` · ${timeAgo(post.createdAt)}`:''}</Text>
           </Pressable>
-          {post.text?<Text style={{color:theme.text,fontSize:15,lineHeight:21}}>{post.text}</Text>:null}
-          {post.imageUrl?<Image source={{uri:post.imageUrl}} style={{width:'100%',aspectRatio:16/10,borderRadius:16,marginTop:8,backgroundColor:theme.surface}} contentFit="cover"/>:null}
+          {post.text?<Pressable onPress={openPost}><Text style={{color:theme.text,fontSize:15,lineHeight:21}}>{post.text}</Text></Pressable>:null}
+          {post.imageUrl?<Pressable onPress={openPost}><Image source={{uri:post.imageUrl}} style={{width:'100%',aspectRatio:16/10,borderRadius:16,marginTop:8,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>:null}
+          {post.videoUrl?<Pressable onPress={()=>router.push('/shorts' as any)} style={{width:'100%',aspectRatio:16/10,borderRadius:16,marginTop:8,backgroundColor:'#000',alignItems:'center',justifyContent:'center'}}>
+            <View style={{backgroundColor:'rgba(255,255,255,0.16)',borderRadius:999,padding:16}}><Play size={30} color="#fff" fill="#fff"/></View>
+            <Text style={{color:'#fff',fontWeight:'700',marginTop:10}}>Vídeo curto</Text></Pressable>:null}
           {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',marginTop:10,paddingRight:8}}>
-            {action(<MessageCircle size={19} color={theme.muted}/>,post.comments,()=>onActionError?.('Comentários abrem quando a API voltar — nada foi enviado.'))}
+            {action(<MessageCircle size={19} color={theme.muted}/>,post.comments,openPost)}
             {action(<Repeat2 size={20} color={reposted?'#00BA7C':theme.muted}/>,reposts,doRepost)}
             {action(<Heart size={19} color={liked?'#F4212E':theme.muted} fill={liked?'#F4212E':'transparent'}/>,likes,doLike)}
+            {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,0,doSave)}
             {action(<ShareIcon size={18} color={theme.muted}/>,0,()=>Share.share({message:post.text||'Scørp'}).catch(()=>{}))}
           </View>:null}
         </View>

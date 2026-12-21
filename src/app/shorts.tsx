@@ -5,13 +5,14 @@ import { ChevronLeft, Heart, MessageCircle, Share as ShareIcon } from 'lucide-re
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { Share } from 'react-native';
 import { Avatar, EmptyState, Seals } from '@/components/ui';
+import { likePost } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import type { ShortVideo } from '@/api/types';
 import { spacing } from '@/theme';
 
 /** Só vídeos curtos: fullscreen sem bordas/arredondamento, deslize vertical, botões visíveis. */
 function ShortItem({item,height,active}:{item:ShortVideo;height:number;active:boolean}){
-  const [liked,setLiked]=useState(false);
+  const [liked,setLiked]=useState(!!item.liked);
   const player=useVideoPlayer(item.videoUrl??'',p=>{p.loop=true; if(active) p.play();});
   React.useEffect(()=>{ try{ active?player.play():player.pause(); }catch{} },[active,player]);
   const btn=(icon:React.ReactNode,label:string,onPress:()=>void)=>(
@@ -21,9 +22,10 @@ function ShortItem({item,height,active}:{item:ShortVideo;height:number;active:bo
     {item.videoUrl?<VideoView player={player} style={{position:'absolute',top:0,left:0,right:0,bottom:0}} contentFit="cover" nativeControls={false}/>
       :<View style={{flex:1,alignItems:'center',justifyContent:'center'}}><Text style={{color:'#8B8F98'}}>Vídeo indisponível</Text></View>}
     <View style={{position:'absolute',right:14,bottom:110,gap:22,alignItems:'center'}}>
-      <Avatar user={item.author} size={46}/>
-      {btn(<Heart size={30} color={liked?'#F4212E':'#fff'} fill={liked?'#F4212E':'transparent'}/>,String(item.likes+(liked?1:0)||''),()=>setLiked(v=>!v))}
-      {btn(<MessageCircle size={29} color="#fff"/>,String(item.comments||''),()=>{})}
+      <Avatar user={item.author} size={46} onPress={()=>router.push(`/perfil/${item.author.username}` as any)}/>
+      {btn(<Heart size={30} color={liked?'#F4212E':'#fff'} fill={liked?'#F4212E':'transparent'}/>,String(item.likes+(liked?1:0)||''),async()=>{ const next=!liked; setLiked(next);
+        try{ await likePost(item.id); }catch{ setLiked(!next); } })}
+      {btn(<MessageCircle size={29} color="#fff"/>,String(item.comments||''),()=>router.push(`/post/${item.id}` as any))}
       {btn(<ShareIcon size={27} color="#fff"/>,'',()=>Share.share({message:item.caption??'Scørp'}).catch(()=>{}))}
     </View>
     <View style={{position:'absolute',left:spacing.lg,right:90,bottom:44,gap:6}}>
@@ -34,13 +36,19 @@ function ShortItem({item,height,active}:{item:ShortVideo;height:number;active:bo
   </View>;
 }
 export default function Shorts(){
-  const {state,error}=useAppState(); const {height}=useWindowDimensions();
+  const {state,error,refresh}=useAppState();
+  React.useEffect(()=>{ refresh(true); },[]); const {height}=useWindowDimensions();
   const [index,setIndex]=useState(0);
   const onView=useRef(({viewableItems}:{viewableItems:any[]})=>{ if(viewableItems[0]) setIndex(viewableItems[0].index??0); }).current;
   return <View style={{flex:1,backgroundColor:'#000'}}>
     {state.shorts.length===0
       ?<View style={{flex:1,justifyContent:'center'}}><EmptyState title="Nenhum vídeo curto agora"
-          body={error?'Não foi possível atualizar agora. Quando houver shorts, eles passam aqui em tela cheia.':'Quando houver shorts, eles passam aqui em tela cheia, deslizando para cima.'}/></View>
+          body={error?'Não foi possível atualizar agora. Toque em tentar de novo.':'Publique um post com vídeo e ele passa aqui em tela cheia, deslizando para cima.'}/>
+        <View style={{alignItems:'center',gap:12}}>
+          <Pressable onPress={()=>router.push('/compor' as any)} style={{backgroundColor:'#eff3f4',borderRadius:999,height:42,paddingHorizontal:22,justifyContent:'center'}}>
+            <Text style={{color:'#000',fontWeight:'800'}}>Publicar vídeo</Text></Pressable>
+          {error?<Pressable onPress={()=>refresh()}><Text style={{color:'#8B8F98'}}>Tentar de novo</Text></Pressable>:null}
+        </View></View>
       :<FlatList data={state.shorts} keyExtractor={s=>s.id} pagingEnabled showsVerticalScrollIndicator={false}
           snapToInterval={height} decelerationRate="fast" onViewableItemsChanged={onView} viewabilityConfig={{itemVisiblePercentThreshold:70}}
           renderItem={({item,index:i})=><ShortItem item={item} height={height} active={i===index}/>}/>}

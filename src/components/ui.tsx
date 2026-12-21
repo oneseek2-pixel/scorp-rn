@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { BadgeCheck, CircleUserRound, RotateCcw } from 'lucide-react-native';
@@ -19,9 +19,10 @@ export function Logo({size=30}:{size?:number}){
   </Svg>;
 }
 export function Avatar({user,size=42,onPress}:{user?:User|null;size?:number;onPress?:()=>void}){
-  const {theme}=useTheme();
-  const inner=user?.avatarUrl
-    ? <Image source={{uri:user.avatarUrl}} style={{width:size,height:size,borderRadius:size/2}} contentFit="cover"/>
+  const {theme}=useTheme(); const [failed,setFailed]=useState(false);
+  useEffect(()=>setFailed(false),[user?.avatarUrl]);
+  const inner=user?.avatarUrl&&!failed
+    ? <Image source={{uri:user.avatarUrl}} onError={()=>setFailed(true)} style={{width:size,height:size,borderRadius:size/2,backgroundColor:theme.surfaceMuted}} contentFit="cover"/>
     : <View style={{width:size,height:size,borderRadius:size/2,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
         <CircleUserRound size={size*0.72} color={theme.muted}/></View>;
   return onPress?<Pressable onPress={onPress} hitSlop={6}>{inner}</Pressable>:inner;

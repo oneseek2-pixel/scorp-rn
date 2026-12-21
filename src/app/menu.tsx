@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { Bell, Bookmark, Clapperboard, Download, Home, Info, KeyRound, Mail, Search, Settings, User, X } from 'lucide-react-native';
+import { Bell, Bookmark, Clapperboard, Home, Info, KeyRound, Mail, Search, Settings, User, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, Seals } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
@@ -33,12 +33,11 @@ export default function Menu(){
       {item(<Bell size={28} color={c}/>,'Notificações','/notificacoes')}
       {item(<Mail size={28} color={c}/>,'Mensagens','/(tabs)/mensagens')}
       {item(<User size={28} color={c}/>,'Perfil','/(tabs)/perfil')}
-      {item(<Bookmark size={28} color={c}/>,'Salvos','/(tabs)/perfil')}
+      {item(<Bookmark size={28} color={c}/>,'Salvos','/salvos')}
       {item(<KeyRound size={28} color={c}/>,'Premium','/premium')}
       <View style={{height:0.5,backgroundColor:theme.border,marginVertical:10,marginHorizontal:spacing.xl}}/>
       {item(<Settings size={28} color={c}/>,'Configurações','/configuracoes')}
-      {item(<Download size={28} color={c}/>,'Baixar o app','/configuracoes')}
-      {item(<Info size={28} color={c}/>,'Sobre','/configuracoes')}
+      {item(<Info size={28} color={c}/>,'Sobre','/sobre')}
     </ScrollView>
   </SafeAreaView>;
 }

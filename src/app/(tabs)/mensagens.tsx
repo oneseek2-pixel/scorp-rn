@@ -11,7 +11,10 @@ import { radius, spacing, useTheme } from '@/theme';
 export default function Mensagens(){
   const {theme}=useTheme(); const {state,error,refresh}=useAppState();
   const [tab,setTab]=useState<'inbox'|'solicitacoes'>('inbox'); const [q,setQ]=useState('');
-  const list=tab==='inbox'?state.conversations.filter(c=>!q||c.user.name.toLowerCase().includes(q.toLowerCase())):[];
+  const match=(c:any)=>!q||c.user.name.toLowerCase().includes(q.toLowerCase())||c.user.username.toLowerCase().includes(q.toLowerCase());
+  const list=state.conversations.filter(c=>match(c)&&(tab==='inbox'
+    ?!(c.isRequest&&c.requestForUserId===state.me?.id)
+    :!!(c.isRequest&&c.requestForUserId===state.me?.id)));
   const tabBtn=(key:'inbox'|'solicitacoes',label:string)=>(
     <Pressable key={key} onPress={()=>setTab(key)} style={{flex:1,alignItems:'center',justifyContent:'center',height:50}}>
       <Text style={{color:tab===key?theme.text:theme.muted,fontWeight:tab===key?'800':'500',fontSize:15}}>{label}</Text>
@@ -22,7 +25,7 @@ export default function Mensagens(){
       <Avatar user={state.me} size={32} onPress={()=>router.push('/menu' as any)}/>
       <Text style={{flex:1,color:theme.text,fontWeight:'800',fontSize:19}}>Mensagens</Text>
       <Pressable onPress={()=>router.push('/configuracoes' as any)} hitSlop={8}><Settings size={23} color={theme.text}/></Pressable>
-      <Pressable onPress={()=>router.push('/(tabs)/buscar' as any)} hitSlop={8} accessibilityLabel="Nova mensagem"><SquarePen size={23} color={theme.text}/></Pressable>
+      <Pressable onPress={()=>router.push('/nova-mensagem' as any)} hitSlop={8} accessibilityLabel="Nova mensagem"><SquarePen size={23} color={theme.text}/></Pressable>
     </View>
     <View style={{paddingHorizontal:spacing.lg}}>
       <View style={{flexDirection:'row',alignItems:'center',gap:8,backgroundColor:theme.input,borderRadius:radius.pill,paddingHorizontal:14}}>
@@ -50,10 +53,10 @@ export default function Mensagens(){
           title={tab==='inbox'?'Sua caixa de entrada está vazia':'Sem solicitações'}
           body="Inicie uma conversa privada com qualquer conta da rede."/>
         <View style={{alignItems:'center'}}>
-          <Pressable onPress={()=>router.push('/(tabs)/buscar' as any)}
+          <Pressable onPress={()=>router.push('/nova-mensagem' as any)}
             style={{backgroundColor:theme.publish,borderRadius:radius.pill,height:40,paddingHorizontal:20,justifyContent:'center'}}>
             <Text style={{color:theme.publishText,fontWeight:'700',fontSize:14}}>Nova mensagem</Text></Pressable>
-          {error?<Pressable onPress={refresh} style={{padding:14}}><Text style={{color:theme.muted,fontSize:13}}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable>:null}
+          {error?<Pressable onPress={()=>refresh()} style={{padding:14}}><Text style={{color:theme.muted,fontSize:13}}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable>:null}
         </View></View>}/>
   </SafeAreaView>;
 }

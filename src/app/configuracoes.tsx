@@ -1,30 +1,87 @@
-import React, { useState } from 'react';
-import { Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { BadgeCheck, ChevronRight, EyeOff, Hand, Lock, LogOut, Palette, Search, ShieldCheck, UserRound, Users } from 'lucide-react-native';
+import { BadgeCheck, ChevronDown, ChevronRight, EyeOff, Hand, Lock, LogOut, Palette, Search, ShieldCheck, UserRound, Users } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { Avatar } from '@/components/ui';
-import { setToken } from '@/api/client';
+import { Avatar, Seals } from '@/components/ui';
+import { changePassword, changeUsername, getCloseFriends, logout, setCloseFriends } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme, type ThemeName } from '@/theme';
 
 const THEME_LABELS:{key:ThemeName;label:string}[]=[{key:'preto',label:'Preto'},{key:'cinza',label:'Cinza'},{key:'branco',label:'Branco'}];
-/** Configuracoes como o site: busca pill, linha da conta, secao CONTA com linhas icone/titulo/subtitulo/chevron.
- *  Tema e gestos (Exibicao e acessibilidade) funcionais abaixo das linhas. */
+/** Configurações como o site, com cada seção funcionando de verdade. */
 export default function Configuracoes(){
   const {theme,themeName,setThemeName,swipeGestures,setSwipeGestures,hideFeedMetrics,setHideFeedMetrics}=useTheme();
-  const {state,setSignedIn}=useAppState(); const [notice,setNotice]=useState<string|null>(null); const [q,setQ]=useState('');
+  const {state,setSignedIn,refresh}=useAppState();
+  const [notice,setNotice]=useState<string|null>(null); const [q,setQ]=useState('');
+  const [open,setOpen]=useState<string|null>(null); const [busy,setBusy]=useState(false);
+  const [newUsername,setNewUsername]=useState(''); const [curPw,setCurPw]=useState(''); const [newPw,setNewPw]=useState('');
+  const [closeIds,setCloseIds]=useState<string[]>(state.closeFriendIds);
   const me=state.me;
-  const soon=(label:string)=>setNotice(`${label} abre quando a API voltar — nada foi alterado.`);
-  const rows:{icon:React.ReactNode;title:string;sub:string;onPress:()=>void}[]=[
-    {icon:<UserRound size={24} color={theme.text}/>,title:'Sua conta',sub:'Dados, @ exclusivo, senha e sair',onPress:()=>soon('Sua conta')},
-    {icon:<BadgeCheck size={24} color={theme.verifiedBlue}/>,title:'Verificação e planos',sub:'Assinatura Premium e selos oficiais',onPress:()=>router.push('/premium' as any)},
-    {icon:<Users size={24} color={theme.text}/>,title:'Afiliados e conta secundária',sub:'Gerencie perfis afiliados e ícones ao lado do nome',onPress:()=>soon('Afiliados e conta secundária')},
-    {icon:<ShieldCheck size={24} color={theme.text}/>,title:'Segurança e criptografia',sub:'Criptografia, 2FA e sessões ativas',onPress:()=>soon('Segurança e criptografia')},
-    {icon:<Lock size={24} color={theme.text}/>,title:'Privacidade',sub:'Conta privada, DMs e bloqueios',onPress:()=>soon('Privacidade')},
+  useEffect(()=>{ getCloseFriends().then(setCloseIds).catch(()=>{}); },[]);
+  const run=async(fn:()=>Promise<string>)=>{ setBusy(true); setNotice(null);
+    try{ setNotice(await fn()); }catch(e:any){ setNotice(e?.message??'Não foi possível agora.'); }
+    finally{ setBusy(false); } };
+  const field=(ph:string,value:string,set:(v:string)=>void,secure=false)=>(
+    <TextInput value={value} onChangeText={set} placeholder={ph} placeholderTextColor={theme.faint}
+      autoCapitalize="none" secureTextEntry={secure}
+      style={{backgroundColor:theme.input,color:theme.text,borderRadius:radius.md,paddingHorizontal:14,height:48,fontSize:15}}/>);
+  const actionBtn=(label:string,onPress:()=>void)=>(
+    <Pressable onPress={onPress} disabled={busy} style={{backgroundColor:theme.publish,borderRadius:radius.pill,height:46,alignItems:'center',justifyContent:'center'}}>
+      {busy?<ActivityIndicator color={theme.publishText}/>:<Text style={{color:theme.publishText,fontWeight:'800'}}>{label}</Text>}</Pressable>);
+  const userRow=(id:string,right?:React.ReactNode)=>{
+    const u=state.users.find(x=>x.id===id); if(!u) return null;
+    return <View key={id} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:8}}>
+      <Avatar user={u} size={40} onPress={()=>router.push(`/perfil/${u.username}` as any)}/>
+      <View style={{flex:1}}><View style={{flexDirection:'row',gap:5,alignItems:'center'}}>
+        <Text style={{color:theme.text,fontWeight:'700'}}>{u.name}</Text><Seals user={u}/></View>
+        <Text style={{color:theme.muted}}>@{u.username}</Text></View>{right}</View>;
+  };
+  const sections:{key:string;icon:React.ReactNode;title:string;sub:string;body?:React.ReactNode;href?:string}[]=[
+    {key:'conta',icon:<UserRound size={24} color={theme.text}/>,title:'Sua conta',sub:'Dados, @ exclusivo, senha e sair',
+      body:<View style={{gap:12}}>
+        <Text style={{color:theme.muted,lineHeight:20}}>{me?`${me.name} · @${me.username}${me.email?` · ${me.email}`:''}`:'Você está como visitante.'}</Text>
+        {me?<>{field('Novo @usuário',newUsername,setNewUsername)}
+          {actionBtn('Trocar @usuário',()=>run(async()=>{
+            if(!newUsername.trim()) throw new Error('Digite o novo @usuário.');
+            await changeUsername(newUsername.trim().replace(/^@/,''));
+            await refresh(); return '@usuário atualizado.'; }))}
+          {field('Senha atual',curPw,setCurPw,true)}
+          {field('Nova senha',newPw,setNewPw,true)}
+          {actionBtn('Trocar senha',()=>run(async()=>{
+            if(!curPw||newPw.length<6) throw new Error('Preencha a senha atual e uma nova com 6+ caracteres.');
+            await changePassword(curPw,newPw); setCurPw(''); setNewPw(''); return 'Senha atualizada.'; }))}</>
+        :actionBtn('Entrar',()=>router.push('/login' as any))}
+      </View>},
+    {key:'premium',icon:<BadgeCheck size={24} color={theme.verifiedBlue}/>,title:'Verificação e planos',
+      sub:me?.premium?'Premium ativo nesta conta':'Assinatura Premium e selos oficiais',href:'/premium'},
+    {key:'amigos',icon:<Users size={24} color={theme.text}/>,title:'Amigos próximos',sub:'Quem vê seus posts só para amigos próximos',
+      body:<View style={{gap:4}}>
+        {state.suggestedUsers.length===0?<Text style={{color:theme.muted}}>Nenhuma outra conta por aqui ainda.</Text>:null}
+        {state.suggestedUsers.map(u=>userRow(u.id,
+          <Switch key={u.id} value={closeIds.includes(u.id)}
+            onValueChange={v=>{ const next=v?[...closeIds,u.id]:closeIds.filter(i=>i!==u.id);
+              setCloseIds(next); run(async()=>{ await setCloseFriends(next); return 'Amigos próximos atualizados.'; }); }}
+            trackColor={{false:theme.button,true:theme.text}} thumbColor={closeIds.includes(u.id)?theme.bg:'#fff'}/>))}
+      </View>},
+    {key:'seguranca',icon:<ShieldCheck size={24} color={theme.text}/>,title:'Segurança e sessões',sub:'Encerrar sessões em outros aparelhos',
+      body:<View style={{gap:12}}>
+        <Text style={{color:theme.muted,lineHeight:20}}>Sua sessão fica guardada neste aparelho. Encerrar em todos os lugares pede login de novo em cada um.</Text>
+        {actionBtn('Encerrar todas as sessões',()=>run(async()=>{
+          await logout(true); setSignedIn(false); router.replace('/login' as any); return 'Sessões encerradas.'; }))}
+      </View>},
+    {key:'privacidade',icon:<Lock size={24} color={theme.text}/>,title:'Privacidade',sub:'Contas silenciadas e bloqueadas',
+      body:<View style={{gap:8}}>
+        <Text style={{color:theme.text,fontWeight:'700'}}>Silenciadas</Text>
+        {state.mutedUserIds.length?state.mutedUserIds.map(id=>userRow(id))
+          :<Text style={{color:theme.muted}}>Nenhuma conta silenciada.</Text>}
+        <Text style={{color:theme.text,fontWeight:'700',paddingTop:8}}>Bloqueadas</Text>
+        {state.blockedUserIds.length?state.blockedUserIds.map(id=>userRow(id))
+          :<Text style={{color:theme.muted}}>Nenhuma conta bloqueada.</Text>}
+      </View>},
   ];
-  const shown=rows.filter(r=>!q||r.title.toLowerCase().includes(q.toLowerCase()));
+  const shown=sections.filter(r=>!q||r.title.toLowerCase().includes(q.toLowerCase()));
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Configurações" subtitle={me?`@${me.username}`:'@visitante'}/>
     <ScrollView contentContainerStyle={{paddingBottom:60}}>
@@ -40,21 +97,24 @@ export default function Configuracoes(){
         <Avatar user={me} size={40}/>
         <View style={{flex:1}}>
           <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>{me?.name??'Visitante Scørp'}</Text>
-          <Text style={{color:theme.muted,fontSize:13}}>{me?`@${me.username}`:'@visitante'} · Plano gratuito</Text>
+          <Text style={{color:theme.muted,fontSize:13}}>{me?`@${me.username}`:'@visitante'} · {me?.premium?'Premium':'Plano gratuito'}</Text>
         </View>
         <ChevronRight size={20} color={theme.muted}/>
       </Pressable>
       <Text style={{color:theme.muted,fontWeight:'700',fontSize:12,letterSpacing:0.8,paddingHorizontal:spacing.lg,paddingTop:18,paddingBottom:6}}>CONTA</Text>
       {shown.map(r=>(
-        <Pressable key={r.title} onPress={r.onPress}
-          style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingHorizontal:spacing.lg,paddingVertical:14,opacity:pressed?0.6:1})}>
-          {r.icon}
-          <View style={{flex:1,gap:2}}>
-            <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>{r.title}</Text>
-            <Text style={{color:theme.muted,fontSize:13.5,lineHeight:18}}>{r.sub}</Text>
-          </View>
-          <ChevronRight size={20} color={theme.muted}/>
-        </Pressable>))}
+        <View key={r.key}>
+          <Pressable onPress={()=>r.href?router.push(r.href as any):setOpen(open===r.key?null:r.key)}
+            style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingHorizontal:spacing.lg,paddingVertical:14,opacity:pressed?0.6:1})}>
+            {r.icon}
+            <View style={{flex:1,gap:2}}>
+              <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>{r.title}</Text>
+              <Text style={{color:theme.muted,fontSize:13.5,lineHeight:18}}>{r.sub}</Text>
+            </View>
+            {open===r.key?<ChevronDown size={20} color={theme.muted}/>:<ChevronRight size={20} color={theme.muted}/>}
+          </Pressable>
+          {open===r.key&&r.body?<View style={{paddingHorizontal:spacing.lg,paddingLeft:spacing.lg+40,paddingBottom:16}}>{r.body}</View>:null}
+        </View>))}
       <Text style={{color:theme.muted,fontWeight:'700',fontSize:12,letterSpacing:0.8,paddingHorizontal:spacing.lg,paddingTop:22,paddingBottom:6}}>EXIBIÇÃO E ACESSIBILIDADE</Text>
       <View style={{paddingHorizontal:spacing.lg,gap:18,paddingTop:8}}>
         <View style={{gap:10}}>
@@ -83,11 +143,11 @@ export default function Configuracoes(){
           <Switch value={hideFeedMetrics} onValueChange={setHideFeedMetrics}
             trackColor={{false:theme.button,true:theme.text}} thumbColor={hideFeedMetrics?theme.bg:'#fff'}/>
         </View>
-        <Pressable onPress={async()=>{await setToken(null);setSignedIn(false);router.replace('/login' as any);}}
+        <Pressable onPress={async()=>{await logout();setSignedIn(false);router.replace('/login' as any);}}
           style={{flexDirection:'row',gap:12,alignItems:'center',paddingVertical:6}}>
           <LogOut size={20} color={theme.danger}/><Text style={{color:theme.danger,fontWeight:'700',fontSize:15}}>Sair da conta</Text></Pressable>
         {notice?<Pressable onPress={()=>setNotice(null)}><Text style={{color:theme.muted,lineHeight:19}}>{notice}</Text></Pressable>:null}
-        <Text style={{color:theme.faint,fontSize:12}}>SCØRP 6.0.2 · app React Native (sem WebView)</Text>
+        <Text style={{color:theme.faint,fontSize:12}}>SCØRP 6.0.4 · app React Native (sem WebView)</Text>
       </View>
     </ScrollView>
   </SafeAreaView>;
