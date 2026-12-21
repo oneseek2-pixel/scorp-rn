@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BadgeCheck, CircleUserRound, RotateCcw } from 'lucide-react-native';
+import { CircleUserRound, RotateCcw } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming, withRepeat, withSequence } from 'react-native-reanimated';
 import { radius, spacing, useTheme } from '@/theme';
@@ -29,12 +29,20 @@ export function Avatar({user,size=42,onPress}:{user?:User|null;size?:number;onPr
         <CircleUserRound size={size*0.72} color={theme.muted}/></View>;
   return onPress?<Pressable onPress={onPress} hitSlop={6}>{inner}</Pressable>:inner;
 }
-/** Selo roxo simples de humano real + verificado (azul/dourado) quando houver. */
-export function Seals({user}:{user:User}){
+/** Selo verificado desenhado: medalha preenchida com check vazado (igual ao site). */
+export function SealIcon({color,size=16}:{color:string;size?:number}){
+  return <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityLabel="Verificado">
+    <Path fill={color} d="M12 1.7l2.5 2 3.1-.5 1.1 3 3 1.1-.5 3.1 2 2.5-2 2.5.5 3.1-3 1.1-1.1 3-3.1-.5-2.5 2-2.5-2-3.1.5-1.1-3-3-1.1.5-3.1-2-2.5 2-2.5-.5-3.1 3-1.1 1.1-3 3.1.5z"/>
+    <Path fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" d="m8.6 12.4 2.3 2.3 4.5-4.9"/>
+  </Svg>;
+}
+/** Verificado (azul/dourado/cinza) + selo roxo simples de humano real. */
+export function Seals({user,size=16}:{user:User;size?:number}){
   const {theme}=useTheme();
+  if(!user.verified&&!user.humanReal) return null;
   return <View style={{flexDirection:'row',gap:3,alignItems:'center'}}>
-    {user.verified?<BadgeCheck size={16} color={user.verified==='gold'?'#E2B719':theme.verifiedBlue} fill={user.verified==='gold'?'#E2B719':theme.verifiedBlue}/>:null}
-    {user.humanReal?<BadgeCheck size={16} color={theme.human} fill={theme.human}/>:null}
+    {user.verified?<SealIcon size={size} color={user.verified==='gold'?'#E2B719':user.verified==='gray'?'#829AAB':theme.verifiedBlue}/>:null}
+    {user.humanReal?<SealIcon size={size} color={theme.human}/>:null}
   </View>;
 }
 export function GrayButton({label,onPress,primary}:{label:string;onPress:()=>void;primary?:boolean}){

@@ -4,7 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Ban, CalendarDays, Camera, ChevronDown, ChevronLeft, Flag, Link2, MapPin, MessageCircle, MoreHorizontal, Search, Settings, Share as ShareIcon, VolumeX } from 'lucide-react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { reportPost, startConversation, toggleBlockUser, toggleFollow, toggleMuteUser, updateProfile, uploadMedia } from '@/api/client';
 import type { Post, User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
@@ -16,7 +16,8 @@ const CATS=['Posts','Respostas','Mídia','Colab','Destaques'];
 /** Perfil como o site: banner, avatar grande, nome/@/bio, contadores, categorias em botões cinza. */
 export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   {user:User|null;posts:Post[];isMe?:boolean;notice?:string;loading?:boolean;onRetry?:()=>void}){
-  const {theme}=useTheme(); const {state,refresh,signedIn}=useAppState();
+  const {theme}=useTheme(); const {state,refresh,signedIn}=useAppState(); const insets=useSafeAreaInsets();
+  const [scrolled,setScrolled]=useState(false);
   const [cat,setCat]=useState('Posts'); const [msg,setMsg]=useState<string|null>(null);
   const [following,setFollowing]=useState(false); const [busy,setBusy]=useState(false);
   const [edit,setEdit]=useState(false);
@@ -159,11 +160,35 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
           {c==='Posts'?<ChevronDown size={15} color={cat===c?theme.publishText:theme.buttonText}/>:null}</Pressable>}/>
     </View>
   </View>;
+  const postTotal=mine.filter(p=>!p.replyToId).length;
   return <View style={{flex:1,backgroundColor:theme.bg}}>
     <FlatList data={shown} keyExtractor={p=>p.id} ListHeaderComponent={header} contentContainerStyle={{paddingBottom:110}}
+      scrollEventThrottle={16}
+      onScroll={e=>{ const y=e.nativeEvent.contentOffset.y; setScrolled(prev=>prev?y>120:y>150); }}
       renderItem={({item})=><PostCard post={item} onActionError={setMsg}/>}
       ListEmptyComponent={<EmptyState title={`Nenhum item em ${cat}`}
         body={cat==='Posts'?'Quando houver posts aqui, eles aparecem nesta lista.':`Nada em ${cat} por enquanto.`}/>}/>
+    {scrolled?<View style={{position:'absolute',top:0,left:0,right:0,zIndex:20,
+        paddingTop:insets.top,backgroundColor:theme.bg,
+        borderBottomWidth:1,borderBottomColor:theme.border}}>
+      <View style={{height:54,flexDirection:'row',alignItems:'center',gap:14,paddingHorizontal:12}}>
+        <Pressable onPress={()=>router.back()} hitSlop={8} accessibilityLabel="Voltar"
+          style={{padding:6}}><ChevronLeft size={24} color={theme.text}/></Pressable>
+        <View style={{flex:1,minWidth:0}}>
+          <View style={{flexDirection:'row',gap:5,alignItems:'center'}}>
+            <Text numberOfLines={1} style={{color:theme.text,fontWeight:'800',fontSize:17,flexShrink:1}}>{user.name}</Text>
+            <Seals user={user}/>
+          </View>
+          <Text numberOfLines={1} style={{color:theme.muted,fontSize:13}}>{postTotal} {postTotal===1?'post':'posts'}</Text>
+        </View>
+        <Pressable onPress={()=>router.push('/(tabs)/buscar' as any)} hitSlop={8} accessibilityLabel="Buscar"
+          style={{padding:6}}><Search size={21} color={theme.text}/></Pressable>
+        {isMe?<Pressable onPress={()=>router.push('/configuracoes' as any)} hitSlop={8} accessibilityLabel="Configurações"
+          style={{padding:6}}><Settings size={21} color={theme.text}/></Pressable>
+          :<Pressable onPress={()=>setOptions(true)} hitSlop={8} accessibilityLabel="Opções do perfil"
+            style={{padding:6}}><MoreHorizontal size={21} color={theme.text}/></Pressable>}
+      </View>
+    </View>:null}
     <Sheet visible={edit} onClose={()=>setEdit(false)}>
       <View style={{gap:14}}>
         <Text style={{color:theme.text,fontWeight:'800',fontSize:19}}>Editar perfil</Text>

@@ -1,7 +1,7 @@
 export interface User { id:string; name:string; username:string; avatarUrl?:string; bannerUrl?:string;
   bio?:string; location?:string; website?:string; joinedDate?:string; email?:string;
   followers?:number; following?:number; postsCount?:number;
-  verified?:'blue'|'gold'|boolean; humanReal?:boolean; premium?:boolean; premiumExpiresAt?:string|null; }
+  verified?:'blue'|'gold'|'gray'|boolean; humanReal?:boolean; premium?:boolean; premiumExpiresAt?:string|null; }
 export interface PostMedia { type:'image'|'video'|'file'; url:string; }
 export interface PollOption { id:string; text:string; votes:number; voterIds:string[]; }
 export interface PostPoll { options:PollOption[]; votedOptionId?:string; endsAt?:string; }

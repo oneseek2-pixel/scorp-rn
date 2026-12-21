@@ -77,8 +77,15 @@ export function normalizeUser(raw:any,edges?:Record<string,string[]>):User{
     bio:str(raw.bio), location:str(raw.location), website:str(raw.website),
     joinedDate:str(raw.joinedDate), email:str(raw.email),
     followers, following, postsCount:num(raw.postsCount),
-    verified:raw.verified==='blue'||raw.verified==='gold'?raw.verified:raw.verified===true?true:undefined,
-    humanReal:!!(raw.humanReal??raw.realHuman),
+    // Site: Premium ativo = selo azul mesmo se verified vier "none";
+    // dourado/cinza explícitos vencem. hideVerifiedBadge esconde o azul.
+    verified:(()=>{ const v=raw.verifiedOverride??raw.verified;
+      if(v==='gold'||v==='gray') return v;
+      if(raw.hideVerifiedBadge) return undefined;
+      const prem=!!raw.premium||(!!raw.premiumTier&&raw.premiumTier!=='none');
+      if(v==='blue'||v===true||prem) return 'blue';
+      return undefined; })(),
+    humanReal:!!(raw.humanReal??raw.realHuman??raw.humanVerified??raw.isHumanReal),
     premium:!!raw.premium||(!!raw.premiumTier&&raw.premiumTier!=='none'),
     premiumExpiresAt:raw.premiumExpiresAt??null };
 }
