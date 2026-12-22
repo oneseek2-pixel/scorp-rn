@@ -19,7 +19,7 @@ function Nav(){
       <Stack.Screen name="shorts" options={{animation:'fade'}}/>
       <Stack.Screen name="configuracoes"/>
       <Stack.Screen name="premium"/>
-      <Stack.Screen name="menu" options={{presentation:'modal',animation:'slide_from_left'}}/>
+      <Stack.Screen name="menu" options={{presentation:'transparentModal',animation:'slide_from_left',contentStyle:{backgroundColor:'transparent'}}}/>
       <Stack.Screen name="compor" options={{presentation:'modal',animation:'slide_from_bottom'}}/>
       <Stack.Screen name="conversa/[id]"/>
       <Stack.Screen name="perfil/[username]"/>
