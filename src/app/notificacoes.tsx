@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Avatar, EmptyState } from '@/components/ui';
+import { respondCollab } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import { spacing, useTheme } from '@/theme';
 /** Notificacoes como o site: header 52, abas Todas/Mencoes 50px, vazio com sino. */
@@ -12,7 +13,14 @@ export default function Notificacoes(){
   const {theme}=useTheme(); const {state,error,refresh}=useAppState();
   useEffect(()=>{ refresh(true); },[]);
   const [tab,setTab]=useState<'todas'|'mencoes'>('todas');
-  const list=tab==='todas'?state.notifications:state.notifications.filter(n=>n.text.includes('@'));
+  const [notice,setNotice]=useState<string|null>(null); const [busy,setBusy]=useState(false);
+  const answerCollab=async(postId:string,accept:boolean)=>{ setBusy(true);
+    try{ await respondCollab(postId,accept); await refresh(true);
+      setNotice(accept?'Collab aceito. Seu nome agora aparece no post.':'Convite de collab recusado.'); }
+    catch(e:any){ setNotice(e?.message??'Não foi possível responder agora.'); }
+    finally{ setBusy(false); } };
+  const list=tab==='todas'?state.notifications
+    :state.notifications.filter(n=>n.collabPostId||n.text.includes('@')||n.text.includes('mencionou')||n.text.includes('respondeu'));
   const tabBtn=(key:'todas'|'mencoes',label:string)=>(
     <Pressable key={key} onPress={()=>setTab(key)} style={{flex:1,alignItems:'center',justifyContent:'center',height:50}}>
       <Text style={{color:tab===key?theme.text:theme.muted,fontWeight:tab===key?'800':'500',fontSize:15}}>{label}</Text>
@@ -23,13 +31,25 @@ export default function Notificacoes(){
     <View style={{flexDirection:'row',borderBottomWidth:0.5,borderBottomColor:theme.border}}>
       {tabBtn('todas','Todas')}{tabBtn('mencoes','Menções')}
     </View>
+    {notice?<Pressable onPress={()=>setNotice(null)}>
+      <Text style={{color:theme.muted,paddingHorizontal:spacing.lg,paddingTop:10,lineHeight:19}}>{notice}</Text></Pressable>:null}
     <FlatList data={list} keyExtractor={n=>n.id}
-      renderItem={({item})=><Pressable
-        onPress={()=>item.postId?router.push(`/post/${item.postId}` as any)
-          :item.actor?router.push(`/perfil/${item.actor.username}` as any):undefined}
-        style={{flexDirection:'row',gap:12,paddingHorizontal:spacing.lg,paddingVertical:14,alignItems:'center'}}>
-        <Avatar user={item.actor}/><Text style={{flex:1,color:theme.text,lineHeight:20}}>{item.text}</Text>
-        {!item.read?<View style={{width:9,height:9,borderRadius:5,backgroundColor:theme.text}}/>:null}</Pressable>}
+      renderItem={({item})=><View style={{paddingHorizontal:spacing.lg,paddingVertical:14,gap:10}}>
+        <Pressable
+          onPress={()=>item.postId?router.push(`/post/${item.postId}` as any)
+            :item.actor?router.push(`/perfil/${item.actor.username}` as any):undefined}
+          style={{flexDirection:'row',gap:12,alignItems:'center'}}>
+          <Avatar user={item.actor}/><Text style={{flex:1,color:theme.text,lineHeight:20}}>{item.text}</Text>
+          {!item.read?<View style={{width:9,height:9,borderRadius:5,backgroundColor:theme.text}}/>:null}</Pressable>
+        {item.collabPostId?<View style={{flexDirection:'row',gap:10,paddingLeft:54}}>
+          <Pressable disabled={busy} onPress={()=>answerCollab(item.collabPostId!,true)}
+            style={{backgroundColor:theme.publish,borderRadius:999,paddingVertical:9,paddingHorizontal:20}}>
+            <Text style={{color:theme.publishText,fontWeight:'800'}}>Aceitar collab</Text></Pressable>
+          <Pressable disabled={busy} onPress={()=>answerCollab(item.collabPostId!,false)}
+            style={{backgroundColor:theme.button,borderRadius:999,paddingVertical:9,paddingHorizontal:20}}>
+            <Text style={{color:theme.buttonText,fontWeight:'800'}}>Recusar</Text></Pressable>
+        </View>:null}
+      </View>}
       ListEmptyComponent={<View>
         <EmptyState icon={<Bell size={30} color={theme.muted}/>} title="Sem notificações"
           body="Curtidas, respostas, seguidores e Spaces aparecem aqui."/>

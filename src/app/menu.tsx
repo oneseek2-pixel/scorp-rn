@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { AudioLines, BadgeDollarSign, BarChart3, Bell, Bookmark, CircleHelp, Clapperboard, FileText, Home, Info, KeyRound, Leaf, List, Mail, Radio, Rows3, Search, Settings, ShieldCheck, Sprout, Sunrise, User, UserPlus, Users, UsersRound, Wallet, X } from 'lucide-react-native';
+import { AudioLines, BadgeDollarSign, BarChart3, Bell, Bookmark, CircleHelp, Clapperboard, FileText, Home, Info, KeyRound, List, Mail, Radio, Rows3, Search, Settings, User, UserPlus, Users, UsersRound, Wallet, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, Seals } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
@@ -45,10 +45,6 @@ export default function Menu(){
       {item(<Wallet size={26} strokeWidth={1.9} color={c}/>,'Monetização','/monetizacao')}
       {item(<BarChart3 size={26} strokeWidth={1.9} color={c}/>,'Análises','/analises')}
       {item(<KeyRound size={26} strokeWidth={1.9} color={c}/>,'Premium','/premium')}
-      {item(<Leaf size={26} strokeWidth={1.9} color={c}/>,'Modo Calma','/modo-calma')}
-      {item(<Sunrise size={26} strokeWidth={1.9} color={c}/>,'Resumo do Dia','/resumo-do-dia')}
-      {item(<Sprout size={26} strokeWidth={1.9} color={c}/>,'Criadores Pequenos','/criadores-pequenos')}
-      {item(<ShieldCheck size={26} strokeWidth={1.9} color={c}/>,'Humanos Reais','/humanos-reais')}
       <View style={{height:0.5,backgroundColor:theme.border,marginVertical:10,marginHorizontal:spacing.xl}}/>
       {item(<Settings size={26} strokeWidth={1.9} color={c}/>,'Configurações','/configuracoes')}
       {item(<CircleHelp size={26} strokeWidth={1.9} color={c}/>,'Central de Ajuda','/ajuda')}

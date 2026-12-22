@@ -14,7 +14,8 @@ export default function Seguidores(){
   const {username}=useLocalSearchParams<{username:string}>();
   const [tab,setTab]=useState('Seguidores'); const [notice,setNotice]=useState<string|null>(null);
   useEffect(()=>{ refresh(true); },[]);
-  const user=state.users.find(u=>u.username.toLowerCase()===String(username??'').toLowerCase());
+  const user=state.users.find(u=>u.username.toLowerCase()===String(username??'').toLowerCase())
+    ??(state.me?.username.toLowerCase()===String(username??'').toLowerCase()?state.me:undefined);
   const followerIds=user?Object.entries(state.followEdges).filter(([,l])=>l.includes(user.id)).map(([k])=>k):[];
   const followingIds=user?(state.followEdges[user.id]??[]):[];
   const ids=tab==='Seguidores'?followerIds:followingIds;

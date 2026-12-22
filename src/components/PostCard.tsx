@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { BarChart3, Bookmark, Copy, Eye, EyeOff, Flag, Heart, Link2, MessageCircle, MoreHorizontal, Pin, Quote, Repeat2, Rocket, Share as ShareIcon, ThumbsDown, Trash2, UserMinus, UserPlus, Users, VolumeX, X } from 'lucide-react-native';
+import { BarChart3, Bookmark, Copy, Eye, EyeOff, Flag, Heart, Link2, MessageCircle, MoreHorizontal, Pin, Quote, Repeat2, Rocket, Share as ShareIcon, ThumbsDown, Trash2, UserMinus, UserPlus, Users, VolumeX } from 'lucide-react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { bookmarkPost, boostPost, deletePost, dislikePost, hidePost, likePost, postShareUrl, reportPost, repostPost, toggleBlockUser, toggleFollow, toggleMuteUser, togglePinPost, votePoll } from '@/api/client';
@@ -10,6 +10,7 @@ import type { Post } from '@/api/types';
 import { spacing, useTheme } from '@/theme';
 import { Avatar, ConfirmSheet, Seals, Sheet } from './ui';
 import { FeedVideo } from './FeedVideo';
+import { MediaFullscreen } from './MediaFullscreen';
 import { useAppState } from '@/state/AppState';
 
 function timeAgo(iso?:string){
@@ -26,7 +27,7 @@ const fmt=(n:number)=>n>=1000?`${(n/1000).toFixed(1).replace('.',',')} mil`:Stri
  * configurável em Configurações, com caixinha atrás mostrando o ícone.
  */
 export function PostCard({post,onActionError,feed=false}:{post:Post;onActionError?:(m:string)=>void;feed?:boolean}){
-  const {theme,swipeGestures,hideFeedMetrics}=useTheme(); const {state,refresh}=useAppState(); const win=useWindowDimensions();
+  const {theme,swipeGestures,hideFeedMetrics}=useTheme(); const {state,refresh}=useAppState();
   const [menu,setMenu]=useState(false); const [share,setShare]=useState(false);
   const [repostSheet,setRepostSheet]=useState(false); const [lightbox,setLightbox]=useState<string|null>(null);
   const [voted,setVoted]=useState<string|undefined>(post.poll?.votedOptionId);
@@ -79,6 +80,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
                 post.isArticle?'Artigo':null,
                 post.communityId?state.communities.find(c=>c.id===post.communityId)?.name:null,
                 post.location].filter(Boolean).join(' · ')}</Text>:null}
+          {/* collab: nome só depois que o outro usuário aceita (permissão) */}
           {post.coAuthorIds.length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:6,alignItems:'center'}}>
             <Users size={14} color={theme.muted}/>
             <Text style={{color:theme.muted,fontSize:13}}>com </Text>
@@ -86,6 +88,13 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
               return <Pressable key={id} onPress={()=>router.push(`/perfil/${u.username}` as any)}>
                 <Text style={{color:theme.text,fontWeight:'700',fontSize:13}}>@{u.username}</Text></Pressable>; })}
           </View>:null}
+          {isMine&&post.pendingCoAuthorIds.length?<Text style={{color:theme.muted,fontSize:12.5}}>
+            Convite de collab aguardando permissão de {post.pendingCoAuthorIds
+              .map(id=>{ const u=state.users.find(x=>x.id===id); return u?`@${u.username}`:'usuário'; }).join(', ')}.
+          </Text>:null}
+          {!!state.me&&post.pendingCoAuthorIds.includes(state.me.id)?
+            <Text style={{color:theme.muted,fontSize:12.5,fontWeight:'700'}}>
+              Você foi convidado para este collab — responda em Notificações.</Text>:null}
           {post.articleTitle?<Text style={{color:theme.text,fontWeight:'800',fontSize:18,lineHeight:24}} onPress={openPost}>{post.articleTitle}</Text>:null}
           {post.text?<Text style={{color:theme.text,fontSize:15,lineHeight:21}} onPress={openPost}>
             {post.text.split(/(#[\p{L}0-9_]+|@[A-Za-z0-9_]+)/gu).map((part,i)=>part.startsWith('@')
@@ -200,18 +209,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
           <Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>Citar post</Text></Pressable>
       </View>
     </Sheet>
-    <Modal visible={!!lightbox} transparent={false} animationType="fade" onRequestClose={()=>setLightbox(null)} statusBarTranslucent>
-      <View style={{flex:1,backgroundColor:'#000'}}>
-        <ScrollView style={{flex:1}} contentContainerStyle={{flexGrow:1,alignItems:'center',justifyContent:'center'}}
-          maximumZoomScale={4} minimumZoomScale={1} centerContent showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-          {lightbox?<Pressable onPress={()=>setLightbox(null)}>
-            <Image source={{uri:lightbox}} style={{width:win.width,height:win.height}} contentFit="contain"/></Pressable>:null}
-        </ScrollView>
-        <Pressable onPress={()=>setLightbox(null)} hitSlop={10} accessibilityLabel="Fechar imagem"
-          style={{position:'absolute',top:48,left:16,backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:9}}>
-          <X size={24} color="#fff"/></Pressable>
-      </View>
-    </Modal>
+    <MediaFullscreen uri={lightbox} user={post.author} post={post} onClose={()=>setLightbox(null)}/>
     <ConfirmSheet visible={!!confirm} title={confirm?.title??''} body={confirm?.body}
       confirmLabel={confirm?.label??'Confirmar'} danger onClose={()=>setConfirm(null)}
       onConfirm={async()=>{ const c=confirm; setConfirm(null); if(!c) return;

@@ -55,8 +55,27 @@ export function PressableScale({onPress,children,style,disabled,accessibilityLab
     onPressOut={()=>{s.value=withSpring(1,{damping:18,stiffness:320});}}
     style={style}>{children}</Pressable></Animated.View>;
 }
+/**
+ * Liquid Glass (opt-in, desativado por padrão): vidro translúcido com blur,
+ * brilho de borda e sombra suave, igual ao iOS novo. Desligado, é só a
+ * superfície normal do design do site.
+ */
+export function GlassSurface({children,style,corner=999,fallbackBg}:
+  {children?:React.ReactNode;style?:any;corner?:number;fallbackBg?:string}){
+  const {theme,liquidGlass}=useTheme();
+  if(!liquidGlass) return <View style={[{backgroundColor:fallbackBg??theme.button,borderRadius:corner},style]}>{children}</View>;
+  return <BlurView intensity={theme.dark?42:55} tint={theme.dark?'dark':'light'}
+    style={[{borderRadius:corner,overflow:'hidden',borderWidth:1,
+      borderColor:theme.dark?'rgba(255,255,255,0.28)':'rgba(255,255,255,0.65)',
+      backgroundColor:theme.dark?'rgba(255,255,255,0.10)':'rgba(255,255,255,0.35)',
+      shadowColor:'#000',shadowOpacity:0.25,shadowRadius:14,shadowOffset:{width:0,height:6},elevation:6},style]}>
+    {children}</BlurView>;
+}
 export function GrayButton({label,onPress,primary}:{label:string;onPress:()=>void;primary?:boolean}){
-  const {theme}=useTheme();
+  const {theme,liquidGlass}=useTheme();
+  if(liquidGlass&&!primary) return <PressableScale onPress={onPress}>
+    <GlassSurface style={{paddingVertical:11,paddingHorizontal:20,alignItems:'center'}}>
+      <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>{label}</Text></GlassSurface></PressableScale>;
   return <PressableScale onPress={onPress} style={{backgroundColor:primary?theme.text:theme.button,borderRadius:radius.pill,paddingVertical:11,paddingHorizontal:20,alignItems:'center'}}>
     <Text style={{color:primary?theme.bg:theme.buttonText,fontWeight:'700',fontSize:15}}>{label}</Text></PressableScale>;
 }
@@ -96,7 +115,7 @@ export function SkeletonPosts({count=3}:{count?:number}){
  * editar perfil) e fechando ao tocar fora ou no voltar do Android.
  */
 export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>void;children:React.ReactNode}){
-  const {theme}=useTheme(); const insets=useSafeAreaInsets();
+  const {theme,liquidGlass}=useTheme(); const insets=useSafeAreaInsets();
   const y=useSharedValue(560);
   useEffect(()=>{ if(visible){ y.value=560; y.value=withSpring(0,{damping:26,stiffness:260,mass:0.9}); } },[visible,y]);
   const anim=useAnimatedStyle(()=>({transform:[{translateY:y.value}]}));
@@ -106,8 +125,14 @@ export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>vo
         style={{position:'absolute',top:0,left:0,right:0,bottom:0}}/>
       <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:theme.overlay}}
         onPress={onClose} accessibilityLabel="Fechar"/>
-      <Animated.View style={[{backgroundColor:theme.modal,borderTopLeftRadius:28,borderTopRightRadius:28,
-        maxHeight:'88%',paddingTop:10},anim]}>
+      <Animated.View style={[{maxHeight:'88%',paddingTop:10,
+        ...(liquidGlass
+          ? {marginHorizontal:10,marginBottom:insets.bottom+10,borderRadius:34,overflow:'hidden' as const,
+             borderWidth:1,borderColor:theme.dark?'rgba(255,255,255,0.28)':'rgba(255,255,255,0.65)'}
+          : {backgroundColor:theme.modal,borderTopLeftRadius:28,borderTopRightRadius:28})},anim]}>
+        {liquidGlass?<BlurView intensity={theme.dark?48:60} tint={theme.dark?'dark':'light'}
+          style={{position:'absolute',top:0,left:0,right:0,bottom:0,
+            backgroundColor:theme.dark?'rgba(36,38,43,0.55)':'rgba(255,255,255,0.45)'}}/>:null}
         <View style={{alignSelf:'center',width:42,height:5,borderRadius:3,
           backgroundColor:theme.dark?'rgba(255,255,255,0.28)':'rgba(0,0,0,0.22)',marginBottom:8}}/>
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}

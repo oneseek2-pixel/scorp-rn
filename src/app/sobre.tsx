@@ -15,7 +15,7 @@ export default function Sobre(){
         Rede social brasileira de posts, vídeos curtos, mensagens e Spaces.
         App nativo React Native, mesmo design do site, sem WebView.</Text>
       <View style={{alignSelf:'stretch',backgroundColor:theme.surface,borderRadius:16,padding:spacing.lg,gap:8}}>
-        <Text style={{color:theme.text,fontWeight:'700'}}>Versão 6.0.7</Text>
+        <Text style={{color:theme.text,fontWeight:'700'}}>Versão 6.1.1</Text>
         <Text style={{color:theme.muted,lineHeight:20}}>
           Perfil, comentários, vídeos curtos, mensagens, busca, salvos e Premium
           ligados ao servidor. Premium não se compra: ativa por código ou fila gratuita.</Text>

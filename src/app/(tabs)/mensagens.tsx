@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { Mail, Search, Settings, SquarePen } from 'lucide-react-native';
+import { Mail, Search, Settings, SquarePen, VolumeX } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, EmptyState, Seals } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
@@ -42,7 +42,8 @@ export default function Mensagens(){
         style={{flexDirection:'row',gap:12,paddingHorizontal:spacing.lg,paddingVertical:14,alignItems:'center'}}>
         <Avatar user={item.user} size={48}/>
         <View style={{flex:1,gap:2}}>
-          <View style={{flexDirection:'row',gap:5,alignItems:'center'}}><Text style={{color:theme.text,fontWeight:'800'}}>{item.user.name}</Text><Seals user={item.user}/></View>
+          <View style={{flexDirection:'row',gap:5,alignItems:'center'}}><Text style={{color:theme.text,fontWeight:'800'}}>{item.user.name}</Text><Seals user={item.user}/>
+            {state.me&&item.mutedByIds.includes(state.me.id)?<VolumeX size={15} color={theme.muted}/>:null}</View>
           <Text numberOfLines={1} style={{color:item.unread?theme.text:theme.muted}}>{item.lastMessage??`@${item.user.username}`}</Text>
         </View>
         {item.unread?<View style={{backgroundColor:theme.text,borderRadius:999,minWidth:22,height:22,alignItems:'center',justifyContent:'center',paddingHorizontal:6}}>

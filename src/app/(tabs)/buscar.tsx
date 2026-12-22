@@ -20,9 +20,13 @@ export default function Buscar(){
   const posts=useMemo(()=>{
     let list=state.allPosts.filter(p=>!query||p.text.toLowerCase().includes(query)
       ||p.author.username.toLowerCase().includes(query.replace(/^@/,''))||p.author.name.toLowerCase().includes(query));
-    if(!query&&cat==='Notícias') list=list.filter(p=>/not[ií]cia|jornal|governo|pol[ií]tica/i.test(p.text));
-    if(!query&&cat==='Esportes') list=list.filter(p=>/futebol|jogo|gol|esporte|time/i.test(p.text));
-    if(!query&&cat==='Entretenimento') list=list.filter(p=>p.media.length||/filme|m[uú]sica|show|live/i.test(p.text));
+    if(!query&&cat!=='Assuntos do momento'){
+      const filtered=cat==='Notícias'?list.filter(p=>/not[ií]cia|jornal|governo|pol[ií]tica/i.test(p.text))
+        :cat==='Esportes'?list.filter(p=>/futebol|jogo|gol|esporte|time/i.test(p.text))
+        :list.filter(p=>p.media.length||/filme|m[uú]sica|show|live/i.test(p.text));
+      // categoria sem nada não fica página vazia: mostra os recentes
+      if(filtered.length) list=filtered;
+    }
     if(query&&qtab==='Mídia') list=list.filter(p=>p.media.length);
     return list;
   },[state,query,cat,qtab]);

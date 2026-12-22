@@ -1,19 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, Share, Text, TextInput, View } from 'react-native';
+import { Pressable, Share, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { Check, Hand, LogOut, Mic, MicOff, Send, Share as ShareIcon, X } from 'lucide-react-native';
-import { approveSpeaker, endSpace, joinSpace, leaveSpace, requestToSpeak, sendSpaceMessage } from '@/api/client';
+import { Check, Hand, LogOut, Mic, MicOff, Plus, Share as ShareIcon, X } from 'lucide-react-native';
+import { Image } from 'expo-image';
+import { approveSpeaker, endSpace, joinSpace, leaveSpace, removeSharedPost, requestToSpeak, sharePostToSpace } from '@/api/client';
 import type { User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
-import { radius, spacing, useTheme } from '@/theme';
+import { radius, useTheme } from '@/theme';
 import { Avatar, ConfirmSheet, Seals, Sheet } from './ui';
 import { GrayBtn, Notice, SectionLabel } from './common';
 
 /** Space em modal/sheet igual ao site (não página completa). */
 export function SpaceSheet({spaceId,onClose}:{spaceId:string|null;onClose:()=>void}){
   const {theme}=useTheme(); const {state,refresh,signedIn}=useAppState();
-  const [text,setText]=useState(''); const [notice,setNotice]=useState<string|null>(null);
+  const [notice,setNotice]=useState<string|null>(null);
   const [muted,setMuted]=useState(true); const [confirmEnd,setConfirmEnd]=useState(false);
+  const [picker,setPicker]=useState(false);
   const [busy,setBusy]=useState(false);
   useEffect(()=>{ if(spaceId){ refresh(true); joinSpace(spaceId).then(()=>refresh(true)).catch(()=>{});
     const t=setInterval(()=>refresh(true),10000); return ()=>clearInterval(t); } },[spaceId]);
@@ -61,7 +63,7 @@ export function SpaceSheet({spaceId,onClose}:{spaceId:string|null;onClose:()=>vo
       </View>
       <Text style={{color:theme.text,fontWeight:'800',fontSize:21,lineHeight:27}}>{space.title}</Text>
       <Text style={{color:theme.muted,fontSize:13,lineHeight:18}}>
-        Presença, pedidos de palavra e chat são reais. O áudio ao vivo ainda não tem canal no app.</Text>
+        Presença, pedidos de palavra e posts na sala são reais. O áudio ao vivo ainda não tem canal no app.</Text>
       <Notice text={notice} onClose={()=>setNotice(null)}/>
       <SectionLabel>FALANDO</SectionLabel>
       <View style={{flexDirection:'row',flexWrap:'wrap',gap:14}}>
@@ -97,6 +99,11 @@ export function SpaceSheet({spaceId,onClose}:{spaceId:string|null;onClose:()=>vo
           <Text style={{color:iRequested?theme.publishText:theme.buttonText,fontWeight:'800'}}>
             {iRequested?'Pedido enviado':'Pedir para falar'}</Text></Pressable>:null}
         {signedIn&&iSpeak?<GrayBtn label={muted?'Ativar microfone':'Silenciar microfone'} onPress={()=>setMuted(!muted)}/>:null}
+        {signedIn?<Pressable disabled={busy} onPress={()=>setPicker(true)}
+          style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:theme.publish,
+            borderRadius:radius.pill,paddingVertical:11,paddingHorizontal:18}}>
+          <Plus size={18} color={theme.publishText}/>
+          <Text style={{color:theme.publishText,fontWeight:'800'}}>Enviar post</Text></Pressable>:null}
         {signedIn&&!isHost?<Pressable disabled={busy}
           onPress={()=>run(async()=>{ await leaveSpace(space.id); onClose(); return ''; })}
           style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:theme.button,
@@ -107,30 +114,57 @@ export function SpaceSheet({spaceId,onClose}:{spaceId:string|null;onClose:()=>vo
           style={{backgroundColor:theme.danger,borderRadius:radius.pill,paddingVertical:11,paddingHorizontal:18}}>
           <Text style={{color:'#fff',fontWeight:'800'}}>Encerrar Space</Text></Pressable>:null}
       </View>:null}
-      <SectionLabel>CHAT DA SALA</SectionLabel>
-      {space.messages.length?space.messages.map(m=>{ const u=byId(m.senderId??'');
-        return <View key={m.id} style={{flexDirection:'row',gap:10,paddingVertical:7}}>
-          <Avatar user={u} size={34}/>
-          <View style={{flex:1}}><Text style={{color:theme.text,fontWeight:'800'}}>{u?.name??'Alguém'}{' '}
-            <Text style={{color:theme.muted,fontWeight:'400'}}>@{u?.username}</Text></Text>
-          <Text style={{color:theme.text,lineHeight:20}}>{m.text}</Text></View></View>; })
-        :<Text style={{color:theme.muted,textAlign:'center',padding:12}}>Nenhuma mensagem na sala ainda.</Text>}
-      {live?<View style={{flexDirection:'row',gap:10,alignItems:'center',paddingTop:6}}>
-        <Pressable onPress={()=>setMuted(!muted)} hitSlop={8} accessibilityLabel={muted?'Ativar microfone':'Silenciar'}>
-          {muted?<MicOff size={22} color={theme.muted}/>:<Mic size={22} color={theme.text}/>}</Pressable>
-        <TextInput value={text} onChangeText={setText} placeholder="Mensagem na sala" placeholderTextColor={theme.faint}
-          style={{flex:1,backgroundColor:theme.input,color:theme.text,borderRadius:radius.pill,paddingHorizontal:16,height:44}}/>
-        <Pressable hitSlop={8} accessibilityLabel="Enviar mensagem" onPress={async()=>{
-          if(!signedIn){ onClose(); return router.push('/login' as any); }
-          if(!text.trim()) return;
-          try{ await sendSpaceMessage(space.id,text.trim()); setText(''); await refresh(true); }
-          catch(e:any){ setNotice(e?.message??'Não foi possível enviar.'); } }}>
-          <Send size={22} color={theme.text}/></Pressable>
-      </View>:null}
+      <SectionLabel>POSTS NA SALA</SectionLabel>
+      {space.sharedPosts.length?space.sharedPosts.map(sp=>{
+        const p=state.allPosts.find(x=>x.id===sp.postId);
+        const sender=byId(sp.senderId??'');
+        if(!p) return <View key={sp.id} style={{paddingVertical:7}}>
+          <Text style={{color:theme.muted}}>Post não está mais disponível.</Text></View>;
+        return <View key={sp.id} style={{flexDirection:'row',gap:10,paddingVertical:9,
+            borderWidth:1,borderColor:theme.border,borderRadius:16,paddingHorizontal:12,marginBottom:8}}>
+          <Avatar user={p.author} size={38} onPress={()=>{ onClose(); router.push(`/perfil/${p.author.username}` as any); }}/>
+          <Pressable style={{flex:1,minWidth:0}} onPress={()=>{ onClose(); router.push(`/post/${p.id}` as any); }}>
+            <View style={{flexDirection:'row',gap:5,alignItems:'center'}}>
+              <Text numberOfLines={1} style={{color:theme.text,fontWeight:'800',flexShrink:1}}>{p.author.name}</Text>
+              <Seals user={p.author}/>
+              <Text style={{color:theme.muted,fontSize:12.5}}>@{p.author.username}</Text></View>
+            {p.text?<Text style={{color:theme.text,lineHeight:20}} numberOfLines={3}>{p.text}</Text>:null}
+            {p.imageUrl?<Image source={{uri:p.imageUrl}} style={{width:'100%',height:150,borderRadius:12,marginTop:6,backgroundColor:theme.surface}} contentFit="cover"/>:null}
+            {p.videoUrl?<Text style={{color:theme.muted,fontSize:12.5,paddingTop:4}}>Vídeo · toque para abrir</Text>:null}
+            {sender?<Text style={{color:theme.muted,fontSize:12,paddingTop:4}}>Enviado por @{sender.username}</Text>:null}
+          </Pressable>
+          {(sp.senderId===state.me?.id||isHost)?<Pressable hitSlop={8} accessibilityLabel="Tirar post da sala"
+            onPress={()=>run(async()=>{ await removeSharedPost(space.id,sp.id); return 'Post tirado da sala.'; })}>
+            <X size={18} color={theme.muted}/></Pressable>:null}
+        </View>; })
+        :<Text style={{color:theme.muted,textAlign:'center',padding:12}}>
+          Nenhum post na sala ainda. Toque em Enviar post para compartilhar um aqui.</Text>}
+    </View>
+  </Sheet>
+  <Sheet visible={picker} onClose={()=>setPicker(false)}>
+    <View style={{gap:2}}>
+      <Text style={{color:theme.text,fontWeight:'800',fontSize:19,paddingBottom:4}}>Enviar post para a sala</Text>
+      <Text style={{color:theme.muted,paddingBottom:10,lineHeight:19}}>
+        Escolha um post: ele aparece na sala para todo mundo que está no Space.</Text>
+      {state.allPosts.filter(p=>!p.replyToId).slice(0,20).map(p=>(
+        <Pressable key={p.id} disabled={busy} onPress={async()=>{ setPicker(false);
+            await run(async()=>{ await sharePostToSpace(space.id,p.id);
+              return 'Post enviado para a sala.'; }); }}
+          style={({pressed})=>({flexDirection:'row',gap:10,alignItems:'center',paddingVertical:10,opacity:pressed?0.6:1})}>
+          <Avatar user={p.author} size={38}/>
+          <View style={{flex:1,minWidth:0}}>
+            <Text numberOfLines={1} style={{color:theme.text,fontWeight:'800'}}>
+              {p.author.name} <Text style={{color:theme.muted,fontWeight:'400'}}>@{p.author.username}</Text></Text>
+            <Text numberOfLines={2} style={{color:theme.muted,lineHeight:18}}>
+              {p.text||(p.videoUrl?'Vídeo':p.imageUrl?'Foto':'Post')}</Text>
+          </View>
+          <Plus size={20} color={theme.text}/>
+        </Pressable>))}
+      {!state.allPosts.length?<Text style={{color:theme.muted}}>Nenhum post para enviar ainda.</Text>:null}
     </View>
   </Sheet>
   <ConfirmSheet visible={confirmEnd} title="Encerrar este Space?"
-    body="A sala fecha para todo mundo e fica em Spaces → Gravações com o chat."
+    body="A sala fecha para todo mundo e fica em Spaces → Gravações com os posts compartilhados."
     confirmLabel="Encerrar" danger busy={busy} onClose={()=>setConfirmEnd(false)}
     onConfirm={()=>{ setConfirmEnd(false);
       run(async()=>{ await endSpace(space.id); return 'Space encerrado.'; }); }}/>

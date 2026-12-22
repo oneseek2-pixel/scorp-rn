@@ -14,15 +14,24 @@ export function FeedVideo({url,poster}:{url:string;poster?:string}){
   const [muted,setMuted]=useState(true);
   const [loading,setLoading]=useState(true);
   const [failed,setFailed]=useState(false);
+  // proporção real do arquivo (nada de caixa fixa cortando/esticando o vídeo)
+  const [aspect,setAspect]=useState(16/10);
+  const [boxW,setBoxW]=useState(0);
   const viewRef=useRef<VideoView>(null);
   const player=useVideoPlayer(url,p=>{ p.loop=true; p.muted=true; });
   useEffect(()=>{
+    const applySize=(w?:number,h?:number)=>{ if(w&&h&&w>0&&h>0)
+      setAspect(Math.min(2.4,Math.max(0.4,w/h))); };
+    try{ applySize(player.videoTrack?.size?.width,player.videoTrack?.size?.height); }catch{}
     const subs=[
       player.addListener('playingChange',({isPlaying})=>setPlaying(isPlaying)),
       player.addListener('statusChange',({status})=>{
         setLoading(status==='loading');
         setFailed(status==='error');
       }),
+      player.addListener('videoTrackChange',({videoTrack})=>applySize(videoTrack?.size?.width,videoTrack?.size?.height)),
+      player.addListener('sourceLoad',({availableVideoTracks})=>{
+        const t=availableVideoTracks?.[0]; applySize(t?.size?.width,t?.size?.height); }),
     ];
     return ()=>subs.forEach(s=>s.remove());
   },[player]);
@@ -30,10 +39,14 @@ export function FeedVideo({url,poster}:{url:string;poster?:string}){
   const toggleMute=()=>{ const next=!muted; setMuted(next);
     // eslint-disable-next-line react-hooks/immutability -- player do expo-video é mutável por design
     try{ player.muted=next; }catch{} };
-  return <View style={{width:'100%',aspectRatio:16/10,borderRadius:16,marginTop:8,backgroundColor:'#000',overflow:'hidden'}}>
-    {poster&&loading?<Image source={{uri:poster}} style={{position:'absolute',top:0,left:0,right:0,bottom:0}} contentFit="cover"/>:null}
+  // largura cheia; vídeo vertical alto encolhe mantendo a proporção (sem barra, sem corte)
+  const maxH=540;
+  const w=boxW?Math.min(boxW,maxH*aspect):undefined;
+  return <View onLayout={e=>setBoxW(e.nativeEvent.layout.width)} style={{width:'100%',marginTop:8,alignItems:'center'}}>
+   <View style={{width:w??'100%',aspectRatio:aspect,borderRadius:16,backgroundColor:'#000',overflow:'hidden'}}>
+    {poster&&loading?<Image source={{uri:poster}} style={{position:'absolute',top:0,left:0,right:0,bottom:0}} contentFit="contain"/>:null}
     <VideoView ref={viewRef} player={player} style={{position:'absolute',top:0,left:0,right:0,bottom:0}}
-      contentFit="cover" nativeControls={false} surfaceType="textureView"
+      contentFit="contain" nativeControls={false} surfaceType="textureView"
       fullscreenOptions={{enable:true}}/>
     <Pressable onPress={toggle} accessibilityLabel={playing?'Pausar vídeo':'Tocar vídeo'}
       style={{position:'absolute',top:0,left:0,right:0,bottom:0,alignItems:'center',justifyContent:'center'}}>
@@ -62,5 +75,6 @@ export function FeedVideo({url,poster}:{url:string;poster?:string}){
         <Maximize2 size={17} color="#fff"/>
       </Pressable>
     </View>
+   </View>
   </View>;
 }

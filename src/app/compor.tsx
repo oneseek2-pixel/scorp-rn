@@ -15,14 +15,14 @@ import { radius, spacing, useTheme } from '@/theme';
 interface Picked { uri:string; type:'image'|'video'; mimeType:string; fileName:string; }
 export default function Compor(){
   const {theme}=useTheme(); const {state,refresh,signedIn}=useAppState();
-  const params=useLocalSearchParams<{quote?:string}>();
+  const params=useLocalSearchParams<{quote?:string;communityId?:string}>();
   const quoted=params.quote?state.allPosts.find(x=>x.id===params.quote):undefined;
   const [pollOn,setPollOn]=useState(false); const [pollOpts,setPollOpts]=useState(['','']);
   const [coAuthors,setCoAuthors]=useState<string[]>([]); const [location,setLocation]=useState('');
   const [article,setArticle]=useState(false); const [articleTitle,setArticleTitle]=useState('');
   const [text,setText]=useState(''); const [busy,setBusy]=useState(false);
   const [error,setError]=useState<string|null>(null); const [media,setMedia]=useState<Picked|null>(null);
-  const [communityId,setCommunityId]=useState<string|null>(null);
+  const [communityId,setCommunityId]=useState<string|null>(params.communityId??null);
   const [audience,setAudience]=useState<'everyone'|'closeFriends'>('everyone');
   const myCommunities=state.communities.filter(c=>state.me&&c.memberIds.includes(state.me.id));
   const pick=async(kind:'image'|'video')=>{
@@ -114,7 +114,7 @@ export default function Compor(){
           placeholderTextColor={theme.faint} style={{flex:1,color:theme.text,fontSize:14.5,paddingVertical:6}}/>
       </View>
       {state.suggestedUsers.length?<View style={{gap:8}}>
-        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>Colab (até 3 coautores)</Text>
+        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>Colab (convite — só aparece com a permissão da pessoa, até 3)</Text>
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
           {state.suggestedUsers.slice(0,12).map(u=>(
             <Pressable key={u.id} onPress={()=>setCoAuthors(coAuthors.includes(u.id)

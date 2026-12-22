@@ -1,22 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, Share, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, Share, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Ban, CalendarDays, Camera, ChevronDown, ChevronLeft, Flag, Link2, MapPin, MessageCircle, MoreHorizontal, Search, Settings, Share as ShareIcon, VolumeX, X } from 'lucide-react-native';
+import { Ban, CalendarDays, Camera, ChevronDown, ChevronLeft, Flag, Link2, MapPin, MessageCircle, MoreHorizontal, Search, Settings, Share as ShareIcon, VolumeX } from 'lucide-react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { reportPost, startConversation, toggleBlockUser, toggleFollow, toggleMuteUser, updateProfile, uploadMedia } from '@/api/client';
 import type { Post, User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
-import { Avatar, EmptyState, Seals, Sheet, SkeletonPosts } from './ui';
+import { Avatar, EmptyState, GlassSurface, Seals, Sheet, SkeletonPosts } from './ui';
 import { PostCard } from './PostCard';
+import { MediaFullscreen } from './MediaFullscreen';
 
 const CATS=['Posts','Respostas','Mídia','Colab','Destaques'];
 /** Perfil como o site: banner, avatar grande, nome/@/bio, contadores, categorias em botões cinza. */
 export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   {user:User|null;posts:Post[];isMe?:boolean;notice?:string;loading?:boolean;onRetry?:()=>void}){
-  const {theme}=useTheme(); const {state,refresh,signedIn}=useAppState(); const insets=useSafeAreaInsets();
+  const {theme,liquidGlass}=useTheme(); const {state,refresh,signedIn}=useAppState(); const insets=useSafeAreaInsets();
   const [scrolled,setScrolled]=useState(false);
   const [cat,setCat]=useState('Posts'); const [sort,setSort]=useState<'recentes'|'populares'>('recentes'); const [sortOpen,setSortOpen]=useState(false); const [msg,setMsg]=useState<string|null>(null);
   const [following,setFollowing]=useState(false); const [busy,setBusy]=useState(false);
@@ -26,12 +27,12 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   const [avatarPreview,setAvatarPreview]=useState<string|null>(null);
   const [bannerPreview,setBannerPreview]=useState<string|null>(null);
   const [location,setLocation]=useState(''); const [website,setWebsite]=useState('');
-  const [options,setOptions]=useState(false); const [birthDate,setBirthDate]=useState(''); const [full,setFull]=useState<string|null>(null); const win=useWindowDimensions();
+  const [options,setOptions]=useState(false); const [birthDate,setBirthDate]=useState(''); const [full,setFull]=useState<string|null>(null);
   useEffect(()=>{ if(user&&state.me) setFollowing((state.followEdges[state.me.id]??[]).includes(user.id)); },
     [user?.id,state.me?.id,state.followEdges]);
   if(!user) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <View style={{width:'100%',height:192,backgroundColor:theme.bannerEmpty}}>
-      <View style={{position:'absolute',top:10,left:12,right:12,flexDirection:'row',justifyContent:'space-between'}}>
+      <View style={{position:'absolute',top:16,left:12,right:12,flexDirection:'row',justifyContent:'space-between'}}>
         <Pressable onPress={()=>router.back()} hitSlop={8} style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:7}}><ChevronLeft size={22} color="#fff"/></Pressable>
         <Pressable onPress={()=>router.push('/(tabs)/buscar' as any)} hitSlop={8} style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:8}}><Search size={20} color="#fff"/></Pressable>
       </View>
@@ -109,7 +110,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       {user.bannerUrl?<Pressable onPress={()=>isMe?openEdit():setFull(user.bannerUrl!)}>
           <Image source={{uri:user.bannerUrl}} style={{width:'100%',height:192,backgroundColor:theme.bannerEmpty}} contentFit="cover"/></Pressable>
         :<View style={{width:'100%',height:192,backgroundColor:theme.bannerEmpty}}/>}
-      <View style={{position:'absolute',top:10,left:12,right:12,flexDirection:'row',justifyContent:'space-between'}}>
+      <View style={{position:'absolute',top:insets.top+16,left:12,right:12,flexDirection:'row',justifyContent:'space-between'}}>
         <Pressable onPress={()=>router.back()} hitSlop={8} style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:7}}><ChevronLeft size={22} color="#fff"/></Pressable>
         {isMe?<Pressable onPress={()=>router.push('/configuracoes' as any)} hitSlop={8} style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:7}}><Settings size={20} color="#fff"/></Pressable>
           :<Pressable onPress={()=>router.push('/(tabs)/buscar' as any)} hitSlop={8} style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:8}}><Search size={20} color="#fff"/></Pressable>}
@@ -156,10 +157,15 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       {msg?<Pressable onPress={()=>setMsg(null)}><Text style={{color:theme.muted,lineHeight:19}}>{msg}</Text></Pressable>:null}
       <FlatList horizontal showsHorizontalScrollIndicator={false} data={CATS} keyExtractor={c=>c}
         contentContainerStyle={{gap:8,paddingVertical:10}}
-        renderItem={({item:c})=><Pressable onPress={()=>c==='Posts'&&cat==='Posts'?setSortOpen(true):setCat(c)}
-          style={{flexDirection:'row',alignItems:'center',gap:4,height:36,paddingHorizontal:16,borderRadius:radius.pill,backgroundColor:cat===c?theme.publish:theme.button}}>
-          <Text style={{color:cat===c?theme.publishText:theme.buttonText,fontWeight:'700',fontSize:13.5}}>{c}</Text>
-          {c==='Posts'?<ChevronDown size={15} color={cat===c?theme.publishText:theme.buttonText}/>:null}</Pressable>}/>
+        renderItem={({item:c})=>{ const active=cat===c;
+          const inner=<>
+            <Text style={{color:liquidGlass&&active?theme.text:active?theme.publishText:theme.buttonText,fontWeight:'700',fontSize:13.5}}>{c}</Text>
+            {c==='Posts'?<ChevronDown size={15} color={liquidGlass&&active?theme.text:active?theme.publishText:theme.buttonText}/>:null}</>;
+          return <Pressable onPress={()=>c==='Posts'&&cat==='Posts'?setSortOpen(true):setCat(c)}>
+            {liquidGlass&&active
+              ?<GlassSurface style={{flexDirection:'row',alignItems:'center',gap:4,height:36,paddingHorizontal:16}}>{inner}</GlassSurface>
+              :<View style={{flexDirection:'row',alignItems:'center',gap:4,height:36,paddingHorizontal:16,borderRadius:radius.pill,backgroundColor:active?theme.publish:theme.button}}>{inner}</View>}
+          </Pressable>; }}/>
     </View>
   </View>;
   const postTotal=mine.filter(p=>!p.replyToId).length;
@@ -240,17 +246,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
           {busy?<ActivityIndicator color={theme.publishText}/>:<Text style={{color:theme.publishText,fontWeight:'800'}}>Salvar</Text>}</Pressable>
       </View>
     </Sheet>
-    <Modal visible={!!full} transparent={false} animationType="fade" onRequestClose={()=>setFull(null)} statusBarTranslucent>
-      <View style={{flex:1,backgroundColor:'#000'}}>
-        <ScrollView style={{flex:1}} contentContainerStyle={{flexGrow:1,alignItems:'center',justifyContent:'center'}}
-          maximumZoomScale={4} minimumZoomScale={1} centerContent>
-          {full?<Pressable onPress={()=>setFull(null)}><Image source={{uri:full}} style={{width:win.width,height:win.height}} contentFit="contain"/></Pressable>:null}
-        </ScrollView>
-        <Pressable onPress={()=>setFull(null)} hitSlop={10} accessibilityLabel="Fechar imagem"
-          style={{position:'absolute',top:48,left:16,backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:9}}>
-          <X size={24} color="#fff"/></Pressable>
-      </View>
-    </Modal>
+    <MediaFullscreen uri={full} user={user} onClose={()=>setFull(null)}/>
     <Sheet visible={options} onClose={()=>setOptions(false)}>
       <View style={{gap:2}}>
         <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>@{user.username}</Text>

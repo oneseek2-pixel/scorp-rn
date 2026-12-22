@@ -123,6 +123,7 @@ export function normalizePost(raw:any,usersById?:Map<string,any>,meId='',edges?:
     text:str(raw.content)??str(raw.text)??'', createdAt:str(raw.createdAt)??str(raw.time),
     media, imageUrl:media.find(m=>m.type==='image')?.url, videoUrl:media.find(m=>m.type==='video')?.url,
     replyToId:str(raw.replyToId), coAuthorIds:ids(raw.coAuthorIds),
+    pendingCoAuthorIds:ids(raw.pendingCoAuthorIds), declinedCoAuthorIds:ids(raw.declinedCoAuthorIds),
     likes:Math.max(num(raw.likesCount??raw.likes),likedIds.length),
     reposts:Math.max(num(raw.repostsCount??raw.reposts),repostedIds.length),
     comments:num(raw.repliesCount??raw.commentsCount??raw.comments),
@@ -170,14 +171,19 @@ export function normalizeState(raw:any):ScorpState{
       const parts=ids(c.participantIds??c.userIds);
       const otherId=parts.find(i=>i!==meId)??parts[0]??'';
       const messages=arr(c.messages).map((m:any)=>({id:String(m.id??''),text:String(m.text??m.content??''),
-        mine:String(m.senderId??'')===meId,senderId:str(m.senderId),createdAt:str(m.createdAt),read:!!m.read}))
+        mine:String(m.senderId??'')===meId,senderId:str(m.senderId),createdAt:str(m.createdAt),read:!!m.read,
+        mediaUrl:absUrl(str(m.mediaUrl)),mediaType:(m.mediaType==='video'?'video':m.mediaUrl?'image':undefined) as 'image'|'video'|undefined,
+        replyToId:str(m.replyToId),deleted:!!m.deleted,
+        reactions:arr(m.reactions).map((r:any)=>({userId:String(r.userId??''),emoji:String(r.emoji??'')})).filter(r=>r.userId&&r.emoji)}))
         .filter(m=>m.id).sort((a,b)=>(Date.parse(a.createdAt??'')||0)-(Date.parse(b.createdAt??'')||0));
       const last=messages[messages.length-1];
       return { id:String(c.id??''), user:userById.get(otherId)??normalizeUser(c.user??c.with??{id:otherId},edges),
-        participantIds:parts, messages, lastMessage:str(c.lastMessage)??last?.text,
+        participantIds:parts, messages,
+        lastMessage:str(c.lastMessage)??(last?.deleted?'Mensagem apagada':last?.text||(last?.mediaUrl?(last.mediaType==='video'?'Vídeo':'Foto'):undefined)),
         updatedAt:str(c.updatedAt)??last?.createdAt,
         unread:messages.filter(m=>!m.mine&&!m.read).length||num(c.unreadCount??c.unread),
-        isRequest:!!c.isRequest, requestForUserId:str(c.requestForUserId) };
+        isRequest:!!c.isRequest, requestForUserId:str(c.requestForUserId),
+        mutedByIds:ids(c.mutedByIds) };
     }).filter(c=>c.id&&c.user.username).sort((a,b)=>(Date.parse(b.updatedAt??'')||0)-(Date.parse(a.updatedAt??'')||0));
   // notificações: coleção do servidor; se vazia, derivar do que é real
   // (respostas aos meus posts, curtidas de outros, quem me seguiu)
@@ -186,6 +192,21 @@ export function normalizeState(raw:any):ScorpState{
     createdAt:str(n.createdAt), read:!!n.read, postId:str(n.postId),
     actor:(n.actorId&&userById.get(String(n.actorId)))||(n.actor?normalizeUser(n.actor,edges):undefined),
   })).filter(n=>n.id&&n.text);
+  // convites de collab pendentes para mim: sempre derivados (permissão do outro usuário)
+  if(meId){
+    const invites=allPosts.filter(p=>p.pendingCoAuthorIds.includes(meId)).map(p=>({
+      id:`n-collab-${p.id}`,text:`${p.author.name} te convidou para um post em collab. Aceite para aparecer como coautor.`,
+      createdAt:p.createdAt,actor:p.author,postId:p.id,collabPostId:p.id,read:false}));
+    notifications=[...invites,...notifications.filter(n=>!invites.some(i=>i.id===n.id))];
+  }
+  // menções reais: posts de outros citando meu @
+  if(meId&&meRaw?.username){
+    const mentions=allPosts.filter(p=>p.author.id!==meId&&
+      p.text.toLowerCase().includes('@'+String(meRaw.username).toLowerCase())).map(p=>({
+      id:`n-mention-${p.id}`,text:`${p.author.name} mencionou você: ${p.text.slice(0,80)}`,
+      createdAt:p.createdAt,actor:p.author,postId:p.id,read:false}));
+    notifications=[...mentions,...notifications.filter(n=>!mentions.some(m=>m.id===n.id))];
+  }
   if(!notifications.length&&meId){
     const derived:any[]=[];
     for(const p of allPosts){
@@ -206,10 +227,17 @@ export function normalizeState(raw:any):ScorpState{
     followingPosts:posts.filter(p=>followIds.has(p.author.id)||p.author.id===meId),
     followEdges:edges,
     shorts:allPosts.filter(p=>p.videoUrl&&!p.replyToId&&!hidden.has(p.id)).map(p=>({id:p.id,author:p.author,caption:p.text,
-      videoUrl:p.videoUrl,posterUrl:p.imageUrl,likes:p.likes,comments:p.comments,liked:p.liked})),
+      videoUrl:p.videoUrl,posterUrl:p.imageUrl,likes:p.likes,comments:p.comments,reposts:p.reposts,
+      liked:p.liked,reposted:p.reposted,bookmarked:p.bookmarked})),
     notifications, conversations,
     suggestedUsers:users.filter(u=>u.id!==meId),
-    trends:arr(raw.trends).map((t:any)=>typeof t==='string'?t:String(t?.name??t?.title??t?.tag??'')).filter(Boolean),
+    trends:(()=>{ const fromServer=arr(raw.trends).map((t:any)=>typeof t==='string'?t:String(t?.name??t?.title??t?.tag??'')).filter(Boolean);
+      if(fromServer.length) return fromServer;
+      // sem trends do servidor: derivar das hashtags reais dos posts
+      const count=new Map<string,number>();
+      for(const p of allPosts) for(const m of p.text.matchAll(/#[\p{L}0-9_]+/gu))
+        count.set(m[0],(count.get(m[0])??0)+1);
+      return [...count.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([t])=>t); })(),
     mutedUserIds:ids(raw.mutedUserIds), blockedUserIds:ids(raw.blockedUserIds),
     closeFriendIds:ids(raw.closeFriendIds), hiddenPostIds:ids(raw.hiddenPostIds),
     communities:arr(raw.communities).map((c:any)=>({id:String(c.id??''),name:str(c.name)??'Comunidade',
@@ -219,6 +247,8 @@ export function normalizeState(raw:any):ScorpState{
     spaces:arr(raw.spaces).map((c:any)=>({id:String(c.id??''),title:str(c.title)??'Space',hostId:str(c.hostId??c.ownerId),
       participantIds:ids(c.participantIds??c.participants),speakerIds:ids(c.speakerIds),requestedSpeakerIds:ids(c.requestedSpeakerIds),
       status:str(c.status)??'live',createdAt:str(c.createdAt),
+      sharedPosts:arr(c.sharedPosts).map((m:any)=>({id:String(m.id??''),postId:String(m.postId??''),
+        senderId:str(m.senderId),createdAt:str(m.createdAt)})).filter(m=>m.id&&m.postId),
       messages:arr(c.messages).map((m:any)=>({id:String(m.id??''),senderId:str(m.senderId),text:String(m.text??''),createdAt:str(m.createdAt)})).filter(m=>m.id)})).filter(c=>c.id),
     lists:arr(raw.lists).map((c:any)=>({id:String(c.id??''),name:str(c.name)??'Lista',description:str(c.description),
       ownerId:str(c.ownerId),memberIds:ids(c.memberIds??c.members),pinned:!!c.pinned})).filter(c=>c.id),
@@ -310,7 +340,8 @@ export async function createPost(text:string,opts:{replyToId?:string;media?:Post
     replyAudience:opts.audience??'everyone', audience:opts.audience??'everyone',
     ...(opts.communityId?{communityId:opts.communityId}:{}), ...(opts.replyToId?{replyToId:opts.replyToId}:{}),
     ...(opts.quotePostId?{quotePostId:opts.quotePostId}:{}),
-    ...(opts.coAuthorIds?.length?{coAuthorIds:opts.coAuthorIds.slice(0,3)}:{}),
+    // collab só com permissão: convidados ficam pendentes até aceitarem
+    ...(opts.coAuthorIds?.length?{coAuthorIds:[],pendingCoAuthorIds:opts.coAuthorIds.slice(0,3),declinedCoAuthorIds:[]}:{coAuthorIds:[],pendingCoAuthorIds:[],declinedCoAuthorIds:[]}),
     ...(opts.location?{location:opts.location}:{}),
     ...(opts.isArticle?{isArticle:true,articleTitle:opts.articleTitle??''}:{}),
     ...(opts.pollOptions&&opts.pollOptions.length>=2?{poll:{options:opts.pollOptions.slice(0,4)
@@ -334,15 +365,47 @@ export async function uploadMedia(uri:string,mimeType:string,filename:string):Pr
   if(!res.ok||!data?.url) throw new ApiError(data?.error||'Não foi possível enviar a mídia agora.');
   return absUrl(String(data.url))!;
 }
-export async function sendMessage(conversationId:string,text:string){
+export async function sendMessage(conversationId:string,text:string,
+  opts:{mediaUrl?:string;mediaType?:'image'|'video';replyToId?:string}={}){
   const me=myId(); if(!me) throw new ApiError('Entre na sua conta para enviar mensagens.');
   const raw=arr(lastRawState?.conversations).find((c:any)=>String(c.id)===conversationId);
   if(!raw) throw new ApiError('Conversa não encontrada. Atualize e tente de novo.');
   const msg={id:`dm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,7)}`,
-    senderId:me,text,createdAt:new Date().toISOString(),read:false};
-  const changed={...raw,messages:[...arr(raw.messages),msg],updatedAt:msg.createdAt};
+    senderId:me,text,createdAt:new Date().toISOString(),read:false,reactions:[],
+    ...(opts.mediaUrl?{mediaUrl:opts.mediaUrl,mediaType:opts.mediaType??'image'}:{}),
+    ...(opts.replyToId?{replyToId:opts.replyToId}:{})};
+  const changed={...raw,messages:[...arr(raw.messages),msg],updatedAt:msg.createdAt,
+    lastMessage:text||(opts.mediaType==='video'?'Vídeo':'Foto')};
   await syncCollections({conversations:[changed]});
   return msg;
+}
+function rawConversation(id:string){ const raw=arr(lastRawState?.conversations).find((c:any)=>String(c.id)===id);
+  if(!raw) throw new ApiError('Conversa não encontrada. Atualize e tente de novo.'); return raw; }
+/** Reagir a uma mensagem da DM (tocar de novo na mesma reação remove). */
+export async function reactMessage(conversationId:string,messageId:string,emoji:string){
+  const me=myId(); if(!me) throw new ApiError('Entre na sua conta para reagir.');
+  const raw=rawConversation(conversationId);
+  const messages=arr(raw.messages).map((m:any)=>{
+    if(String(m.id)!==messageId) return m;
+    const cur=arr(m.reactions).filter((r:any)=>String(r.userId)!==me);
+    const had=arr(m.reactions).some((r:any)=>String(r.userId)===me&&String(r.emoji)===emoji);
+    return {...m,reactions:had?cur:[...cur,{userId:me,emoji}]}; });
+  await syncCollections({conversations:[{...raw,messages}]});
+}
+/** Apagar a própria mensagem (fica "Mensagem apagada" para os dois). */
+export async function deleteMessage(conversationId:string,messageId:string){
+  const me=myId(); const raw=rawConversation(conversationId);
+  const messages=arr(raw.messages).map((m:any)=>String(m.id)===messageId&&String(m.senderId)===me
+    ?{...m,text:'',mediaUrl:undefined,mediaType:undefined,reactions:[],deleted:true}:m);
+  await syncCollections({conversations:[{...raw,messages}]});
+}
+/** Silenciar/dessilenciar as notificações desta conversa (só para mim). */
+export async function toggleMuteConversation(conversationId:string):Promise<boolean>{
+  const me=myId(); if(!me) throw new ApiError('Entre na sua conta.');
+  const raw=rawConversation(conversationId);
+  const cur=ids(raw.mutedByIds); const has=cur.includes(me);
+  await syncCollections({conversations:[{...raw,mutedByIds:has?cur.filter(i=>i!==me):[...cur,me]}]});
+  return !has;
 }
 export async function startConversation(otherUserId:string):Promise<string>{
   const me=myId(); if(!me) throw new ApiError('Entre na sua conta para enviar mensagens.');
@@ -462,6 +525,22 @@ export async function sendSpaceMessage(id:string,text:string){
   const msg={id:uid('spm'),senderId:myId(),text,createdAt:new Date().toISOString()};
   await syncCollections({spaces:[{...raw,messages:[...arr(raw.messages),msg]}]});
 }
+/** Enviar/compartilhar um post dentro do Space (aparece na sala para todos). */
+export async function sharePostToSpace(spaceId:string,postId:string){
+  const me=myId(); if(!me) throw new ApiError('Entre na sua conta para enviar posts no Space.');
+  const raw=rawSpace(spaceId);
+  const cur=arr(raw.sharedPosts);
+  if(cur.some((s:any)=>String(s.postId)===postId)) throw new ApiError('Esse post já está na sala.');
+  const item={id:uid('sps'),postId,senderId:me,createdAt:new Date().toISOString()};
+  await syncCollections({spaces:[{...raw,sharedPosts:[...cur,item]}]});
+  return item.id;
+}
+/** Tirar um post compartilhado da sala (quem enviou ou o anfitrião). */
+export async function removeSharedPost(spaceId:string,sharedId:string){
+  const raw=rawSpace(spaceId);
+  await syncCollections({spaces:[{...raw,
+    sharedPosts:arr(raw.sharedPosts).filter((s:any)=>String(s.id)!==sharedId)}]});
+}
 export async function createList(name:string,description=''){
   const me=myId(); const l={id:uid('list'),name,description,ownerId:me,memberIds:[],pinned:false};
   await syncCollections({lists:[l]}); return l.id;
@@ -528,6 +607,16 @@ export async function votePoll(id:string,optionId:string){
     return {...o,voterIds,votes:voterIds.length}; })};
   await syncCollections({posts:[{...raw,poll}]});
 }
+/** Collab só com permissão: aceitar vira coautor; recusar some do post. */
+export async function respondCollab(postId:string,accept:boolean){
+  const me=myId(); if(!me) throw new ApiError('Entre na sua conta para responder ao convite.');
+  const raw=rawPost(postId); if(!raw) throw new ApiError('Post não encontrado.');
+  if(!ids(raw.pendingCoAuthorIds).includes(me)) throw new ApiError('Este convite não está mais pendente.');
+  await syncCollections({posts:[{...raw,
+    pendingCoAuthorIds:ids(raw.pendingCoAuthorIds).filter(i=>i!==me),
+    coAuthorIds:accept?[...new Set([...ids(raw.coAuthorIds),me])]:ids(raw.coAuthorIds),
+    declinedCoAuthorIds:accept?ids(raw.declinedCoAuthorIds):[...new Set([...ids(raw.declinedCoAuthorIds),me])]}]});
+}
 /** Impulsionar grátis (site: boosted + freeBoostCredits no usuário). */
 export async function boostPost(id:string){
   const raw=rawPost(id); if(!raw) throw new ApiError('Post não encontrado.');
@@ -545,10 +634,6 @@ export async function registerView(id:string){
 export async function requestPayout(amount:number){
   await syncCollections({creatorPayouts:[{id:uid('payout'),userId:myId(),amount,
     status:'solicitado',createdAt:new Date().toISOString()}]});
-}
-export async function createAdCampaign(title:string,budget:number){
-  await syncCollections({settings:{[`ad_${uid('camp')}`]:{title,budget,status:'ativa',
-    createdAt:new Date().toISOString(),ownerId:myId()}}});
 }
 export async function openAppeal(subject:string,message:string){
   await syncCollections({supportTickets:[{id:uid('appeal'),userId:myId(),kind:'apelacao',

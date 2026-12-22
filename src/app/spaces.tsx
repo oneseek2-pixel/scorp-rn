@@ -44,7 +44,7 @@ export default function Spaces(){
         </View>; }}
       ListEmptyComponent={<EmptyState icon={<AudioLines size={30} color={theme.muted}/>}
         title={tab==='Ao vivo'?'Nenhum Space ao vivo':'Nenhuma gravação ainda'}
-        body={tab==='Ao vivo'?'Toque em Criar Space ao vivo, dê um título e a sala abre na hora para todo mundo entrar.':'Spaces encerrados aparecem aqui com o chat da sala.'}/>}/>
+        body={tab==='Ao vivo'?'Toque em Criar Space ao vivo, dê um título e a sala abre na hora para todo mundo entrar.':'Spaces encerrados aparecem aqui com os posts compartilhados na sala.'}/>}/>
     <Sheet visible={open} onClose={()=>setOpen(false)}><View style={{gap:14}}>
       <Text style={{color:theme.text,fontWeight:'800',fontSize:19}}>Criar Space</Text>
       <Field label="Título" value={title} set={setTitle} ph="Sobre o que vocês vão falar?"/>

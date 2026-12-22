@@ -13,15 +13,19 @@ export function AppStateProvider({children}:{children:React.ReactNode}){
   const [error,setError]=useState<string|null>(null);
   const [fromCache,setFromCache]=useState(false);
   const [signedIn,setSignedIn]=useState(false);
-  const busy=useRef(false);
+  const busy=useRef(false); const pending=useRef(false); const hasData=useRef(false);
   const refresh=useCallback(async(silent=false)=>{
-    if(busy.current) return; busy.current=true;
+    if(busy.current){ pending.current=true; return; } busy.current=true;
     if(!silent) setLoading(true);
     try{ const s=await fetchState(); setState(s); setError(null); setFromCache(false);
+      hasData.current=true;
       setSignedIn(!!s.me||!!(await getToken())); }
-    catch(e:any){ if(!silent){ setError(e?.message??'Não foi possível carregar a Scørp.');
-      const cached=await loadCachedState(); if(cached){ setState(cached); setFromCache(true); } } }
-    finally{ busy.current=false; if(!silent) setLoading(false); }
+    catch(e:any){
+      // falha silenciosa com tela vazia vira erro visível (nada de página em branco)
+      if(!silent||!hasData.current){ setError(e?.message??'Não foi possível carregar a Scørp.');
+        const cached=await loadCachedState(); if(cached){ setState(cached); setFromCache(true); hasData.current=true; } } }
+    finally{ busy.current=false; if(!silent) setLoading(false);
+      if(pending.current){ pending.current=false; refresh(true); } }
   },[]);
   useEffect(()=>{ getToken().then(t=>setSignedIn(!!t)); refresh();
     const t=setInterval(()=>refresh(true),20000); return ()=>clearInterval(t); },[refresh]);

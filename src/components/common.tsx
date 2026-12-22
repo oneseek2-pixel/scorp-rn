@@ -2,7 +2,7 @@ import React from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
-import { Avatar, Seals } from './ui';
+import { Avatar, GlassSurface, Seals } from './ui';
 import type { User } from '@/api/types';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -27,7 +27,10 @@ export function PrimaryBtn({label,onPress,busy,disabled}:{label:string;onPress:(
     {busy?<ActivityIndicator color={theme.publishText}/>:<Text style={{color:theme.publishText,fontWeight:'800',fontSize:15}}>{label}</Text>}</Pressable>;
 }
 export function GrayBtn({label,onPress}:{label:string;onPress:()=>void}){
-  const {theme}=useTheme();
+  const {theme,liquidGlass}=useTheme();
+  if(liquidGlass) return <Pressable onPress={onPress} style={({pressed})=>({opacity:pressed?0.7:1})}>
+    <GlassSurface style={{paddingVertical:10,paddingHorizontal:18,alignItems:'center'}}>
+      <Text style={{color:theme.text,fontWeight:'700'}}>{label}</Text></GlassSurface></Pressable>;
   return <Pressable onPress={onPress} style={({pressed})=>({backgroundColor:theme.button,borderRadius:radius.pill,
     paddingVertical:10,paddingHorizontal:18,alignItems:'center',opacity:pressed?0.7:1})}>
     <Text style={{color:theme.buttonText,fontWeight:'700'}}>{label}</Text></Pressable>;

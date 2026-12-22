@@ -22,7 +22,7 @@ const fullDate=(iso?:string)=>{
  *  curtiu/repostou/salvou/viu, respostas encadeadas e responder com mídia. */
 export default function PostAberto(){
   const {id}=useLocalSearchParams<{id:string}>(); const {theme}=useTheme();
-  const {state,refresh,signedIn}=useAppState();
+  const {state,loading,error,refresh,signedIn}=useAppState();
   const [text,setText]=useState(''); const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState<string|null>(null);
   const [list,setList]=useState<null|{title:string;ids:string[]}>(null);
@@ -58,7 +58,9 @@ export default function PostAberto(){
   };
   if(!post) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Post"/>
-    <EmptyState title="Post não encontrado" body="Ele pode ter sido apagado. Volte e atualize o feed."/>
+    {loading||!error&&state.allPosts.length===0
+      ?<EmptyState title="Carregando post…" body="Buscando no servidor."/>
+      :<EmptyState title="Post não encontrado" body={error??'Ele pode ter sido apagado. Volte e atualize o feed.'}/>}
   </SafeAreaView>;
   const stat=(label:string,count:number,ids:string[])=>(
     <Pressable onPress={()=>setList({title:label,ids})} hitSlop={6}

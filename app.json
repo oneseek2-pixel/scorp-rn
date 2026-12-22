@@ -9,13 +9,13 @@
       },
       "package": "com.delta.social",
       "predictiveBackGestureEnabled": false,
-      "versionCode": 610
+      "versionCode": 611
     },
     "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "com.delta.social",
       "supportsTablet": true,
-      "buildNumber": "610"
+      "buildNumber": "611"
     },
     "name": "SCØRP",
     "orientation": "portrait",
@@ -52,7 +52,7 @@
       "backgroundColor": "#000000"
     },
     "userInterfaceStyle": "dark",
-    "version": "6.1.0",
+    "version": "6.1.1",
     "web": {
       "bundler": "metro",
       "favicon": "./assets/favicon.png"

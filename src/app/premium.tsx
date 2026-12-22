@@ -65,7 +65,7 @@ export default function Premium(){
           <Text style={{color:theme.muted,fontWeight:'700',fontSize:12}}>Uso único · 30 dias</Text>
         </View>
         <Text style={{color:theme.muted,lineHeight:20}}>Cada código ativa 30 dias de Premium uma única vez — após o uso, fica encerrado.</Text>
-        <TextInput value={token} onChangeText={setTokenValue} placeholder="Digite seu token (ex: SCORP-VIP-2026)" placeholderTextColor={theme.faint}
+        <TextInput value={token} onChangeText={setTokenValue} placeholder="Digite seu token" placeholderTextColor={theme.faint}
           autoCapitalize="characters" autoCorrect={false}
           style={{backgroundColor:theme.input,color:theme.text,borderRadius:radius.pill,paddingHorizontal:18,height:50,fontSize:14.5}}/>
         {primary('Resgatar código',redeem)}

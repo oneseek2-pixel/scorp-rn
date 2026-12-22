@@ -30,28 +30,32 @@ export const font = { title:20, body:15, small:13, tiny:12 } as const;
 
 interface Ctx { theme: Theme; themeName: ThemeName; setThemeName:(n:ThemeName)=>void;
   swipeGestures: boolean; setSwipeGestures:(v:boolean)=>void;
-  hideFeedMetrics: boolean; setHideFeedMetrics:(v:boolean)=>void; ready:boolean; }
-const ThemeCtx = createContext<Ctx>({ theme:themes.preto, themeName:'preto', setThemeName:()=>{}, swipeGestures:true, setSwipeGestures:()=>{}, hideFeedMetrics:false, setHideFeedMetrics:()=>{}, ready:false });
+  hideFeedMetrics: boolean; setHideFeedMetrics:(v:boolean)=>void;
+  liquidGlass: boolean; setLiquidGlass:(v:boolean)=>void; ready:boolean; }
+const ThemeCtx = createContext<Ctx>({ theme:themes.preto, themeName:'preto', setThemeName:()=>{}, swipeGestures:true, setSwipeGestures:()=>{}, hideFeedMetrics:false, setHideFeedMetrics:()=>{}, liquidGlass:false, setLiquidGlass:()=>{}, ready:false });
 export const useTheme = () => useContext(ThemeCtx);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [themeName, setName] = useState<ThemeName>('preto');
   const [swipeGestures, setSwipe] = useState(true);
   const [hideFeedMetrics, setHideMetrics] = useState(false); // padrao: desativado (metricas visiveis)
+  const [liquidGlass, setGlass] = useState(false); // padrao: DESATIVADO, usuario ativa nas Configuracoes
   const [ready, setReady] = useState(false);
   useEffect(() => { (async () => {
     try {
-      const [t,g,m] = await Promise.all([AsyncStorage.getItem('scorp.theme'), AsyncStorage.getItem('scorp.swipeGestures'), AsyncStorage.getItem('scorp.hideFeedMetrics')]);
+      const [t,g,m,lg] = await Promise.all([AsyncStorage.getItem('scorp.theme'), AsyncStorage.getItem('scorp.swipeGestures'), AsyncStorage.getItem('scorp.hideFeedMetrics'), AsyncStorage.getItem('scorp.liquidGlass')]);
       if (t==='preto'||t==='cinza'||t==='branco') setName(t);
       if (g!==null) setSwipe(g==='1');
       if (m!==null) setHideMetrics(m==='1');
+      if (lg!==null) setGlass(lg==='1');
     } catch {} finally { setReady(true); }
   })(); }, []);
   const value = useMemo<Ctx>(() => ({
-    theme: themes[themeName], themeName, ready, swipeGestures, hideFeedMetrics,
+    theme: themes[themeName], themeName, ready, swipeGestures, hideFeedMetrics, liquidGlass,
     setThemeName:(n)=>{ setName(n); AsyncStorage.setItem('scorp.theme',n).catch(()=>{}); },
     setSwipeGestures:(v)=>{ setSwipe(v); AsyncStorage.setItem('scorp.swipeGestures',v?'1':'0').catch(()=>{}); },
     setHideFeedMetrics:(v)=>{ setHideMetrics(v); AsyncStorage.setItem('scorp.hideFeedMetrics',v?'1':'0').catch(()=>{}); },
-  }), [themeName, swipeGestures, hideFeedMetrics, ready]);
+    setLiquidGlass:(v)=>{ setGlass(v); AsyncStorage.setItem('scorp.liquidGlass',v?'1':'0').catch(()=>{}); },
+  }), [themeName, swipeGestures, hideFeedMetrics, liquidGlass, ready]);
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
 }
