@@ -52,7 +52,7 @@ export default function Configuracoes(){
         <Pressable onPress={async()=>{await logout();setSignedIn(false);router.replace('/login' as any);}}
           style={{flexDirection:'row',gap:12,alignItems:'center',paddingVertical:6}}>
           <LogOut size={20} color={theme.danger}/><Text style={{color:theme.danger,fontWeight:'700',fontSize:15}}>Sair da conta</Text></Pressable>
-        <Text style={{color:theme.faint,fontSize:12}}>SCØRP 6.1.2 · app React Native (sem WebView)</Text>
+        <Text style={{color:theme.faint,fontSize:12}}>SCØRP 6.1.3 · app React Native (sem WebView)</Text>
       </View>
     </ScrollView>
   </SafeAreaView>;

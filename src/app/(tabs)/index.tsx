@@ -10,8 +10,6 @@ import { Avatar, EmptyState, GlassSurface, Logo, SkeletonPosts } from '@/compone
 import { useAppState } from '@/state/AppState';
 import { reportFeedScroll, resetChrome } from '@/state/scrollChrome';
 import { spacing, useTheme } from '@/theme';
-import { minTarget, ripple, springs, useReducedMotion } from '@/theme/motion';
-import { IconButton } from '@/components/buttons';
 
 /**
  * Home: topbar reduzida, só ícones e botões. "Seu feed"/"Seguindo" no lugar
@@ -23,13 +21,11 @@ export default function Home(){
   const [tab,setTab]=useState<'feed'|'seguindo'>('feed');
   const [notice,setNotice]=useState<string|null>(null); const [spaceId,setSpaceId]=useState<string|null>(null);
   const logoIn=useSharedValue(0);
-  const reduced=useReducedMotion();
   useFocusEffect(React.useCallback(()=>{
     resetChrome();
-    if(reduced){ logoIn.value=1; return; }
     logoIn.value=0;
-    logoIn.value=withDelay(2200,withSpring(1,springs.spatialExpressive));
-  },[logoIn,reduced]));
+    logoIn.value=withDelay(2200,withSpring(1,{damping:16,stiffness:180}));
+  },[logoIn]));
   const logoAnim=useAnimatedStyle(()=>({
     width:logoIn.value*34,opacity:logoIn.value,
     transform:[{scale:0.6+logoIn.value*0.4}]}));
@@ -39,15 +35,10 @@ export default function Home(){
   const tabBtn=(key:'feed'|'seguindo',label:string)=>{
     const active=tab===key;
     const inner=<Text style={{color:active?theme.text:theme.muted,fontWeight:active?'800':'600',fontSize:14.5}}>{label}</Text>;
-    return <Pressable key={key} onPress={()=>setTab(key)} accessibilityRole="tab"
-      accessibilityState={{selected:active}} accessibilityLabel={label}
-      android_ripple={ripple(theme.dark?'rgba(255,255,255,0.14)':'rgba(0,0,0,0.08)')}
-      style={({pressed})=>({minHeight:minTarget,justifyContent:'center',borderRadius:999,
-        overflow:'hidden',opacity:pressed?0.65:1,transform:[{scale:pressed?0.95:1}]})}>
+    return <Pressable key={key} onPress={()=>setTab(key)} hitSlop={6}>
       {liquidGlass&&active
-        ?<GlassSurface style={{paddingHorizontal:14,height:36,justifyContent:'center'}}>{inner}</GlassSurface>
-        :<View style={{paddingHorizontal:14,height:36,justifyContent:'center',
-            borderRadius:active?999-8:999,
+        ?<GlassSurface style={{paddingHorizontal:14,height:34,justifyContent:'center'}}>{inner}</GlassSurface>
+        :<View style={{paddingHorizontal:14,height:34,justifyContent:'center',borderRadius:999,
             backgroundColor:active?theme.button:'transparent'}}>{inner}</View>}
     </Pressable>;
   };
@@ -62,7 +53,7 @@ export default function Home(){
         </Animated.View>
         {tabBtn('seguindo','Seguindo')}
       </View>
-      <IconButton label="Notificações" onPress={()=>router.push('/notificacoes' as any)}><Bell size={23} color={theme.text}/></IconButton>
+      <Pressable onPress={()=>router.push('/notificacoes' as any)} hitSlop={10}><Bell size={23} color={theme.text}/></Pressable>
     </View>
     {liveSpaces.length?<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}}
       contentContainerStyle={{paddingHorizontal:spacing.lg,paddingVertical:10,gap:8,borderBottomWidth:0.5,borderBottomColor:theme.border}}>

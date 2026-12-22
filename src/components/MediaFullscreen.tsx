@@ -7,10 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { bookmarkPost, likePost, postShareUrl, repostPost, toggleFollow } from '@/api/client';
 import type { Post, User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Avatar, Seals } from './ui';
-import { minTarget, ripple, springs, useReducedMotion } from '@/theme/motion';
 
 /**
  * Imagem fullscreen igual aos vídeos curtos: foto em tela cheia sem borda,
@@ -29,21 +26,6 @@ export function MediaFullscreen({uri,user,post,caption,onClose}:
     setReposted(!!post?.reposted); setReposts(post?.reposts??0); setSaved(!!post?.bookmarked); },[post?.id]);
   React.useEffect(()=>{ if(user&&state.me)
     setFollowing((state.followEdges[state.me.id]??[]).includes(user.id)); },[user?.id,state.me?.id,state.followEdges]);
-  const reduced=useReducedMotion(); const zoom=useSharedValue(0);
-  React.useEffect(()=>{ if(uri){ zoom.value=reduced?1:0;
-    if(!reduced) zoom.value=withSpring(1,springs.spatialSlow); } },[uri,reduced,zoom]);
-  const dragY=useSharedValue(0);
-  const zoomAnim=useAnimatedStyle(()=>({opacity:zoom.value*(1-Math.min(0.6,Math.abs(dragY.value)/600)),
-    transform:[{translateY:dragY.value},
-      {scale:(0.92+zoom.value*0.08)*(1-Math.min(0.18,Math.abs(dragY.value)/1400))}]}));
-  const drag=Gesture.Pan().activeOffsetY([-28,28]).failOffsetX([-24,24])
-    .onUpdate((e)=>{ dragY.value=e.translationY; })
-    .onEnd((e)=>{
-      if(Math.abs(e.translationY)>130||Math.abs(e.velocityY)>950){
-        dragY.value=withTiming(e.translationY>0?520:-520,{duration:200},
-          (done)=>{ if(done) runOnJS(onClose)(); });
-      } else { dragY.value=withSpring(0,springs.spatialStandard); }
-    });
   if(!uri) return null;
   const isMe=!!state.me&&user?.id===state.me.id;
   const goProfile=()=>{ if(user?.username){ onClose(); router.push(`/perfil/${user.username}` as any); } };
@@ -52,14 +34,10 @@ export function MediaFullscreen({uri,user,post,caption,onClose}:
     const next=!following; setFollowing(next);
     try{ await toggleFollow(user.id); refresh(true); }catch{ setFollowing(!next); } };
   const btn=(icon:React.ReactNode,label:string,onPress:()=>void)=>(
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-      android_ripple={ripple('rgba(255,255,255,0.20)',true)}
-      style={({pressed})=>({alignItems:'center',justifyContent:'center',gap:3,minWidth:52,
-        minHeight:minTarget,opacity:pressed?0.6:1,transform:[{scale:pressed?0.92:1}]})}>
+    <Pressable onPress={onPress} hitSlop={8} style={{alignItems:'center',gap:3,minWidth:52}}>
       {icon}<Text style={{color:'#fff',fontSize:12,fontWeight:'700'}}>{label}</Text></Pressable>);
-  return <Modal visible transparent={false} animationType="none" onRequestClose={onClose} statusBarTranslucent>
-    <GestureDetector gesture={drag}>
-    <Animated.View style={[{flex:1,backgroundColor:'#000'},zoomAnim]}>
+  return <Modal visible transparent={false} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <View style={{flex:1,backgroundColor:'#000'}}>
       <ScrollView style={{flex:1}} contentContainerStyle={{flexGrow:1,alignItems:'center',justifyContent:'center'}}
         maximumZoomScale={4} minimumZoomScale={1} centerContent
         showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
@@ -105,7 +83,6 @@ export function MediaFullscreen({uri,user,post,caption,onClose}:
           </View>
         </View>
       </>:null}
-    </Animated.View>
-    </GestureDetector>
+    </View>
   </Modal>;
 }

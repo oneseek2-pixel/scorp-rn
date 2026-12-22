@@ -5,7 +5,6 @@ import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { BadgeCheck, Bell, Camera, CircleHelp, Droplets, EyeOff, FileLock2, Globe, Hand, Home, ImagePlus, Lock, Mail, Palette, Plus, Search, ShieldCheck, UserRound, Users, UsersRound } from 'lucide-react-native';
 import { Avatar, GlassSurface, Seals } from '@/components/ui';
-import { SegmentedGroup } from '@/components/buttons';
 import { changePassword, changeUsername, getCloseFriends, logout, saveSettings, setCloseFriends, updateProfile, uploadMedia } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import { radius, useTheme, type ThemeName } from '@/theme';
@@ -155,7 +154,10 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
         <View style={{gap:10}}>
           <View style={{flexDirection:'row',gap:10,alignItems:'center'}}><Palette size={20} color={theme.text}/>
             <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>Tema</Text></View>
-          <SegmentedGroup items={THEME_LABELS} value={themeName} set={setThemeName}/>
+          <View style={{flexDirection:'row',gap:8}}>{THEME_LABELS.map(t=>(
+            <Pressable key={t.key} onPress={()=>setThemeName(t.key)}
+              style={{backgroundColor:themeName===t.key?theme.publish:theme.button,borderRadius:radius.pill,height:38,paddingHorizontal:18,justifyContent:'center'}}>
+              <Text style={{color:themeName===t.key?theme.publishText:theme.buttonText,fontWeight:'700'}}>{t.label}</Text></Pressable>))}</View>
         </View>
         <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
           <Hand size={20} color={theme.text}/>

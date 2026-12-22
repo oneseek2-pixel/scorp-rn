@@ -3,8 +3,7 @@ import { Pressable, View, useWindowDimensions } from 'react-native';
 import { Tabs, router } from 'expo-router';
 import { CircleUserRound, Home, Mail, Plus, Search } from 'lucide-react-native';
 import { BlurView } from 'expo-blur';
-import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { ripple, springs, useReducedMotion } from '@/theme/motion';
+import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme';
 import { useAppState } from '@/state/AppState';
@@ -37,12 +36,6 @@ export default function TabsLayout(){
   const fabAnim=useAnimatedStyle(()=>({
     transform:[{translateY:liquidGlass?chromeHidden.value*76:0}],
   }));
-  const fabPress=useSharedValue(0); const reduced=useReducedMotion();
-  const fabMorph=useAnimatedStyle(()=>({
-    borderRadius:28-fabPress.value*10,
-    transform:[{scale:1-fabPress.value*0.06}],
-  }));
-  const setFabPress=(v:number)=>{ fabPress.value=reduced?v:withSpring(v,springs.spatialFast); };
   const tabBar=({state:nav,descriptors,navigation}:any)=>(
     <Animated.View style={[{position:'absolute',left:liquidGlass?16:0,
         bottom:liquidGlass?insets.bottom+12:0,
@@ -67,11 +60,8 @@ export default function TabsLayout(){
           };
           const content=options.tabBarIcon?.({focused,color:focused?theme.text:theme.muted,size:27});
           const cell=<Pressable key={route.key} onPress={onPress} accessibilityLabel={options.title??route.name}
-            accessibilityRole="tab" accessibilityState={{selected:focused}}
-            android_ripple={ripple(theme.dark?'rgba(255,255,255,0.14)':'rgba(0,0,0,0.08)',true)}
-            style={({pressed})=>({flex:liquidGlass&&index===0?undefined:1,width:liquidGlass&&index===0?64:undefined,
-              alignItems:'center',justifyContent:'center',height:'100%',
-              opacity:pressed?0.6:1,transform:[{scale:pressed?0.9:1}]})}>
+            style={{flex:liquidGlass&&index===0?undefined:1,width:liquidGlass&&index===0?64:undefined,
+              alignItems:'center',justifyContent:'center',height:'100%'}}>
             {content}</Pressable>;
           return index===0?cell
             :<Animated.View key={route.key} style={[{flex:1,height:'100%'},othersAnim]}
@@ -81,7 +71,7 @@ export default function TabsLayout(){
     </Animated.View>
   );
   return <View style={{flex:1,backgroundColor:theme.bg}}>
-    <Tabs tabBar={tabBar} screenOptions={{headerShown:false,tabBarShowLabel:false,animation:'shift',
+    <Tabs tabBar={tabBar} screenOptions={{headerShown:false,tabBarShowLabel:false,
       tabBarActiveTintColor:theme.text,tabBarInactiveTintColor:theme.muted}}>
       <Tabs.Screen name="index" options={{title:'Página Inicial',tabBarIcon:icon(Home)}}/>
       <Tabs.Screen name="buscar" options={{title:'Explorar',tabBarIcon:icon(Search)}}/>
@@ -93,17 +83,14 @@ export default function TabsLayout(){
     {signedIn?<Animated.View style={[{position:'absolute',right:16,
         bottom:(liquidGlass?92:80)+insets.bottom},fabAnim]}>
       <Pressable onPress={()=>router.push('/compor' as any)} accessibilityLabel="Publicar"
-        accessibilityRole="button"
-        android_ripple={ripple(theme.dark?'rgba(255,255,255,0.20)':'rgba(0,0,0,0.14)')}
-        onPressIn={()=>setFabPress(1)} onPressOut={()=>setFabPress(0)}
-        style={({pressed})=>({opacity:pressed?0.85:1,borderRadius:28,overflow:'hidden'})}>
+        style={({pressed})=>({opacity:pressed?0.8:1})}>
         {liquidGlass
           ?<GlassSurface style={{width:56,height:56,alignItems:'center',justifyContent:'center'}}>
             <Plus size={27} color={theme.text}/></GlassSurface>
-          :<Animated.View style={[{width:56,height:56,backgroundColor:theme.publish,borderWidth:1,
+          :<View style={{width:56,height:56,borderRadius:28,backgroundColor:theme.publish,borderWidth:1,
               borderColor:theme.border,alignItems:'center',justifyContent:'center',
-              elevation:6,shadowColor:'#000',shadowOpacity:0.35,shadowRadius:10,shadowOffset:{width:0,height:4}},fabMorph]}>
-            <Plus size={27} color={theme.publishText}/></Animated.View>}
+              elevation:6,shadowColor:'#000',shadowOpacity:0.35,shadowRadius:10,shadowOffset:{width:0,height:4}}}>
+            <Plus size={27} color={theme.publishText}/></View>}
       </Pressable>
     </Animated.View>:null}
   </View>;
