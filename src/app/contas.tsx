@@ -20,10 +20,10 @@ export default function Contas(){
     <ScrollView contentContainerStyle={{paddingBottom:110}}>
       <SectionLabel>CONTA ATUAL</SectionLabel>
       {me?<Pressable onPress={()=>router.push('/(tabs)/perfil' as any)}
-        style={{flexDirection:'row',alignItems:'center',gap:14,paddingHorizontal:spacing.lg,paddingVertical:12}}>
+        style={{flexDirection:'row',alignItems:'center',gap:16,paddingHorizontal:spacing.lg,paddingVertical:12}}>
         <Avatar user={me} size={52}/>
         <View style={{flex:1}}>
-          <View style={{flexDirection:'row',gap:5,alignItems:'center'}}>
+          <View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
             <Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>{me.name}</Text><Seals user={me}/></View>
           <Text style={{color:theme.muted}}>@{me.username}{me.email?` · ${me.email}`:''}</Text>
           <Text style={{color:theme.muted,fontSize:13}}>{me.premium?'Premium ativo':'Plano gratuito'}</Text>

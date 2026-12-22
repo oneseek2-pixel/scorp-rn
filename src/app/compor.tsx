@@ -57,7 +57,7 @@ export default function Compor(){
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',padding:spacing.lg}}>
       <Pressable onPress={()=>router.back()} hitSlop={10}><X size={26} color={theme.text}/></Pressable>
       <Pressable onPress={publish} disabled={busy||(!text.trim()&&!media)}
-        style={{backgroundColor:theme.publish,borderWidth:1,borderColor:theme.border,borderRadius:radius.pill,paddingVertical:9,paddingHorizontal:20,opacity:!text.trim()&&!media?0.45:1}}>
+        style={{backgroundColor:theme.publish,borderWidth:1,borderColor:theme.border,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:24,opacity:!text.trim()&&!media?0.45:1}}>
         {busy?<ActivityIndicator color={theme.publishText}/>:<Text style={{color:theme.publishText,fontWeight:'800'}}>Publicar</Text>}
       </Pressable>
     </View>
@@ -66,17 +66,17 @@ export default function Compor(){
       <TextInput value={text} onChangeText={setText} placeholder="O que está acontecendo?" placeholderTextColor={theme.faint}
         multiline autoFocus maxLength={280} style={{flex:1,color:theme.text,fontSize:18,lineHeight:24,minHeight:120,textAlignVertical:'top'}}/>
     </View>
-    {quoted?<View style={{marginHorizontal:spacing.lg,marginTop:10,borderWidth:1,borderColor:theme.border,borderRadius:16,padding:14,gap:4}}>
+    {quoted?<View style={{marginHorizontal:spacing.lg,marginTop:12,borderWidth:1,borderColor:theme.border,borderRadius:16,padding:16,gap:4}}>
       <Text style={{color:theme.muted,fontSize:13,fontWeight:'700'}}>Citando @{quoted.author.username}</Text>
       <Text style={{color:theme.text,lineHeight:20}} numberOfLines={3}>{quoted.text}</Text></View>:null}
-    {article?<View style={{paddingHorizontal:spacing.lg,paddingTop:10}}>
+    {article?<View style={{paddingHorizontal:spacing.lg,paddingTop:12}}>
       <TextInput value={articleTitle} onChangeText={setArticleTitle} placeholder="Título do artigo"
-        placeholderTextColor={theme.faint} style={{backgroundColor:theme.input,color:theme.text,borderRadius:12,paddingHorizontal:14,height:48,fontSize:16,fontWeight:'700'}}/>
+        placeholderTextColor={theme.faint} style={{backgroundColor:theme.input,color:theme.text,borderRadius:12,paddingHorizontal:16,height:48,fontSize:16,fontWeight:'700'}}/>
     </View>:null}
     {pollOn?<View style={{paddingHorizontal:spacing.lg,paddingTop:12,gap:8}}>
       {pollOpts.map((o,i)=><TextInput key={i} value={o} placeholder={`Opção ${i+1}`}
         onChangeText={v=>setPollOpts(pollOpts.map((x,j)=>j===i?v:x))} placeholderTextColor={theme.faint}
-        style={{backgroundColor:theme.input,color:theme.text,borderRadius:12,paddingHorizontal:14,height:46,fontSize:15}}/>)}
+        style={{backgroundColor:theme.input,color:theme.text,borderRadius:12,paddingHorizontal:16,height:46,fontSize:15}}/>)}
       {pollOpts.length<4?<Pressable onPress={()=>setPollOpts([...pollOpts,''])}>
         <Text style={{color:theme.text,fontWeight:'700'}}>Adicionar opção</Text></Pressable>:null}
     </View>:null}
@@ -85,10 +85,10 @@ export default function Compor(){
         ?<Image source={{uri:media.uri}} style={{width:'100%',aspectRatio:16/10,borderRadius:16,backgroundColor:theme.surface}} contentFit="cover"/>
         :<FeedVideo url={media.uri}/>}
       <Pressable onPress={()=>setMedia(null)} hitSlop={8}
-        style={{position:'absolute',top:10,right:10,backgroundColor:'rgba(0,0,0,0.6)',borderRadius:999,padding:6}}>
+        style={{position:'absolute',top:10,right:10,backgroundColor:'rgba(0,0,0,0.6)',borderRadius:999,padding:8}}>
         <X size={18} color="#fff"/></Pressable>
     </View>:null}
-    <View style={{flexDirection:'row',alignItems:'center',gap:18,paddingHorizontal:spacing.xl,paddingTop:16}}>
+    <View style={{flexDirection:'row',alignItems:'center',gap:16,paddingHorizontal:spacing.xl,paddingTop:16}}>
       <Pressable onPress={()=>pick('image')} hitSlop={8} accessibilityLabel="Anexar foto"><ImagePlus size={24} color={theme.text}/></Pressable>
       <Pressable onPress={()=>pick('video')} hitSlop={8} accessibilityLabel="Anexar vídeo curto"><Clapperboard size={24} color={theme.text}/></Pressable>
       <Pressable onPress={()=>setPollOn(!pollOn)} hitSlop={8} accessibilityLabel="Adicionar enquete">
@@ -97,21 +97,21 @@ export default function Compor(){
         <FileText size={24} color={article?theme.text:theme.muted}/></Pressable>
       <Text style={{flex:1,color:theme.faint,textAlign:'right'}}>{text.length}/280</Text>
     </View>
-    <View style={{paddingHorizontal:spacing.xl,paddingTop:14,gap:10}}>
+    <View style={{paddingHorizontal:spacing.xl,paddingTop:16,gap:12}}>
       <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
         <Pressable onPress={()=>setAudience(audience==='everyone'?'closeFriends':'everyone')}
-          style={{backgroundColor:theme.button,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:14}}>
+          style={{backgroundColor:theme.button,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:16}}>
           <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:13}}>
             Quem pode ver: {audience==='everyone'?'Todos':'Amigos próximos'}</Text></Pressable>
         {myCommunities.map(c=><Pressable key={c.id} onPress={()=>setCommunityId(communityId===c.id?null:c.id)}
-          style={{flexDirection:'row',gap:6,alignItems:'center',backgroundColor:communityId===c.id?theme.publish:theme.button,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:14}}>
+          style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:communityId===c.id?theme.publish:theme.button,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:16}}>
           <Users size={14} color={communityId===c.id?theme.publishText:theme.buttonText}/>
           <Text style={{color:communityId===c.id?theme.publishText:theme.buttonText,fontWeight:'700',fontSize:13}}>{c.name}</Text></Pressable>)}
       </View>
       <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
         <MapPin size={18} color={theme.muted}/>
         <TextInput value={location} onChangeText={setLocation} placeholder="Localização (opcional)"
-          placeholderTextColor={theme.faint} style={{flex:1,color:theme.text,fontSize:14.5,paddingVertical:6}}/>
+          placeholderTextColor={theme.faint} style={{flex:1,color:theme.text,fontSize:14.5,paddingVertical:8}}/>
       </View>
       {state.suggestedUsers.length?<View style={{gap:8}}>
         <Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>Colab (convite — só aparece com a permissão da pessoa, até 3)</Text>
@@ -119,21 +119,21 @@ export default function Compor(){
           {state.suggestedUsers.slice(0,12).map(u=>(
             <Pressable key={u.id} onPress={()=>setCoAuthors(coAuthors.includes(u.id)
                 ?coAuthors.filter(i=>i!==u.id):coAuthors.length<3?[...coAuthors,u.id]:coAuthors)}
-              style={{backgroundColor:coAuthors.includes(u.id)?theme.publish:theme.button,borderRadius:radius.pill,paddingVertical:7,paddingHorizontal:12}}>
+              style={{backgroundColor:coAuthors.includes(u.id)?theme.publish:theme.button,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:12}}>
               <Text style={{color:coAuthors.includes(u.id)?theme.publishText:theme.buttonText,fontWeight:'700',fontSize:13}}>@{u.username}</Text>
             </Pressable>))}
         </View></View>:null}
-      <View style={{flexDirection:'row',gap:18}}>
+      <View style={{flexDirection:'row',gap:16}}>
         <Pressable disabled={!text.trim()||busy} onPress={async()=>{ setBusy(true);
             try{ await saveDraft(text.trim()); await refresh(true); router.back(); }
             catch(e:any){ setError(e?.message??'Não foi possível salvar o rascunho.'); } finally{ setBusy(false); } }}
-          style={{flexDirection:'row',gap:7,alignItems:'center',opacity:!text.trim()?0.45:1}}>
+          style={{flexDirection:'row',gap:8,alignItems:'center',opacity:!text.trim()?0.45:1}}>
           <FileText size={19} color={theme.text}/><Text style={{color:theme.text,fontWeight:'700'}}>Salvar rascunho</Text></Pressable>
         <Pressable disabled={!text.trim()||busy} onPress={async()=>{ setBusy(true);
             try{ await saveDraft(text.trim(),new Date(Date.now()+60*60*1000).toISOString());
               await refresh(true); router.back(); }
             catch(e:any){ setError(e?.message??'Não foi possível agendar.'); } finally{ setBusy(false); } }}
-          style={{flexDirection:'row',gap:7,alignItems:'center',opacity:!text.trim()?0.45:1}}>
+          style={{flexDirection:'row',gap:8,alignItems:'center',opacity:!text.trim()?0.45:1}}>
           <CalendarClock size={19} color={theme.text}/><Text style={{color:theme.text,fontWeight:'700'}}>Agendar p/ daqui a 1h</Text></Pressable>
       </View>
     </View>

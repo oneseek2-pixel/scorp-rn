@@ -20,13 +20,17 @@ export interface Theme {
   tabIndicator: string; logo: string; verifiedBlue: string; bannerEmpty: string;
 }
 export const themes: Record<ThemeName, Theme> = {
-  preto: { name:'preto', dark:true, bg:'#000000', surface:'#16181C', surfaceMuted:'#1D1F23', modal:'#24262B', text:'#E7E9EA', muted:'#71767B', faint:'#5C6068', border:'#2F3336', button:'#2A2D33', buttonText:'#E7E9EA', publish:'#EFF3F4', publishText:'#0F1419', input:'#16181C', skeleton:'#1A1C20', overlay:'rgba(0,0,0,0.68)', danger:'#F4212E', human:'#A855F7', tabIndicator:'#1B3A8A', logo:'#FFF1E7', verifiedBlue:'#1D9BF0', bannerEmpty:'#0F1114' },
-  cinza: { name:'cinza', dark:true, bg:'#1E2126', surface:'#272B32', surfaceMuted:'#2D323A', modal:'#24282F', text:'#F5F7FA', muted:'#ADB4BF', faint:'#8B929E', border:'rgba(255,255,255,0.13)', button:'#343A43', buttonText:'#F5F7FA', publish:'#F5F7FA', publishText:'#16181C', input:'#2D323A', skeleton:'#2D323A', overlay:'rgba(14,16,20,0.62)', danger:'#F4212E', human:'#A855F7', tabIndicator:'#1B3A8A', logo:'#FFF1E7', verifiedBlue:'#1D9BF0', bannerEmpty:'#24282F' },
-  branco:{ name:'branco',dark:false,bg:'#FFFFFF', surface:'#F7F9F9', surfaceMuted:'#EFF3F4', modal:'#F2F3F5', text:'#0F1419', muted:'#536471', faint:'#8B98A5', border:'#EFF3F4', button:'#EFF3F4', buttonText:'#0F1419', publish:'#0F1419', publishText:'#FFFFFF', input:'#EFF3F4', skeleton:'#EFF3F4', overlay:'rgba(0,0,0,0.42)', danger:'#B8121E', human:'#9333EA', tabIndicator:'#10255E', logo:'#0F1419', verifiedBlue:'#0D6EBD', bannerEmpty:'#EFF3F4' },
+  preto: { name:'preto', dark:true, bg:'#0B0C0E', surface:'#17191D', surfaceMuted:'#1F2227', modal:'#232529', text:'#EDEEF0', muted:'#9BA1A8', faint:'#767D86', border:'#26292F', button:'#2B2E34', buttonText:'#EDEEF0', publish:'#F2F3F5', publishText:'#141619', input:'#17191D', skeleton:'#1C1F24', overlay:'rgba(0,0,0,0.62)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#EDEEF0', logo:'#FFF1E7', verifiedBlue:'#1D9BF0', bannerEmpty:'#141619' },
+  cinza: { name:'cinza', dark:true, bg:'#202329', surface:'#282C33', surfaceMuted:'#2F343D', modal:'#262A31', text:'#F2F3F5', muted:'#B4BAC3', faint:'#9299A4', border:'rgba(255,255,255,0.10)', button:'#353B45', buttonText:'#F2F3F5', publish:'#F2F3F5', publishText:'#1B1E23', input:'#2F343D', skeleton:'#2F343D', overlay:'rgba(12,14,17,0.58)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#F2F3F5', logo:'#FFF1E7', verifiedBlue:'#1D9BF0', bannerEmpty:'#262A31' },
+  branco:{ name:'branco',dark:false,bg:'#FCFCFD', surface:'#F4F5F7', surfaceMuted:'#ECEEF1', modal:'#F2F3F5', text:'#17191D', muted:'#565D66', faint:'#767D86', border:'#E3E6EA', button:'#ECEEF1', buttonText:'#17191D', publish:'#17191D', publishText:'#FFFFFF', input:'#ECEEF1', skeleton:'#ECEEF1', overlay:'rgba(20,22,25,0.40)', danger:'#C62F3B', human:'#9333EA', tabIndicator:'#17191D', logo:'#17191D', verifiedBlue:'#0D6EBD', bannerEmpty:'#ECEEF1' },
 };
-export const spacing = { xs:4, sm:8, md:12, lg:16, xl:20, xxl:28 } as const;
-export const radius = { sm:10, md:16, lg:24, pill:999 } as const;
-export const font = { title:20, body:15, small:13, tiny:12 } as const;
+/** Escala única de espaçamento (sistema visual do Italo): só 4/8/12/16/24/32. */
+export const spacing = { xs:4, sm:8, md:12, lg:16, xl:24, xxl:32 } as const;
+/** Cantos: botões 10-14, cards 14-20, modais 20-26. Pill é a identidade dos botões do site. */
+export const radius = { sm:10, button:12, md:16, card:16, lg:24, modal:24, pill:999 } as const;
+/** Tipografia: títulos 24-32, subtítulos 16-20, corpo 14-16, secundário 12-13. Uma família só (sistema). */
+export const font = { display:28, title:24, subtitle:18, body:15, small:13, tiny:12 } as const;
+export const lineHeight = { display:34, title:30, subtitle:24, body:21, small:18, tiny:16 } as const;
 
 interface Ctx { theme: Theme; themeName: ThemeName; setThemeName:(n:ThemeName)=>void;
   swipeGestures: boolean; setSwipeGestures:(v:boolean)=>void;

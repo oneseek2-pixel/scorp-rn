@@ -64,7 +64,7 @@ export default function PostAberto(){
   </SafeAreaView>;
   const stat=(label:string,count:number,ids:string[])=>(
     <Pressable onPress={()=>setList({title:label,ids})} hitSlop={6}
-      style={{flexDirection:'row',gap:5,alignItems:'center'}}>
+      style={{flexDirection:'row',gap:4,alignItems:'center'}}>
       <Text style={{color:theme.text,fontWeight:'800',fontSize:14}}>{count}</Text>
       <Text style={{color:theme.muted,fontSize:14}}>{label}</Text></Pressable>);
   return <SafeAreaView edges={['top','bottom']} style={{flex:1,backgroundColor:theme.bg}}>
@@ -76,9 +76,9 @@ export default function PostAberto(){
           <PostCard post={parent} onActionError={setNotice}/></>:null}
         <PostCard post={post} onActionError={setNotice}/>
         <View style={{paddingHorizontal:spacing.lg,paddingTop:12,gap:12,
-          borderBottomWidth:0.5,borderBottomColor:theme.border,paddingBottom:14}}>
+          borderBottomWidth:0.5,borderBottomColor:theme.border,paddingBottom:16}}>
           {post.createdAt?<Text style={{color:theme.muted,fontSize:13.5}}>{fullDate(post.createdAt)}</Text>:null}
-          <View style={{flexDirection:'row',flexWrap:'wrap',gap:18}}>
+          <View style={{flexDirection:'row',flexWrap:'wrap',gap:16}}>
             {stat('Curtidas',post.likes,post.likedByIds)}
             {stat('Reposts',post.reposts,post.repostedByIds)}
             {stat('Comentários',post.comments,replies.map(r=>r.author.id))}
@@ -87,11 +87,11 @@ export default function PostAberto(){
           </View>
         </View>
         <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',
-          paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:6}}>
+          paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:8}}>
           <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,letterSpacing:0.6}}>
             RESPOSTAS{replies.length?` · ${replies.length}`:''}</Text>
           <Pressable onPress={()=>setSortSheet(true)} hitSlop={8}
-            style={{flexDirection:'row',gap:6,alignItems:'center'}}>
+            style={{flexDirection:'row',gap:8,alignItems:'center'}}>
             <ArrowUpDown size={15} color={theme.muted}/>
             <Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>
               {sort==='recentes'?'Mais recentes':'Mais populares'}</Text></Pressable>
@@ -101,27 +101,27 @@ export default function PostAberto(){
         const nested=state.allPosts.filter(p=>p.replyToId===item.id);
         return <View>
           <PostCard post={item} onActionError={setNotice}/>
-          {nested.map(n=><View key={n.id} style={{marginLeft:36,borderLeftWidth:2,borderLeftColor:theme.border}}>
+          {nested.map(n=><View key={n.id} style={{marginLeft:32,borderLeftWidth:2,borderLeftColor:theme.border}}>
             <PostCard post={n} onActionError={setNotice}/></View>)}
         </View>; }}
       ListEmptyComponent={<EmptyState title="Sem respostas ainda" body="Seja a primeira pessoa a responder."/>}/>
-    {notice?<Text style={{color:theme.muted,paddingHorizontal:spacing.lg,paddingBottom:6}}>{notice}</Text>:null}
+    {notice?<Text style={{color:theme.muted,paddingHorizontal:spacing.lg,paddingBottom:8}}>{notice}</Text>:null}
     {media?<View style={{paddingHorizontal:spacing.lg,paddingBottom:8}}>
       {media.type==='image'
         ?<Image source={{uri:media.uri}} style={{width:120,aspectRatio:1,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/>
         :<Text style={{color:theme.muted,fontWeight:'700'}}>Vídeo anexado</Text>}
       <Pressable onPress={()=>setMedia(null)} hitSlop={8}
-        style={{position:'absolute',top:6,left:spacing.lg+104,backgroundColor:'rgba(0,0,0,0.6)',borderRadius:999,padding:5}}>
+        style={{position:'absolute',top:6,left:spacing.lg+104,backgroundColor:'rgba(0,0,0,0.6)',borderRadius:999,padding:4}}>
         <X size={15} color="#fff"/></Pressable>
     </View>:null}
-    <View style={{flexDirection:'row',gap:10,alignItems:'center',padding:spacing.md,borderTopWidth:0.5,borderTopColor:theme.border}}>
+    <View style={{flexDirection:'row',gap:12,alignItems:'center',padding:spacing.md,borderTopWidth:0.5,borderTopColor:theme.border}}>
       <Avatar user={state.me} size={36}/>
       <Pressable onPress={pick} hitSlop={8} accessibilityLabel="Anexar foto ou vídeo">
         <ImagePlus size={24} color={theme.text}/></Pressable>
       <TextInput value={text} onChangeText={setText} placeholder="Responder…" placeholderTextColor={theme.faint}
-        maxLength={280} style={{flex:1,backgroundColor:theme.input,color:theme.text,borderRadius:radius.pill,paddingHorizontal:16,paddingVertical:11,fontSize:15}}/>
+        maxLength={280} style={{flex:1,backgroundColor:theme.input,color:theme.text,borderRadius:radius.pill,paddingHorizontal:16,paddingVertical:12,fontSize:15}}/>
       <Pressable onPress={reply} disabled={busy||(!text.trim()&&!media)}
-        style={{backgroundColor:theme.publish,borderRadius:radius.pill,paddingVertical:10,paddingHorizontal:16,opacity:!text.trim()&&!media?0.45:1}}>
+        style={{backgroundColor:theme.publish,borderRadius:radius.pill,paddingVertical:12,paddingHorizontal:16,opacity:!text.trim()&&!media?0.45:1}}>
         {busy?<ActivityIndicator color={theme.publishText}/>:<Text style={{color:theme.publishText,fontWeight:'800'}}>Responder</Text>}</Pressable>
     </View>
     <Sheet visible={!!list} onClose={()=>setList(null)}>
@@ -130,21 +130,21 @@ export default function PostAberto(){
         {(list?.ids??[]).length===0?<Text style={{color:theme.muted,lineHeight:20}}>Ninguém por aqui ainda.</Text>:null}
         {[...new Set(list?.ids??[])].map(uid=>{ const u=state.users.find(x=>x.id===uid); if(!u) return null;
           return <Pressable key={uid} onPress={()=>{ setList(null); router.push(`/perfil/${u.username}` as any); }}
-            style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:9}}>
+            style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:8}}>
             <Avatar user={u} size={44}/>
             <View style={{flex:1}}>
-              <View style={{flexDirection:'row',gap:5,alignItems:'center'}}>
+              <View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
                 <Text style={{color:theme.text,fontWeight:'800'}}>{u.name}</Text><Seals user={u}/></View>
               <Text style={{color:theme.muted}}>@{u.username}</Text>
             </View></Pressable>; })}
       </View>
     </Sheet>
     <Sheet visible={sortSheet} onClose={()=>setSortSheet(false)}>
-      <View style={{gap:2}}>
+      <View style={{gap:4}}>
         <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>Ordenar respostas</Text>
         {(['recentes','populares'] as const).map(k=>(
           <Pressable key={k} onPress={()=>{ setSort(k); setSortSheet(false); }}
-            style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingVertical:14,
+            style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingVertical:16,
               backgroundColor:sort===k?theme.surfaceMuted:'transparent',borderRadius:12,paddingHorizontal:12}}>
             <Text style={{color:theme.text,fontWeight:'700',fontSize:15.5}}>
               {k==='recentes'?'Mais recentes':'Mais populares'}</Text>

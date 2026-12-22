@@ -21,7 +21,7 @@ export default function ListaDetalhe(){
   const posts=state.allPosts.filter(p=>!p.replyToId&&list.memberIds.includes(p.author.id));
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title={list.name} subtitle={`${list.memberIds.length} membros`}/>
-    {list.description?<Text style={{color:theme.muted,paddingHorizontal:spacing.lg,paddingBottom:10,lineHeight:19}}>{list.description}</Text>:null}
+    {list.description?<Text style={{color:theme.muted,paddingHorizontal:spacing.lg,paddingBottom:12,lineHeight:19}}>{list.description}</Text>:null}
     <Tabs items={['Posts','Membros']} value={tab} set={setTab}/>
     <Notice text={notice} onClose={()=>setNotice(null)}/>
     {tab==='Posts'

@@ -27,7 +27,7 @@ export default function AoVivo(){
       <SectionLabel>SUA TRANSMISSÃO</SectionLabel>
       <View style={{paddingHorizontal:spacing.lg,gap:12}}>
         {isLive?<>
-          <Text style={{color:'#F4212E',fontWeight:'800'}}>AO VIVO · {live.title}</Text>
+          <Text style={{color:'#E5484D',fontWeight:'800'}}>AO VIVO · {live.title}</Text>
           <Text style={{color:theme.muted,lineHeight:19}}>
             Sua live está anunciada no servidor. A transmissão de vídeo pelo PC entra pelo estúdio do site;
             aqui você anuncia, encerra e acompanha os Spaces.</Text>
@@ -52,7 +52,7 @@ export default function AoVivo(){
         sub="Shorts em tela cheia, deslizando para cima" onPress={()=>router.push('/shorts' as any)}/>
       <Row icon={<Radio size={24} color={theme.text}/>} title="Todos os Spaces"
         sub="Ao vivo e gravações" onPress={()=>router.push('/spaces' as any)}/>
-      {state.me?<View style={{flexDirection:'row',gap:10,alignItems:'center',padding:spacing.lg}}>
+      {state.me?<View style={{flexDirection:'row',gap:12,alignItems:'center',padding:spacing.lg}}>
         <Avatar user={state.me} size={36}/>
         <Text style={{color:theme.muted}}>@{state.me.username}</Text>
         <GrayBtn label="Meu perfil" onPress={()=>router.push('/(tabs)/perfil' as any)}/></View>:null}

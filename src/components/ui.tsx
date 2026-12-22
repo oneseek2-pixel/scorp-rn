@@ -40,7 +40,7 @@ export function SealIcon({color,size=16}:{color:string;size?:number}){
 export function Seals({user,size=16}:{user:User;size?:number}){
   const {theme}=useTheme();
   if(!user.verified&&!user.humanReal) return null;
-  return <View style={{flexDirection:'row',gap:3,alignItems:'center'}}>
+  return <View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
     {user.verified?<SealIcon size={size} color={user.verified==='gold'?'#E2B719':user.verified==='gray'?'#829AAB':theme.verifiedBlue}/>:null}
     {user.humanReal?<SealIcon size={size} color={theme.human}/>:null}
   </View>;
@@ -68,20 +68,20 @@ export function GlassSurface({children,style,corner=999,fallbackBg}:
     style={[{borderRadius:corner,overflow:'hidden',borderWidth:1,
       borderColor:theme.dark?'rgba(255,255,255,0.28)':'rgba(255,255,255,0.65)',
       backgroundColor:theme.dark?'rgba(255,255,255,0.10)':'rgba(255,255,255,0.35)',
-      shadowColor:'#000',shadowOpacity:0.25,shadowRadius:14,shadowOffset:{width:0,height:6},elevation:6},style]}>
+      shadowColor:'#000',shadowOpacity:0.16,shadowRadius:12,shadowOffset:{width:0,height:6},elevation:6},style]}>
     {children}</BlurView>;
 }
 export function GrayButton({label,onPress,primary}:{label:string;onPress:()=>void;primary?:boolean}){
   const {theme,liquidGlass}=useTheme();
   if(liquidGlass&&!primary) return <PressableScale onPress={onPress}>
-    <GlassSurface style={{paddingVertical:11,paddingHorizontal:20,alignItems:'center'}}>
+    <GlassSurface style={{paddingVertical:12,paddingHorizontal:24,alignItems:'center'}}>
       <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>{label}</Text></GlassSurface></PressableScale>;
-  return <PressableScale onPress={onPress} style={{backgroundColor:primary?theme.text:theme.button,borderRadius:radius.pill,paddingVertical:11,paddingHorizontal:20,alignItems:'center'}}>
+  return <PressableScale onPress={onPress} style={{backgroundColor:primary?theme.text:theme.button,borderRadius:radius.pill,paddingVertical:12,paddingHorizontal:24,alignItems:'center'}}>
     <Text style={{color:primary?theme.bg:theme.buttonText,fontWeight:'700',fontSize:15}}>{label}</Text></PressableScale>;
 }
 export function EmptyState({title,body,icon}:{title:string;body?:string;icon?:React.ReactNode}){
   const {theme}=useTheme();
-  return <View style={{paddingHorizontal:spacing.xxl,paddingVertical:36,alignItems:'center',gap:10}}>
+  return <View style={{paddingHorizontal:spacing.xxl,paddingVertical:32,alignItems:'center',gap:12}}>
     {icon??<Logo size={36}/>}<Text style={{color:theme.text,fontWeight:'800',fontSize:20,textAlign:'center'}}>{title}</Text>
     {body?<Text style={{color:theme.muted,textAlign:'center',lineHeight:20}}>{body}</Text>:null}</View>;
 }
@@ -90,7 +90,7 @@ export function ErrorState({message,onRetry}:{message:string;onRetry:()=>void}){
   return <View style={{padding:spacing.xl,alignItems:'center',gap:12}}>
     <Text style={{color:theme.text,fontWeight:'800',fontSize:17,textAlign:'center'}}>Não deu para carregar</Text>
     <Text style={{color:theme.muted,textAlign:'center',lineHeight:20}}>{message}</Text>
-    <Pressable onPress={onRetry} style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:theme.button,borderRadius:radius.pill,paddingVertical:10,paddingHorizontal:18}}>
+    <Pressable onPress={onRetry} style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:theme.button,borderRadius:radius.pill,paddingVertical:12,paddingHorizontal:16}}>
       <RotateCcw size={16} color={theme.buttonText}/><Text style={{color:theme.buttonText,fontWeight:'700'}}>Tentar de novo</Text></Pressable>
   </View>;
 }
@@ -101,7 +101,7 @@ export function SkeletonPosts({count=3}:{count?:number}){
   return <Animated.View style={anim}>{Array.from({length:count}).map((_,i)=>(
     <View key={i} style={{flexDirection:'row',gap:12,padding:spacing.lg,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:theme.border}}>
       <View style={{width:48,height:48,borderRadius:24,backgroundColor:theme.skeleton}}/>
-      <View style={{flex:1,gap:9}}>
+      <View style={{flex:1,gap:8}}>
         <View style={{height:13,width:'55%',borderRadius:7,backgroundColor:theme.skeleton}}/>
         <View style={{height:13,width:'92%',borderRadius:7,backgroundColor:theme.skeleton}}/>
         <View style={{height:13,width:'70%',borderRadius:7,backgroundColor:theme.skeleton}}/>
@@ -125,11 +125,11 @@ export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>vo
         style={{position:'absolute',top:0,left:0,right:0,bottom:0}}/>
       <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:theme.overlay}}
         onPress={onClose} accessibilityLabel="Fechar"/>
-      <Animated.View style={[{maxHeight:'88%',paddingTop:10,
+      <Animated.View style={[{maxHeight:'88%',paddingTop:12,
         ...(liquidGlass
-          ? {marginHorizontal:10,marginBottom:insets.bottom+10,borderRadius:34,overflow:'hidden' as const,
+          ? {marginHorizontal:12,marginBottom:insets.bottom+10,borderRadius:26,overflow:'hidden' as const,
              borderWidth:1,borderColor:theme.dark?'rgba(255,255,255,0.28)':'rgba(255,255,255,0.65)'}
-          : {backgroundColor:theme.modal,borderTopLeftRadius:28,borderTopRightRadius:28})},anim]}>
+          : {backgroundColor:theme.modal,borderTopLeftRadius:24,borderTopRightRadius:24})},anim]}>
         {liquidGlass?<BlurView intensity={theme.dark?48:60} tint={theme.dark?'dark':'light'}
           style={{position:'absolute',top:0,left:0,right:0,bottom:0,
             backgroundColor:theme.dark?'rgba(36,38,43,0.55)':'rgba(255,255,255,0.45)'}}/>:null}

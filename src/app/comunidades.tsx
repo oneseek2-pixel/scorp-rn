@@ -58,16 +58,16 @@ export default function Comunidades(){
       ListEmptyComponent={<EmptyState icon={<Users size={30} color={theme.muted}/>}
         title={tab==='Descobrir'?'Nenhuma comunidade ainda':'Você não participa de nenhuma'}
         body="Crie a primeira comunidade ou participe de uma para ver os posts dela aqui."/>}/>
-    <Sheet visible={open} onClose={()=>setOpen(false)}><View style={{gap:14}}>
+    <Sheet visible={open} onClose={()=>setOpen(false)}><View style={{gap:16}}>
       <Text style={{color:theme.text,fontWeight:'800',fontSize:19}}>Criar comunidade</Text>
       <Pressable onPress={()=>pick('banner')} disabled={busy}>
         {banner?<Image source={{uri:banner}} style={{width:'100%',height:110,borderRadius:16,backgroundColor:theme.surface}} contentFit="cover"/>
-        :<View style={{width:'100%',height:110,borderRadius:16,backgroundColor:theme.bannerEmpty,alignItems:'center',justifyContent:'center',gap:6}}>
+        :<View style={{width:'100%',height:110,borderRadius:16,backgroundColor:theme.bannerEmpty,alignItems:'center',justifyContent:'center',gap:8}}>
           <Camera size={24} color={theme.muted}/><Text style={{color:theme.muted,fontWeight:'700'}}>Adicionar banner</Text></View>}
       </Pressable>
       <Pressable onPress={()=>pick('avatar')} disabled={busy} style={{alignSelf:'flex-start'}}>
-        {avatar?<Image source={{uri:avatar}} style={{width:72,height:72,borderRadius:18,backgroundColor:theme.surface}} contentFit="cover"/>
-        :<View style={{width:72,height:72,borderRadius:18,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
+        {avatar?<Image source={{uri:avatar}} style={{width:72,height:72,borderRadius:16,backgroundColor:theme.surface}} contentFit="cover"/>
+        :<View style={{width:72,height:72,borderRadius:16,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
           <Camera size={24} color={theme.muted}/></View>}
       </Pressable>
       <Field label="Nome" value={name} set={setName} ph="Nome da comunidade"/>
@@ -77,14 +77,14 @@ export default function Comunidades(){
       <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
         {['Geral','Notícias','Esportes','Entretenimento','Tecnologia','Música','Games','Humor'].map(c=>
           <Pressable key={c} onPress={()=>setCategory(c)}
-            style={{backgroundColor:category===c?theme.publish:theme.button,borderRadius:999,paddingHorizontal:14,paddingVertical:8}}>
+            style={{backgroundColor:category===c?theme.publish:theme.button,borderRadius:999,paddingHorizontal:16,paddingVertical:8}}>
             <Text style={{color:category===c?theme.publishText:theme.buttonText,fontWeight:'700',fontSize:13}}>{c}</Text></Pressable>)}
       </View>
       <Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>Privacidade</Text>
       <View style={{flexDirection:'row',gap:8}}>
         {[['publica','Pública'],['restrita','Restrita'],['privada','Privada']].map(([v,l])=>
           <Pressable key={v} onPress={()=>setPrivacy(v)}
-            style={{backgroundColor:privacy===v?theme.publish:theme.button,borderRadius:999,paddingHorizontal:16,paddingVertical:9}}>
+            style={{backgroundColor:privacy===v?theme.publish:theme.button,borderRadius:999,paddingHorizontal:16,paddingVertical:8}}>
             <Text style={{color:privacy===v?theme.publishText:theme.buttonText,fontWeight:'700',fontSize:13.5}}>{l}</Text></Pressable>)}
       </View>
       <PrimaryBtn label="Criar comunidade" busy={busy} disabled={!name.trim()} onPress={()=>run(async()=>{

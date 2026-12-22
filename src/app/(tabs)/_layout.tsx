@@ -42,7 +42,7 @@ export default function TabsLayout(){
         height:liquidGlass?64:64+insets.bottom,
         paddingBottom:liquidGlass?0:insets.bottom,
         borderRadius:liquidGlass?999:0,overflow:'hidden',
-        ...(liquidGlass?{shadowColor:'#000',shadowOpacity:0.3,shadowRadius:16,
+        ...(liquidGlass?{shadowColor:'#000',shadowOpacity:0.18,shadowRadius:12,
           shadowOffset:{width:0,height:8},elevation:8}
           :{width:winW,backgroundColor:theme.bg,borderTopColor:theme.border,borderTopWidth:0.5})},barAnim]}>
       {liquidGlass?<BlurView intensity={theme.dark?46:58} tint={theme.dark?'dark':'light'}
@@ -87,9 +87,9 @@ export default function TabsLayout(){
         {liquidGlass
           ?<GlassSurface style={{width:56,height:56,alignItems:'center',justifyContent:'center'}}>
             <Plus size={27} color={theme.text}/></GlassSurface>
-          :<View style={{width:56,height:56,borderRadius:28,backgroundColor:theme.publish,borderWidth:1,
+          :<View style={{width:56,height:56,borderRadius:24,backgroundColor:theme.publish,borderWidth:1,
               borderColor:theme.border,alignItems:'center',justifyContent:'center',
-              elevation:6,shadowColor:'#000',shadowOpacity:0.35,shadowRadius:10,shadowOffset:{width:0,height:4}}}>
+              elevation:6,shadowColor:'#000',shadowOpacity:0.20,shadowRadius:8,shadowOffset:{width:0,height:4}}}>
             <Plus size={27} color={theme.publishText}/></View>}
       </Pressable>
     </Animated.View>:null}

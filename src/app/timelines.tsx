@@ -30,7 +30,7 @@ export default function Timelines(){
         body={pinned.length?'Posts das pessoas desta timeline aparecem aqui.':'Fixe uma lista em Listas para ela virar uma timeline aqui.'}/>}/>
     <Pressable onPress={()=>router.push('/listas' as any)}
       style={{position:'absolute',right:18,bottom:96,flexDirection:'row',gap:8,alignItems:'center',
-        backgroundColor:theme.publish,borderRadius:radius.pill,paddingHorizontal:18,height:46}}>
+        backgroundColor:theme.publish,borderRadius:radius.pill,paddingHorizontal:16,height:46}}>
       <Pin size={17} color={theme.publishText}/><Text style={{color:theme.publishText,fontWeight:'800'}}>Gerenciar listas</Text></Pressable>
   </SafeAreaView>;
 }

@@ -50,7 +50,7 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
     run(async()=>{ await saveSettings({[key]:v}); return 'Preferência salva no servidor.'; }); };
   const prefRow=(key:string,title:string,sub:string)=>(
     <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:8}}>
-      <View style={{flex:1,gap:2}}><Text style={{color:theme.text,fontWeight:'700'}}>{title}</Text>
+      <View style={{flex:1,gap:4}}><Text style={{color:theme.text,fontWeight:'700'}}>{title}</Text>
         <Text style={{color:theme.muted,fontSize:13,lineHeight:17}}>{sub}</Text></View>
       <Switch value={!!prefs[key]} onValueChange={v=>setPref(key,v)}
         trackColor={{false:theme.button,true:theme.text}} thumbColor={prefs[key]?theme.bg:'#fff'}/></View>);
@@ -66,7 +66,7 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
   const field=(ph:string,value:string,set:(v:string)=>void,secure=false)=>(
     <TextInput value={value} onChangeText={set} placeholder={ph} placeholderTextColor={theme.faint}
       autoCapitalize="none" secureTextEntry={secure}
-      style={{backgroundColor:theme.input,color:theme.text,borderRadius:radius.md,paddingHorizontal:14,height:48,fontSize:15}}/>);
+      style={{backgroundColor:theme.input,color:theme.text,borderRadius:radius.md,paddingHorizontal:16,height:48,fontSize:15}}/>);
   const actionBtn=(label:string,onPress:()=>void)=>(
     <Pressable onPress={onPress} disabled={busy} style={{backgroundColor:theme.publish,borderRadius:radius.pill,height:46,alignItems:'center',justifyContent:'center'}}>
       {busy?<ActivityIndicator color={theme.publishText}/>:<Text style={{color:theme.publishText,fontWeight:'800'}}>{label}</Text>}</Pressable>);
@@ -74,7 +74,7 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
     const u=state.users.find(x=>x.id===id); if(!u) return null;
     return <View key={id} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:8}}>
       <Avatar user={u} size={40} onPress={()=>router.push(`/perfil/${u.username}` as any)}/>
-      <View style={{flex:1}}><View style={{flexDirection:'row',gap:5,alignItems:'center'}}>
+      <View style={{flex:1}}><View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
         <Text style={{color:theme.text,fontWeight:'700'}}>{u.name}</Text><Seals user={u}/></View>
         <Text style={{color:theme.muted}}>@{u.username}</Text></View>{right}</View>;
   };
@@ -82,7 +82,7 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
     switch(sectionKey){
       case 'perfil': return <View style={{gap:12}}>
         {me?.bannerUrl?<Image source={{uri:me.bannerUrl}} style={{width:'100%',height:110,borderRadius:16,backgroundColor:theme.surface}} contentFit="cover"/>
-          :<View style={{width:'100%',height:110,borderRadius:16,backgroundColor:theme.bannerEmpty,alignItems:'center',justifyContent:'center',gap:6}}>
+          :<View style={{width:'100%',height:110,borderRadius:16,backgroundColor:theme.bannerEmpty,alignItems:'center',justifyContent:'center',gap:8}}>
             <Camera size={24} color={theme.muted}/><Text style={{color:theme.muted,fontWeight:'700'}}>Sem banner ainda</Text></View>}
         <Pressable onPress={()=>pickProfileImage('banner')} disabled={busy}
           style={{flexDirection:'row',gap:8,alignItems:'center',justifyContent:'center',backgroundColor:theme.publish,borderRadius:radius.pill,height:48}}>
@@ -143,25 +143,25 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
       case 'seguranca2': return <View>
         {prefRow('twoFactor','Verificação em duas etapas','Exige confirmação extra por e-mail ou telefone')}
         {prefRow('loginAlerts','Alertas de login','Avisar quando entrarem na sua conta')}
-        <Text style={{color:theme.muted,lineHeight:19,paddingTop:6}}>
+        <Text style={{color:theme.muted,lineHeight:19,paddingTop:8}}>
           Mensagens usam a chave pública da sua conta (publicKeyJwk) quando disponível.</Text></View>;
-      case 'idioma': return <View style={{gap:10}}>{['Português (Brasil)','English','Español'].map(l=>(
+      case 'idioma': return <View style={{gap:12}}>{['Português (Brasil)','English','Español'].map(l=>(
         <Pressable key={l} onPress={()=>setPref('language',l)}
           style={{backgroundColor:(prefs.language??'Português (Brasil)')===l?theme.publish:theme.button,borderRadius:radius.pill,height:44,alignItems:'center',justifyContent:'center'}}>
           <Text style={{color:(prefs.language??'Português (Brasil)')===l?theme.publishText:theme.buttonText,fontWeight:'700'}}>{l}</Text></Pressable>))}
         {prefRow('approxLocation','Localização aproximada','Para idioma e região do conteúdo')}</View>;
-      case 'exibicao': return <View style={{gap:18}}>
-        <View style={{gap:10}}>
-          <View style={{flexDirection:'row',gap:10,alignItems:'center'}}><Palette size={20} color={theme.text}/>
+      case 'exibicao': return <View style={{gap:16}}>
+        <View style={{gap:12}}>
+          <View style={{flexDirection:'row',gap:12,alignItems:'center'}}><Palette size={20} color={theme.text}/>
             <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>Tema</Text></View>
           <View style={{flexDirection:'row',gap:8}}>{THEME_LABELS.map(t=>(
             <Pressable key={t.key} onPress={()=>setThemeName(t.key)}
-              style={{backgroundColor:themeName===t.key?theme.publish:theme.button,borderRadius:radius.pill,height:38,paddingHorizontal:18,justifyContent:'center'}}>
+              style={{backgroundColor:themeName===t.key?theme.publish:theme.button,borderRadius:radius.pill,height:38,paddingHorizontal:16,justifyContent:'center'}}>
               <Text style={{color:themeName===t.key?theme.publishText:theme.buttonText,fontWeight:'700'}}>{t.label}</Text></Pressable>))}</View>
         </View>
         <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
           <Hand size={20} color={theme.text}/>
-          <View style={{flex:1,gap:2}}>
+          <View style={{flex:1,gap:4}}>
             <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>Gestos nos posts</Text>
             <Text style={{color:theme.muted,fontSize:13.5,lineHeight:18}}>Deslizar um post para curtir (direita) ou repostar (esquerda). Só no app.</Text>
           </View>
@@ -170,7 +170,7 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
         </View>
         <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
           <EyeOff size={20} color={theme.text}/>
-          <View style={{flex:1,gap:2}}>
+          <View style={{flex:1,gap:4}}>
             <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>Ocultar métricas no feed</Text>
             <Text style={{color:theme.muted,fontSize:13.5,lineHeight:18}}>Esconde curtir, repostar, comentar e os contadores embaixo dos posts do feed. Ao abrir um post, tudo continua lá.</Text>
           </View>
@@ -178,10 +178,10 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
             trackColor={{false:theme.button,true:theme.text}} thumbColor={hideFeedMetrics?theme.bg:'#fff'}/>
         </View>
       </View>;
-      case 'liquid-glass': return <View style={{gap:18}}>
+      case 'liquid-glass': return <View style={{gap:16}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
           <Droplets size={20} color={theme.text}/>
-          <View style={{flex:1,gap:2}}>
+          <View style={{flex:1,gap:4}}>
             <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>Liquid Glass</Text>
             <Text style={{color:theme.muted,fontSize:13.5,lineHeight:18}}>
               Barra de navegação arredondada flutuante e botões de vidro translúcido com blur.
@@ -191,12 +191,12 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
             trackColor={{false:theme.button,true:theme.text}} thumbColor={liquidGlass?theme.bg:'#fff'}/>
         </View>
         <Text style={{color:theme.muted,fontWeight:'700',fontSize:12,letterSpacing:0.8}}>PRÉVIA</Text>
-        <View style={{backgroundColor:theme.surface,borderRadius:24,padding:18,gap:16}}>
-          <View style={{flexDirection:'row',gap:10,justifyContent:'center'}}>
+        <View style={{backgroundColor:theme.surface,borderRadius:24,padding:16,gap:16}}>
+          <View style={{flexDirection:'row',gap:12,justifyContent:'center'}}>
             {liquidGlass
-              ?<><GlassSurface style={{paddingVertical:10,paddingHorizontal:20}}><Text style={{color:theme.text,fontWeight:'700'}}>Seu feed</Text></GlassSurface>
+              ?<><GlassSurface style={{paddingVertical:12,paddingHorizontal:24}}><Text style={{color:theme.text,fontWeight:'700'}}>Seu feed</Text></GlassSurface>
                 <GlassSurface style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}><Plus size={22} color={theme.text}/></GlassSurface></>
-              :<><View style={{backgroundColor:theme.button,borderRadius:999,paddingVertical:10,paddingHorizontal:20}}><Text style={{color:theme.buttonText,fontWeight:'700'}}>Seu feed</Text></View>
+              :<><View style={{backgroundColor:theme.button,borderRadius:999,paddingVertical:12,paddingHorizontal:24}}><Text style={{color:theme.buttonText,fontWeight:'700'}}>Seu feed</Text></View>
                 <View style={{backgroundColor:theme.publish,borderRadius:999,width:44,height:44,alignItems:'center',justifyContent:'center'}}><Plus size={22} color={theme.publishText}/></View></>}
           </View>
           {liquidGlass
@@ -215,7 +215,7 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
       default: return <Text style={{color:theme.muted,lineHeight:20}}>Esta seção abre na página própria dela.</Text>;
     }
   })();
-  return <View style={{gap:14}}>
+  return <View style={{gap:16}}>
     {body}
     {notice?<Pressable onPress={()=>setNotice(null)}>
       <Text style={{color:theme.muted,lineHeight:19}}>{notice}</Text></Pressable>:null}

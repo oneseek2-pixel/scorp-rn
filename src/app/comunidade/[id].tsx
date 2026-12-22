@@ -23,7 +23,7 @@ export default function ComunidadeDetalhe(){
   const me=state.me?.id; const joined=!!me&&c.memberIds.includes(me);
   const posts=state.allPosts.filter(p=>p.communityId===c.id&&!p.replyToId);
   const members=state.users.filter(u=>c.memberIds.includes(u.id));
-  const header=<View style={{paddingHorizontal:spacing.lg,paddingVertical:16,gap:10}}>
+  const header=<View style={{paddingHorizontal:spacing.lg,paddingVertical:16,gap:12}}>
     {c.bannerUrl?<Image source={{uri:c.bannerUrl}} style={{width:'100%',height:140,borderRadius:16,backgroundColor:theme.bannerEmpty}} contentFit="cover"/>:null}
     {c.avatarUrl?<Image source={{uri:c.avatarUrl}} style={{width:56,height:56,borderRadius:16,backgroundColor:theme.surfaceMuted}} contentFit="cover"/>
     :<View style={{width:56,height:56,borderRadius:16,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
@@ -31,16 +31,16 @@ export default function ComunidadeDetalhe(){
     {(c.category||c.privacy)?<Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>{[c.category,c.privacy==='privada'?'Privada':c.privacy==='restrita'?'Restrita':'Pública'].filter(Boolean).join(' · ')}</Text>:null}
     {c.rules?<View style={{gap:4}}><Text style={{color:theme.text,fontWeight:'800'}}>Regras</Text>
       <Text style={{color:theme.muted,lineHeight:19}}>{c.rules}</Text></View>:null}
-    <Text style={{color:theme.text,fontWeight:'800',fontSize:22}}>{c.name}</Text>
+    <Text style={{color:theme.text,fontWeight:'800',fontSize:24}}>{c.name}</Text>
     {c.description?<Text style={{color:theme.muted,lineHeight:20}}>{c.description}</Text>:null}
     <Text style={{color:theme.muted}}><Text style={{color:theme.text,fontWeight:'800'}}>{c.memberIds.length}</Text> membros · <Text style={{color:theme.text,fontWeight:'800'}}>{posts.length}</Text> posts</Text>
-    <View style={{flexDirection:'row',gap:10}}>
+    <View style={{flexDirection:'row',gap:12}}>
       <GrayBtn label={joined?'Participando':'Participar'} onPress={async()=>{
         if(!signedIn) return router.push('/login' as any);
         try{ setNotice((await toggleCommunity(c.id))?`Você entrou em ${c.name}.`:`Você saiu de ${c.name}.`); await refresh(true); }
         catch(e:any){ setNotice(e?.message??'Não foi possível agora.'); } }}/>
       {joined?<Pressable onPress={()=>router.push(`/compor?communityId=${c.id}` as any)}
-        style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:theme.publish,borderRadius:radius.pill,paddingHorizontal:18,height:40}}>
+        style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:theme.publish,borderRadius:radius.pill,paddingHorizontal:16,height:40}}>
         <PenLine size={16} color={theme.publishText}/><Text style={{color:theme.publishText,fontWeight:'800'}}>Postar aqui</Text></Pressable>:null}
     </View>
     <Notice text={notice} onClose={()=>setNotice(null)}/>

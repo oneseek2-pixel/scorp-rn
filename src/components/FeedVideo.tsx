@@ -60,7 +60,7 @@ export function FeedVideo({url,poster}:{url:string;poster?:string}){
         <Text style={{color:'rgba(255,255,255,0.75)',fontSize:13}}>Toque para tentar de novo</Text></View>:null}
     </Pressable>
     <View style={{position:'absolute',left:10,bottom:10,backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,
-      paddingHorizontal:10,paddingVertical:4,flexDirection:'row',gap:5,alignItems:'center'}}>
+      paddingHorizontal:12,paddingVertical:4,flexDirection:'row',gap:4,alignItems:'center'}}>
       {playing?<Pause size={13} color="#fff" fill="#fff"/>:null}
       <Text style={{color:'#fff',fontSize:12,fontWeight:'700'}}>Vídeo</Text>
     </View>

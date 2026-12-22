@@ -15,13 +15,13 @@ export default function Analises(){
   const mine=state.allPosts.filter(p=>state.me&&p.author.id===state.me.id);
   const sum=(k:'likes'|'reposts'|'comments'|'views'|'bookmarks')=>mine.reduce((a,p)=>a+p[k],0);
   const card=(label:string,v:number)=><View key={label} style={{flexBasis:'48%',flexGrow:1,backgroundColor:theme.surface,borderRadius:16,padding:16,gap:4}}>
-    <Text style={{color:theme.text,fontWeight:'800',fontSize:22}}>{v}</Text>
+    <Text style={{color:theme.text,fontWeight:'800',fontSize:24}}>{v}</Text>
     <Text style={{color:theme.muted,fontSize:13}}>{label}</Text></View>;
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Análises" subtitle={state.me?`@${state.me.username}`:undefined}/>
     <FlatList data={mine} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:110}}
       ListHeaderComponent={<View>
-        <View style={{flexDirection:'row',flexWrap:'wrap',gap:10,padding:spacing.lg}}>
+        <View style={{flexDirection:'row',flexWrap:'wrap',gap:12,padding:spacing.lg}}>
           {card('Posts',mine.length)}{card('Visualizações',sum('views'))}
           {card('Curtidas',sum('likes'))}{card('Reposts',sum('reposts'))}
           {card('Comentários',sum('comments'))}{card('Salvos',sum('bookmarks'))}
@@ -30,7 +30,7 @@ export default function Analises(){
         <SectionLabel>SEUS POSTS</SectionLabel>
       </View>}
       renderItem={({item:p})=><Pressable onPress={()=>router.push(`/post/${p.id}` as any)}
-        style={{paddingHorizontal:spacing.lg,paddingVertical:12,gap:5,borderBottomWidth:0.5,borderBottomColor:theme.border}}>
+        style={{paddingHorizontal:spacing.lg,paddingVertical:12,gap:4,borderBottomWidth:0.5,borderBottomColor:theme.border}}>
         <Text style={{color:theme.text,lineHeight:20}} numberOfLines={2}>{p.text||'(mídia)'}</Text>
         <Text style={{color:theme.muted,fontSize:13}}>
           {p.views} visualizações · {p.likes} curtidas · {p.reposts} reposts · {p.comments} comentários · {p.bookmarks} salvos</Text>

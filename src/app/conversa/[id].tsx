@@ -61,11 +61,11 @@ export default function Conversa(){
   const quoted=(m:Message)=>m.replyToId?conv?.messages.find(x=>x.id===m.replyToId):undefined;
   const opt=(icon:React.ReactNode,label:string,fn:()=>Promise<string>,danger=false)=>(
     <Pressable key={label} onPress={async()=>{ setOptions(false); setSelected(null); await run(fn); }}
-      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:13,opacity:pressed?0.6:1})}>
+      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:12,opacity:pressed?0.6:1})}>
       {icon}<Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text></Pressable>);
   return <SafeAreaView edges={['top','bottom']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title={conv?conv.user.name:'Conversa'} subtitle={conv?`@${conv.user.username}`:undefined}
-      right={conv?<View style={{flexDirection:'row',alignItems:'center',gap:14}}>
+      right={conv?<View style={{flexDirection:'row',alignItems:'center',gap:16}}>
         <Avatar user={conv.user} size={34} onPress={()=>router.push(`/perfil/${conv.user.username}` as any)}/>
         <Pressable onPress={()=>setOptions(true)} hitSlop={10} accessibilityLabel="Opções da conversa">
           <MoreHorizontal size={23} color={theme.text}/></Pressable>
@@ -75,14 +75,14 @@ export default function Conversa(){
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={{flex:1}}>
     <FlatList ref={listRef} data={conv?.messages??[]} keyExtractor={m=>m.id}
       onContentSizeChange={()=>listRef.current?.scrollToEnd({animated:false})}
-      contentContainerStyle={{padding:spacing.lg,gap:10,flexGrow:1}}
+      contentContainerStyle={{padding:spacing.lg,gap:12,flexGrow:1}}
       renderItem={({item})=>{ const q=quoted(item);
         const grouped:Record<string,number>={};
         for(const r of item.reactions) grouped[r.emoji]=(grouped[r.emoji]??0)+1;
         return <View style={{alignSelf:item.mine?'flex-end':'flex-start',maxWidth:'82%'}}>
           <Pressable onLongPress={()=>!item.deleted&&setSelected(item)} delayLongPress={280}
             style={{backgroundColor:item.deleted?theme.surface:item.mine?theme.text:theme.surface,
-              borderRadius:20,paddingVertical:10,paddingHorizontal:14,gap:6}}>
+              borderRadius:20,paddingVertical:12,paddingHorizontal:16,gap:8}}>
             {q?<View style={{borderLeftWidth:3,borderLeftColor:item.mine?theme.bg:theme.muted,paddingLeft:8,opacity:0.85}}>
               <Text numberOfLines={2} style={{color:item.mine?theme.bg:theme.muted,fontSize:13,lineHeight:17}}>
                 {q.deleted?'Mensagem apagada':q.text||(q.mediaType==='video'?'Vídeo':'Foto')}</Text></View>:null}
@@ -103,33 +103,33 @@ export default function Conversa(){
           {Object.keys(grouped).length?<View style={{flexDirection:'row',gap:4,paddingTop:4,
               alignSelf:item.mine?'flex-end':'flex-start'}}>
             {Object.entries(grouped).map(([emoji,n])=>(
-              <View key={emoji} style={{backgroundColor:theme.surface,borderRadius:999,paddingHorizontal:8,paddingVertical:2}}>
+              <View key={emoji} style={{backgroundColor:theme.surface,borderRadius:999,paddingHorizontal:8,paddingVertical:4}}>
                 <Text style={{fontSize:13}}>{emoji}{n>1?` ${n}`:''}</Text></View>))}
           </View>:null}
         </View>; }}
       ListEmptyComponent={<EmptyState title={conv?'Nenhuma mensagem ainda':'Conversa não encontrada'}
         body={conv?`Mande a primeira mensagem para @${conv.user.username}. Segure uma mensagem para reagir, responder ou apagar.`:'Volte e abra a conversa de novo.'}/>}/>
-    {replyTo?<View style={{flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:spacing.lg,paddingTop:8}}>
+    {replyTo?<View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingTop:8}}>
       <CornerUpLeft size={17} color={theme.muted}/>
       <Text numberOfLines={1} style={{flex:1,color:theme.muted,fontSize:13.5}}>
         Respondendo: {replyTo.text||(replyTo.mediaType==='video'?'Vídeo':'Foto')}</Text>
       <Pressable onPress={()=>setReplyTo(null)} hitSlop={8} accessibilityLabel="Cancelar resposta">
         <X size={18} color={theme.muted}/></Pressable>
     </View>:null}
-    <View style={{flexDirection:'row',gap:10,alignItems:'center',padding:spacing.md}}>
+    <View style={{flexDirection:'row',gap:12,alignItems:'center',padding:spacing.md}}>
       <Pressable onPress={pickMedia} disabled={busy||!conv} hitSlop={8} accessibilityLabel="Enviar foto ou vídeo"
-        style={{backgroundColor:theme.button,borderRadius:999,padding:11,opacity:!conv?0.45:1}}>
+        style={{backgroundColor:theme.button,borderRadius:999,padding:12,opacity:!conv?0.45:1}}>
         <ImagePlus size={19} color={theme.buttonText}/></Pressable>
       <TextInput value={text} onChangeText={setText} placeholder="Mensagem" placeholderTextColor={theme.faint}
         onSubmitEditing={send} returnKeyType="send"
         style={{flex:1,backgroundColor:theme.input,color:theme.text,borderRadius:radius.pill,paddingHorizontal:16,paddingVertical:12,fontSize:15}}/>
       <Pressable onPress={send} disabled={busy||!text.trim()} hitSlop={8}
-        style={{backgroundColor:theme.text,borderRadius:999,padding:11,opacity:!text.trim()?0.45:1}}>
+        style={{backgroundColor:theme.text,borderRadius:999,padding:12,opacity:!text.trim()?0.45:1}}>
         {busy?<ActivityIndicator color={theme.bg}/>:<Send size={19} color={theme.bg}/>}</Pressable>
     </View>
     </KeyboardAvoidingView>
     <Sheet visible={!!selected} onClose={()=>setSelected(null)}>
-      <View style={{gap:2}}>
+      <View style={{gap:4}}>
         <View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:12,paddingHorizontal:4}}>
           {REACTIONS.map(emoji=>(
             <Pressable key={emoji} hitSlop={6} accessibilityLabel={`Reagir com ${emoji}`}
@@ -137,7 +137,7 @@ export default function Conversa(){
                 await run(async()=>{ await reactMessage(id,m.id,emoji); return ''; }); }}
               style={{backgroundColor:selected?.reactions.some(r=>r.userId===state.me?.id&&r.emoji===emoji)
                 ?theme.surfaceMuted:theme.button,borderRadius:999,width:46,height:46,alignItems:'center',justifyContent:'center'}}>
-              <Text style={{fontSize:21}}>{emoji}</Text></Pressable>))}
+              <Text style={{fontSize:20}}>{emoji}</Text></Pressable>))}
         </View>
         {opt(<CornerUpLeft size={21} color={theme.text}/>,'Responder',async()=>{
           if(selected) setReplyTo(selected); return ''; })}
@@ -149,7 +149,7 @@ export default function Conversa(){
       </View>
     </Sheet>
     <Sheet visible={options} onClose={()=>setOptions(false)}>
-      <View style={{gap:2}}>
+      <View style={{gap:4}}>
         <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>
           Conversa com @{conv?.user.username}</Text>
         {opt(<UserRound size={21} color={theme.text}/>,'Ver perfil',async()=>{

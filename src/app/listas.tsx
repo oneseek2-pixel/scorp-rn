@@ -23,10 +23,10 @@ export default function Listas(){
     <Notice text={notice} onClose={()=>setNotice(null)}/>
     <FlatList data={mine} keyExtractor={l=>l.id} contentContainerStyle={{paddingBottom:110}}
       renderItem={({item:l})=><Pressable onPress={()=>router.push(`/lista/${l.id}` as any)}
-        style={{flexDirection:'row',gap:14,alignItems:'center',paddingHorizontal:spacing.lg,paddingVertical:16,borderBottomWidth:0.5,borderBottomColor:theme.border}}>
+        style={{flexDirection:'row',gap:16,alignItems:'center',paddingHorizontal:spacing.lg,paddingVertical:16,borderBottomWidth:0.5,borderBottomColor:theme.border}}>
         <View style={{width:48,height:48,borderRadius:14,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
           <List size={24} color={theme.text}/></View>
-        <View style={{flex:1,gap:2}}><Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>{l.name}</Text>
+        <View style={{flex:1,gap:4}}><Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>{l.name}</Text>
           <Text style={{color:theme.muted,fontSize:13}}>{l.memberIds.length} membros{l.description?` · ${l.description}`:''}</Text></View>
         <Pressable hitSlop={10} onPress={async()=>{ try{ await togglePinList(l.id); await refresh(true); }
           catch(e:any){ setNotice(e?.message??'Não foi possível fixar.'); } }}>
@@ -34,7 +34,7 @@ export default function Listas(){
       </Pressable>}
       ListEmptyComponent={<EmptyState icon={<List size={30} color={theme.muted}/>} title="Nenhuma lista ainda"
         body="Crie uma lista para acompanhar só as pessoas que você escolher, igual ao site."/>}/>
-    <Sheet visible={open} onClose={()=>setOpen(false)}><View style={{gap:14}}>
+    <Sheet visible={open} onClose={()=>setOpen(false)}><View style={{gap:16}}>
       <Text style={{color:theme.text,fontWeight:'800',fontSize:19}}>Criar lista</Text>
       <Field label="Nome" value={name} set={setName} ph="Nome da lista"/>
       <Field label="Descrição" value={desc} set={setDesc} ph="Opcional" multiline/>

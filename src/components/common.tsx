@@ -14,10 +14,10 @@ export function Notice({text,onClose}:{text:string|null;onClose:()=>void}){
 }
 export function Field({label,value,set,ph,multiline,secure}:{label?:string;value:string;set:(v:string)=>void;ph:string;multiline?:boolean;secure?:boolean}){
   const {theme}=useTheme();
-  return <View style={{gap:6}}>{label?<Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>{label}</Text>:null}
+  return <View style={{gap:8}}>{label?<Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>{label}</Text>:null}
     <TextInput value={value} onChangeText={set} placeholder={ph} placeholderTextColor={theme.faint}
       multiline={multiline} secureTextEntry={secure} autoCapitalize="none"
-      style={{backgroundColor:theme.input,color:theme.text,borderRadius:radius.md,paddingHorizontal:14,
+      style={{backgroundColor:theme.input,color:theme.text,borderRadius:radius.md,paddingHorizontal:16,
         minHeight:multiline?96:48,paddingVertical:multiline?12:0,fontSize:15,textAlignVertical:multiline?'top':'center'}}/></View>;
 }
 export function PrimaryBtn({label,onPress,busy,disabled}:{label:string;onPress:()=>void;busy?:boolean;disabled?:boolean}){
@@ -29,17 +29,17 @@ export function PrimaryBtn({label,onPress,busy,disabled}:{label:string;onPress:(
 export function GrayBtn({label,onPress}:{label:string;onPress:()=>void}){
   const {theme,liquidGlass}=useTheme();
   if(liquidGlass) return <Pressable onPress={onPress} style={({pressed})=>({opacity:pressed?0.7:1})}>
-    <GlassSurface style={{paddingVertical:10,paddingHorizontal:18,alignItems:'center'}}>
+    <GlassSurface style={{paddingVertical:12,paddingHorizontal:16,alignItems:'center'}}>
       <Text style={{color:theme.text,fontWeight:'700'}}>{label}</Text></GlassSurface></Pressable>;
   return <Pressable onPress={onPress} style={({pressed})=>({backgroundColor:theme.button,borderRadius:radius.pill,
-    paddingVertical:10,paddingHorizontal:18,alignItems:'center',opacity:pressed?0.7:1})}>
+    paddingVertical:12,paddingHorizontal:16,alignItems:'center',opacity:pressed?0.7:1})}>
     <Text style={{color:theme.buttonText,fontWeight:'700'}}>{label}</Text></Pressable>;
 }
 export function Row({icon,title,sub,onPress,right}:{icon:React.ReactNode;title:string;sub?:string;onPress?:()=>void;right?:React.ReactNode}){
   const {theme}=useTheme();
   return <Pressable onPress={onPress} disabled={!onPress}
-    style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingHorizontal:spacing.lg,paddingVertical:14,opacity:pressed?0.6:1})}>
-    {icon}<View style={{flex:1,gap:2}}>
+    style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingHorizontal:spacing.lg,paddingVertical:16,opacity:pressed?0.6:1})}>
+    {icon}<View style={{flex:1,gap:4}}>
       <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>{title}</Text>
       {sub?<Text style={{color:theme.muted,fontSize:13.5,lineHeight:18}}>{sub}</Text>:null}</View>
     {right??(onPress?<ChevronRight size={20} color={theme.muted}/>:null)}</Pressable>;
@@ -47,14 +47,14 @@ export function Row({icon,title,sub,onPress,right}:{icon:React.ReactNode;title:s
 export function SectionLabel({children}:{children:string}){
   const {theme}=useTheme();
   return <Text style={{color:theme.muted,fontWeight:'700',fontSize:12,letterSpacing:0.8,
-    paddingHorizontal:spacing.lg,paddingTop:22,paddingBottom:6}}>{children}</Text>;
+    paddingHorizontal:spacing.lg,paddingTop:24,paddingBottom:8}}>{children}</Text>;
 }
 export function UserRow({user,sub,right}:{user:User;sub?:string;right?:React.ReactNode}){
   const {theme}=useTheme();
-  return <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingVertical:11}}>
+  return <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingVertical:12}}>
     <Avatar user={user} size={44} onPress={()=>user.username&&router.push(`/perfil/${user.username}` as any)}/>
     <Pressable style={{flex:1}} onPress={()=>user.username&&router.push(`/perfil/${user.username}` as any)}>
-      <View style={{flexDirection:'row',gap:5,alignItems:'center'}}>
+      <View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
         <Text style={{color:theme.text,fontWeight:'800',fontSize:15}}>{user.name}</Text><Seals user={user}/></View>
       <Text style={{color:theme.muted}}>@{user.username}{sub?` · ${sub}`:''}</Text>
       {user.bio?<Text style={{color:theme.muted,lineHeight:18}} numberOfLines={2}>{user.bio}</Text>:null}

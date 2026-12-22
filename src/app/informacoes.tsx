@@ -14,7 +14,7 @@ export default function Informacoes(){
   const [subject,setSubject]=useState(''); const [message,setMessage]=useState('');
   const [notice,setNotice]=useState<string|null>(null); const [busy,setBusy]=useState(false);
   useEffect(()=>{ refresh(true); },[]);
-  const block=(title:string,body:string)=><View key={title} style={{paddingHorizontal:spacing.lg,paddingVertical:10,gap:5}}>
+  const block=(title:string,body:string)=><View key={title} style={{paddingHorizontal:spacing.lg,paddingVertical:12,gap:4}}>
     <Text style={{color:theme.text,fontWeight:'800',fontSize:15.5}}>{title}</Text>
     <Text style={{color:theme.muted,lineHeight:20}}>{body}</Text></View>;
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
@@ -38,7 +38,7 @@ export default function Informacoes(){
       <Row icon={<FileText size={24} color={theme.text}/>} title="Central de Ajuda"
         sub="FAQ, status e chamados" onPress={()=>router.push('/ajuda' as any)}/>
       <SectionLabel>APELAR DE UMA DECISÃO</SectionLabel>
-      <View style={{paddingHorizontal:spacing.lg,gap:14}}>
+      <View style={{paddingHorizontal:spacing.lg,gap:16}}>
         <Field label="Assunto" value={subject} set={setSubject} ph="Ex.: Meu post foi limitado"/>
         <Field label="Explique o caso" value={message} set={setMessage} ph="Conte o que aconteceu" multiline/>
         <PrimaryBtn label="Enviar apelação" busy={busy} disabled={!subject.trim()||!message.trim()}

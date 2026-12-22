@@ -23,20 +23,20 @@ export default function NovaMensagem(){
   };
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Nova mensagem"/>
-    <View style={{paddingHorizontal:spacing.lg,paddingBottom:10}}>
-      <View style={{flexDirection:'row',alignItems:'center',gap:8,backgroundColor:theme.input,borderRadius:radius.pill,paddingHorizontal:14}}>
+    <View style={{paddingHorizontal:spacing.lg,paddingBottom:12}}>
+      <View style={{flexDirection:'row',alignItems:'center',gap:8,backgroundColor:theme.input,borderRadius:radius.pill,paddingHorizontal:16}}>
         <Search size={17} color={theme.muted}/>
         <TextInput value={q} onChangeText={setQ} placeholder="Buscar pessoas" placeholderTextColor={theme.faint}
-          autoFocus style={{flex:1,color:theme.text,paddingVertical:10,fontSize:14.5}}/>
+          autoFocus style={{flex:1,color:theme.text,paddingVertical:12,fontSize:14.5}}/>
       </View>
-      {notice?<Text style={{color:theme.muted,paddingTop:10}}>{notice}</Text>:null}
+      {notice?<Text style={{color:theme.muted,paddingTop:12}}>{notice}</Text>:null}
     </View>
     <FlatList data={users} keyExtractor={u=>u.id}
       renderItem={({item})=><Pressable onPress={()=>open(item.id)}
         style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingVertical:12}}>
         <Avatar user={item}/>
         <View style={{flex:1}}>
-          <View style={{flexDirection:'row',gap:5,alignItems:'center'}}><Text style={{color:theme.text,fontWeight:'800'}}>{item.name}</Text><Seals user={item}/></View>
+          <View style={{flexDirection:'row',gap:4,alignItems:'center'}}><Text style={{color:theme.text,fontWeight:'800'}}>{item.name}</Text><Seals user={item}/></View>
           <Text style={{color:theme.muted}}>@{item.username}</Text>
         </View>
         {busy===item.id?<ActivityIndicator color={theme.muted}/>:null}

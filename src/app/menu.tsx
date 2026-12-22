@@ -20,35 +20,35 @@ export default function Menu(){
 
   const item=(Icon:any,label:string,href:string)=>(
     <Pressable key={label} onPress={()=>go(href)} accessibilityRole="button" accessibilityLabel={label}
-      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,paddingVertical:13,paddingHorizontal:14,borderRadius:16,backgroundColor:pressed?theme.surface:'transparent'})}>
+      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:12,paddingHorizontal:16,borderRadius:16,backgroundColor:pressed?theme.surface:'transparent'})}>
       <Icon size={22} strokeWidth={1.8} color={c}/>
       <Text style={{color:c,fontSize:16,fontWeight:'500',flex:1}}>{label}</Text>
       <ChevronRight size={17} strokeWidth={1.8} color={theme.faint}/>
     </Pressable>);
 
   const section=(title:string)=>(
-    <Text style={{color:theme.muted,fontSize:12,fontWeight:'600',letterSpacing:0.6,textTransform:'uppercase',marginTop:22,marginBottom:6,paddingHorizontal:14}}>{title}</Text>);
+    <Text style={{color:theme.muted,fontSize:12,fontWeight:'600',letterSpacing:0.6,textTransform:'uppercase',marginTop:24,marginBottom:8,paddingHorizontal:16}}>{title}</Text>);
 
   return <View style={{flex:1,backgroundColor:theme.overlay}}>
-    <SafeAreaView style={{flex:1,width:'88%',maxWidth:360,backgroundColor:theme.bg,borderTopRightRadius:28,borderBottomRightRadius:28,overflow:'hidden'}}>
+    <SafeAreaView style={{flex:1,width:'88%',maxWidth:360,backgroundColor:theme.bg,borderTopRightRadius:24,borderBottomRightRadius:24,overflow:'hidden'}}>
       {/* Perfil no topo */}
-      <View style={{flexDirection:'row',alignItems:'flex-start',paddingHorizontal:20,paddingTop:18,paddingBottom:6}}>
-        <Pressable onPress={()=>go(me?'/(tabs)/perfil':'/login')} accessibilityRole="button" style={{flex:1,gap:10}}>
+      <View style={{flexDirection:'row',alignItems:'flex-start',paddingHorizontal:24,paddingTop:16,paddingBottom:8}}>
+        <Pressable onPress={()=>go(me?'/(tabs)/perfil':'/login')} accessibilityRole="button" style={{flex:1,gap:12}}>
           <Avatar user={me} size={54}/>
-          {me?<View style={{gap:2}}>
-            <View style={{flexDirection:'row',gap:6,alignItems:'center'}}><Text style={{color:c,fontWeight:'700',fontSize:18}}>{me.name}</Text><Seals user={me}/></View>
+          {me?<View style={{gap:4}}>
+            <View style={{flexDirection:'row',gap:8,alignItems:'center'}}><Text style={{color:c,fontWeight:'700',fontSize:18}}>{me.name}</Text><Seals user={me}/></View>
             <Text style={{color:theme.muted,fontSize:14}}>@{me.username}</Text>
             <Text style={{color:theme.muted,fontSize:13,marginTop:4}}><Text style={{color:c,fontWeight:'700'}}>{me.following??0}</Text> Seguindo · <Text style={{color:c,fontWeight:'700'}}>{me.followers??0}</Text> Seguidores</Text>
           </View>
           :<Text style={{color:c,fontWeight:'700',fontSize:18}}>Entrar</Text>}
         </Pressable>
         <Pressable onPress={()=>router.back()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Fechar menu"
-          style={({pressed})=>({width:36,height:36,borderRadius:18,alignItems:'center',justifyContent:'center',backgroundColor:pressed?theme.surface:theme.surfaceMuted})}>
+          style={({pressed})=>({width:36,height:36,borderRadius:16,alignItems:'center',justifyContent:'center',backgroundColor:pressed?theme.surface:theme.surfaceMuted})}>
           <X size={19} strokeWidth={1.9} color={c}/>
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={{paddingHorizontal:12,paddingBottom:28}} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{paddingHorizontal:12,paddingBottom:32}} showsVerticalScrollIndicator={false}>
         {section('Navegar')}
         {item(Home,'Página Inicial','/(tabs)')}
         {item(Search,'Explorar','/(tabs)/buscar')}

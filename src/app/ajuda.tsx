@@ -36,12 +36,12 @@ export default function Ajuda(){
       <SectionLabel>PERGUNTAS FREQUENTES</SectionLabel>
       {FAQ.map(([q,a])=><View key={q}>
         <Pressable onPress={()=>setOpen(open===q?null:q)}
-          style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingVertical:14}}>
+          style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingVertical:16}}>
           <CircleHelp size={22} color={theme.text}/>
           <Text style={{flex:1,color:theme.text,fontWeight:'700',fontSize:15}}>{q}</Text>
           {open===q?<ChevronDown size={20} color={theme.muted}/>:<ChevronRight size={20} color={theme.muted}/>}
         </Pressable>
-        {open===q?<Text style={{color:theme.muted,lineHeight:20,paddingHorizontal:spacing.lg,paddingLeft:spacing.lg+34,paddingBottom:14}}>{a}</Text>:null}
+        {open===q?<Text style={{color:theme.muted,lineHeight:20,paddingHorizontal:spacing.lg,paddingLeft:spacing.lg+34,paddingBottom:16}}>{a}</Text>:null}
       </View>)}
       <SectionLabel>ABRIR CHAMADO</SectionLabel>
       <View style={{paddingHorizontal:spacing.lg,gap:12}}>

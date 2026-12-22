@@ -32,21 +32,21 @@ export default function Notificacoes(){
       {tabBtn('todas','Todas')}{tabBtn('mencoes','Menções')}
     </View>
     {notice?<Pressable onPress={()=>setNotice(null)}>
-      <Text style={{color:theme.muted,paddingHorizontal:spacing.lg,paddingTop:10,lineHeight:19}}>{notice}</Text></Pressable>:null}
+      <Text style={{color:theme.muted,paddingHorizontal:spacing.lg,paddingTop:12,lineHeight:19}}>{notice}</Text></Pressable>:null}
     <FlatList data={list} keyExtractor={n=>n.id}
-      renderItem={({item})=><View style={{paddingHorizontal:spacing.lg,paddingVertical:14,gap:10}}>
+      renderItem={({item})=><View style={{paddingHorizontal:spacing.lg,paddingVertical:16,gap:12}}>
         <Pressable
           onPress={()=>item.postId?router.push(`/post/${item.postId}` as any)
             :item.actor?router.push(`/perfil/${item.actor.username}` as any):undefined}
           style={{flexDirection:'row',gap:12,alignItems:'center'}}>
           <Avatar user={item.actor}/><Text style={{flex:1,color:theme.text,lineHeight:20}}>{item.text}</Text>
           {!item.read?<View style={{width:9,height:9,borderRadius:5,backgroundColor:theme.text}}/>:null}</Pressable>
-        {item.collabPostId?<View style={{flexDirection:'row',gap:10,paddingLeft:54}}>
+        {item.collabPostId?<View style={{flexDirection:'row',gap:12,paddingLeft:54}}>
           <Pressable disabled={busy} onPress={()=>answerCollab(item.collabPostId!,true)}
-            style={{backgroundColor:theme.publish,borderRadius:999,paddingVertical:9,paddingHorizontal:20}}>
+            style={{backgroundColor:theme.publish,borderRadius:999,paddingVertical:8,paddingHorizontal:24}}>
             <Text style={{color:theme.publishText,fontWeight:'800'}}>Aceitar collab</Text></Pressable>
           <Pressable disabled={busy} onPress={()=>answerCollab(item.collabPostId!,false)}
-            style={{backgroundColor:theme.button,borderRadius:999,paddingVertical:9,paddingHorizontal:20}}>
+            style={{backgroundColor:theme.button,borderRadius:999,paddingVertical:8,paddingHorizontal:24}}>
             <Text style={{color:theme.buttonText,fontWeight:'800'}}>Recusar</Text></Pressable>
         </View>:null}
       </View>}

@@ -37,8 +37,8 @@ export default function Home(){
     const inner=<Text style={{color:active?theme.text:theme.muted,fontWeight:active?'800':'600',fontSize:14.5}}>{label}</Text>;
     return <Pressable key={key} onPress={()=>setTab(key)} hitSlop={6}>
       {liquidGlass&&active
-        ?<GlassSurface style={{paddingHorizontal:14,height:34,justifyContent:'center'}}>{inner}</GlassSurface>
-        :<View style={{paddingHorizontal:14,height:34,justifyContent:'center',borderRadius:999,
+        ?<GlassSurface style={{paddingHorizontal:16,height:34,justifyContent:'center'}}>{inner}</GlassSurface>
+        :<View style={{paddingHorizontal:16,height:34,justifyContent:'center',borderRadius:999,
             backgroundColor:active?theme.button:'transparent'}}>{inner}</View>}
     </Pressable>;
   };
@@ -46,7 +46,7 @@ export default function Home(){
     <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:spacing.lg,height:48,
       borderBottomWidth:0.5,borderBottomColor:theme.border}}>
       <Avatar user={state.me} size={30} onPress={()=>router.push('/menu' as any)}/>
-      <View style={{flex:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:2}}>
+      <View style={{flex:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:4}}>
         {tabBtn('feed','Seu feed')}
         <Animated.View style={[{alignItems:'center',justifyContent:'center',overflow:'hidden'},logoAnim]}>
           <Logo size={24}/>
@@ -56,12 +56,12 @@ export default function Home(){
       <Pressable onPress={()=>router.push('/notificacoes' as any)} hitSlop={10}><Bell size={23} color={theme.text}/></Pressable>
     </View>
     {liveSpaces.length?<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}}
-      contentContainerStyle={{paddingHorizontal:spacing.lg,paddingVertical:10,gap:8,borderBottomWidth:0.5,borderBottomColor:theme.border}}>
+      contentContainerStyle={{paddingHorizontal:spacing.lg,paddingVertical:12,gap:8,borderBottomWidth:0.5,borderBottomColor:theme.border}}>
       {liveSpaces.slice(0,5).map(s=>{ const host=state.users.find(u=>u.id===s.hostId); return (
         <Pressable key={s.id} onPress={()=>setSpaceId(s.id)}
-          style={{flexDirection:'row',gap:7,alignItems:'center',backgroundColor:theme.surface,borderRadius:999,paddingHorizontal:12,height:36,maxWidth:260}}>
+          style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:theme.surface,borderRadius:999,paddingHorizontal:12,height:36,maxWidth:260}}>
           <Avatar user={host} size={24}/>
-          <View style={{width:8,height:8,borderRadius:4,backgroundColor:'#F4212E'}}/>
+          <View style={{width:8,height:8,borderRadius:4,backgroundColor:'#E5484D'}}/>
           <Text numberOfLines={1} style={{color:theme.text,fontWeight:'700',fontSize:13.5,flexShrink:1}}>{s.title}</Text>
           <Text style={{color:theme.muted,fontSize:12.5}}>{s.participantIds.length} ouvindo</Text>
         </Pressable>); })}

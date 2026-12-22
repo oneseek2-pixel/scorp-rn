@@ -53,19 +53,19 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
   const openPost=()=>router.push(`/post/${post.id}` as any);
   const openProfile=()=>{ if(post.author.username) router.push(`/perfil/${post.author.username}` as any); };
   const action=(icon:React.ReactNode,count:number,onPress:()=>void)=>(
-    <Pressable onPress={onPress} hitSlop={8} style={{flexDirection:'row',alignItems:'center',gap:5,minWidth:52}}>
+    <Pressable onPress={onPress} hitSlop={8} style={{flexDirection:'row',alignItems:'center',gap:4,minWidth:52}}>
       {icon}<Text style={{color:theme.muted,fontSize:13}}>{fmt(count)}</Text></Pressable>);
   return <View style={{borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:theme.border,backgroundColor:theme.bg}}>
-    <Animated.View style={[{position:'absolute',left:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:10},likeBox]}>
-      <Heart size={22} color="#F4212E" fill="#F4212E"/></Animated.View>
-    <Animated.View style={[{position:'absolute',right:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:10},repostBox]}>
-      <Repeat2 size={22} color="#00BA7C"/></Animated.View>
+    <Animated.View style={[{position:'absolute',left:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},likeBox]}>
+      <Heart size={22} color="#E5484D" fill="#E5484D"/></Animated.View>
+    <Animated.View style={[{position:'absolute',right:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},repostBox]}>
+      <Repeat2 size={22} color="#1FA37A"/></Animated.View>
     <GestureDetector gesture={pan}>
-      <Animated.View style={[{flexDirection:'row',gap:12,paddingHorizontal:spacing.lg,paddingVertical:14,backgroundColor:theme.bg},cardAnim]}>
+      <Animated.View style={[{flexDirection:'row',gap:12,paddingHorizontal:spacing.lg,paddingVertical:16,backgroundColor:theme.bg},cardAnim]}>
         <Avatar user={post.author} size={48} onPress={openProfile}/>
-        <View style={{flex:1,gap:3}}>
+        <View style={{flex:1,gap:4}}>
           <View style={{flexDirection:'row',alignItems:'center'}}>
-            <Pressable onPress={openProfile} style={{flex:1,flexDirection:'row',alignItems:'center',gap:5,flexWrap:'wrap'}}>
+            <Pressable onPress={openProfile} style={{flex:1,flexDirection:'row',alignItems:'center',gap:4,flexWrap:'wrap'}}>
               <Text style={{color:theme.text,fontWeight:'800',fontSize:15}}>{post.author.name}</Text>
               <Seals user={post.author}/>
               <Text style={{color:theme.muted,fontSize:14}}>@{post.author.username}{post.createdAt?` · ${timeAgo(post.createdAt)}`:''}</Text>
@@ -81,7 +81,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
                 post.communityId?state.communities.find(c=>c.id===post.communityId)?.name:null,
                 post.location].filter(Boolean).join(' · ')}</Text>:null}
           {/* collab: nome só depois que o outro usuário aceita (permissão) */}
-          {post.coAuthorIds.length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:6,alignItems:'center'}}>
+          {post.coAuthorIds.length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:8,alignItems:'center'}}>
             <Users size={14} color={theme.muted}/>
             <Text style={{color:theme.muted,fontSize:13}}>com </Text>
             {post.coAuthorIds.map(id=>{ const u=state.users.find(x=>x.id===id); if(!u) return null;
@@ -113,7 +113,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
                 </Pressable>))}
             </View>:null}
           {post.videoUrl?<FeedVideo url={post.videoUrl} poster={post.imageUrl}/>:null}
-          {post.poll?<View style={{gap:8,marginTop:10}}>
+          {post.poll?<View style={{gap:8,marginTop:12}}>
             {post.poll.options.map(o=>{ const total=post.poll!.options.reduce((a,x)=>a+x.votes,0);
               const pct=total?Math.round(o.votes/total*100):0; const mine=voted===o.id;
               return <Pressable key={o.id} disabled={!!voted} onPress={async()=>{
@@ -129,10 +129,10 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
             <Text style={{color:theme.muted,fontSize:13}}>{post.poll.options.reduce((a,x)=>a+x.votes,0)} votos</Text>
           </View>:null}
           {post.quotePostId?(()=>{ const q=state.allPosts.find(x=>x.id===post.quotePostId);
-            if(!q) return <View style={{borderWidth:1,borderColor:theme.border,borderRadius:16,padding:14,marginTop:10}}>
+            if(!q) return <View style={{borderWidth:1,borderColor:theme.border,borderRadius:16,padding:16,marginTop:12}}>
               <Text style={{color:theme.muted}}>Post citado não está mais disponível.</Text></View>;
             return <Pressable onPress={()=>router.push(`/post/${q.id}` as any)}
-              style={{borderWidth:1,borderColor:theme.border,borderRadius:16,padding:14,marginTop:10,gap:4}}>
+              style={{borderWidth:1,borderColor:theme.border,borderRadius:16,padding:16,marginTop:12,gap:4}}>
               <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
                 <Avatar user={q.author} size={24}/>
                 <Text style={{color:theme.text,fontWeight:'800',fontSize:14}}>{q.author.name}</Text>
@@ -140,10 +140,10 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
               {q.text?<Text style={{color:theme.text,fontSize:14.5,lineHeight:20}} numberOfLines={4}>{q.text}</Text>:null}
               {q.imageUrl?<Pressable onPress={()=>setLightbox(q.imageUrl??null)}><Image source={{uri:q.imageUrl}} style={{width:'100%',aspectRatio:16/9,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>:null}
             </Pressable>; })():null}
-          {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',marginTop:10,paddingRight:8}}>
+          {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',marginTop:12,paddingRight:8}}>
             {action(<MessageCircle size={19} color={theme.muted}/>,post.comments,openPost)}
-            {action(<Repeat2 size={20} color={reposted?'#00BA7C':theme.muted}/>,reposts,()=>setRepostSheet(true))}
-            {action(<Heart size={19} color={liked?'#F4212E':theme.muted} fill={liked?'#F4212E':'transparent'}/>,likes,doLike)}
+            {action(<Repeat2 size={20} color={reposted?'#1FA37A':theme.muted}/>,reposts,()=>setRepostSheet(true))}
+            {action(<Heart size={19} color={liked?'#E5484D':theme.muted} fill={liked?'#E5484D':'transparent'}/>,likes,doLike)}
             {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,0,doSave)}
             {action(<Eye size={18} color={theme.muted}/>,post.views,openPost)}
             {action(<ShareIcon size={18} color={theme.muted}/>,0,()=>setShare(true))}
@@ -152,7 +152,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
       </Animated.View>
     </GestureDetector>
     <Sheet visible={menu} onClose={()=>setMenu(false)}>
-      <View style={{gap:2}}>
+      <View style={{gap:4}}>
         <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>Opções do post · @{post.author.username}</Text>
         {opt(<Bookmark size={21} color={theme.text}/>,saved?'Remover dos salvos':'Salvar',async()=>{ await doSave(); return saved?'Removido dos salvos.':'Salvo em Salvos.'; })}
         {opt(<Link2 size={21} color={theme.text}/>,'Copiar link do post',async()=>{
@@ -188,7 +188,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
       </View>
     </Sheet>
     <Sheet visible={share} onClose={()=>setShare(false)}>
-      <View style={{gap:2}}>
+      <View style={{gap:4}}>
         <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>Compartilhar post</Text>
         {shareOpt(<Link2 size={21} color={theme.text}/>,'Copiar link do post',postShareUrl(post.id))}
         {shareOpt(<Copy size={21} color={theme.text}/>,'Copiar texto',post.text||postShareUrl(post.id))}
@@ -197,14 +197,14 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
       </View>
     </Sheet>
     <Sheet visible={repostSheet} onClose={()=>setRepostSheet(false)}>
-      <View style={{gap:2}}>
+      <View style={{gap:4}}>
         <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>Repostar</Text>
         <Pressable onPress={async()=>{ setRepostSheet(false); await doRepost(); }}
-          style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:13}}>
+          style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:12}}>
           <Repeat2 size={21} color={theme.text}/>
           <Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>{reposted?'Desfazer repost':'Repostar'}</Text></Pressable>
         <Pressable onPress={()=>{ setRepostSheet(false); router.push(`/compor?quote=${post.id}` as any); }}
-          style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:13}}>
+          style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:12}}>
           <Quote size={21} color={theme.text}/>
           <Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>Citar post</Text></Pressable>
       </View>
@@ -220,14 +220,14 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
     return <Pressable key={label} onPress={async()=>{ setShare(false);
         if(message===null){ await doSave(); onActionError?.(saved?'Removido dos salvos.':'Salvo em Salvos.'); return; }
         await Share.share({message}).catch(()=>{}); }}
-      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:13,opacity:pressed?0.6:1})}>
+      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:12,opacity:pressed?0.6:1})}>
       {icon}<Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text></Pressable>;
   }
   function opt(icon:React.ReactNode,label:string,fn:()=>Promise<string>,danger=false){
     return <Pressable key={label} onPress={async()=>{ setMenu(false);
         try{ const m=await fn(); if(m) onActionError?.(m); refresh(true); }
         catch(e:any){ onActionError?.(e?.message??'Não foi possível agora.'); } }}
-      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:13,opacity:pressed?0.6:1})}>
+      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:12,opacity:pressed?0.6:1})}>
       {icon}<Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text></Pressable>;
   }
 }

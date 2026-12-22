@@ -23,7 +23,7 @@ export default function Monetizacao(){
     <ScreenHeader title="Monetização" subtitle="Gorjetas, assinaturas e repasses"/>
     <ScrollView contentContainerStyle={{paddingBottom:110}}>
       <Notice text={notice} onClose={()=>setNotice(null)}/>
-      <View style={{padding:spacing.lg,gap:6}}>
+      <View style={{padding:spacing.lg,gap:8}}>
         <Text style={{color:theme.text,fontWeight:'800',fontSize:26}}>R$ {Math.max(0,total-paid).toFixed(2).replace('.',',')}</Text>
         <Text style={{color:theme.muted,lineHeight:19}}>
           Saldo de gorjetas registradas ({tips.length}) menos repasses solicitados.

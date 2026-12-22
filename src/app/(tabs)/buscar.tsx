@@ -33,17 +33,17 @@ export default function Buscar(){
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,height:56}}>
       <Avatar user={state.me} size={32} onPress={()=>router.push('/menu' as any)}/>
-      <View style={{flex:1,flexDirection:'row',alignItems:'center',gap:8,backgroundColor:theme.input,borderRadius:radius.pill,paddingHorizontal:14}}>
+      <View style={{flex:1,flexDirection:'row',alignItems:'center',gap:8,backgroundColor:theme.input,borderRadius:radius.pill,paddingHorizontal:16}}>
         <Search size={18} color={theme.muted}/>
         <TextInput value={q} onChangeText={setQ} placeholder="Buscar pessoas, assuntos…" placeholderTextColor={theme.faint}
-          style={{flex:1,color:theme.text,paddingVertical:10,fontSize:14.5}} returnKeyType="search" onSubmitEditing={()=>{ if(q.trim()) saveRecentSearch(q.trim()); }}/>
+          style={{flex:1,color:theme.text,paddingVertical:12,fontSize:14.5}} returnKeyType="search" onSubmitEditing={()=>{ if(q.trim()) saveRecentSearch(q.trim()); }}/>
       </View>
       <Pressable onPress={()=>router.push('/spaces' as any)} hitSlop={8} accessibilityLabel="Spaces"><AudioLines size={24} color={theme.text}/></Pressable>
       <Pressable onPress={()=>router.push('/shorts' as any)} hitSlop={8} accessibilityLabel="Vídeos curtos"><Clapperboard size={24} color={theme.text}/></Pressable>
       <Pressable onPress={()=>router.push('/configuracoes' as any)} hitSlop={8} accessibilityLabel="Configurações"><Settings size={24} color={theme.text}/></Pressable>
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}}
-      contentContainerStyle={{paddingHorizontal:spacing.lg,gap:22,borderBottomWidth:0.5,borderBottomColor:theme.border}}>
+      contentContainerStyle={{paddingHorizontal:spacing.lg,gap:24,borderBottomWidth:0.5,borderBottomColor:theme.border}}>
       {(query?QTABS:CATS).map(c=><Pressable key={c} onPress={()=>query?setQtab(c):setCat(c)} style={{height:50,justifyContent:'center'}}>
         <Text style={{color:(query?qtab:cat)===c?theme.text:theme.muted,fontWeight:(query?qtab:cat)===c?'800':'500',fontSize:15}}>{c}</Text>
         {(query?qtab:cat)===c?<View style={{position:'absolute',bottom:0,left:0,right:0,height:3,borderRadius:2,backgroundColor:theme.tabIndicator}}/>:null}
@@ -58,7 +58,7 @@ export default function Buscar(){
             <Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>Buscas recentes</Text>
             <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
               {state.recentSearches.map(r=><Pressable key={r} onPress={()=>setQ(r)}
-                style={{backgroundColor:theme.button,borderRadius:999,paddingHorizontal:14,paddingVertical:8}}>
+                style={{backgroundColor:theme.button,borderRadius:999,paddingHorizontal:16,paddingVertical:8}}>
                 <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:13}}>{r}</Text></Pressable>)}
             </View>
           </View>:null}
@@ -73,7 +73,7 @@ export default function Buscar(){
           <Pressable key={u.id||u.username} onPress={()=>router.push(`/perfil/${u.username}` as any)}
             style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingVertical:12}}>
             <Avatar user={u}/><View style={{flex:1}}>
-              <View style={{flexDirection:'row',gap:5,alignItems:'center'}}><Text style={{color:theme.text,fontWeight:'800'}}>{u.name}</Text><Seals user={u}/></View>
+              <View style={{flexDirection:'row',gap:4,alignItems:'center'}}><Text style={{color:theme.text,fontWeight:'800'}}>{u.name}</Text><Seals user={u}/></View>
               <Text style={{color:theme.muted}}>@{u.username}</Text></View>
           </Pressable>))}</View>:null}</View>}
         renderItem={({item})=><PostCard post={item} onActionError={setNotice}/>}

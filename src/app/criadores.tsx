@@ -26,7 +26,7 @@ export default function Criadores(){
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Criadores" subtitle="Assinaturas e gorjetas"/>
     <Notice text={notice} onClose={()=>setNotice(null)}/>
-    <View style={{paddingHorizontal:spacing.lg,paddingTop:10,gap:6}}>
+    <View style={{paddingHorizontal:spacing.lg,paddingTop:12,gap:8}}>
       <Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>Suas gorjetas recebidas</Text>
       <Text style={{color:theme.muted,lineHeight:19}}>
         {received.length} gorjeta(s) · R$ {total.toFixed(2).replace('.',',')} registrados no servidor.
@@ -45,7 +45,7 @@ export default function Criadores(){
         </View>}/>}
       ListEmptyComponent={<EmptyState icon={<BadgeDollarSign size={30} color={theme.muted}/>}
         title="Nenhum criador ainda" body="Quando houver criadores, assine e envie gorjetas aqui."/>}/>
-    <Sheet visible={!!tipTo} onClose={()=>setTipTo(null)}><View style={{gap:14}}>
+    <Sheet visible={!!tipTo} onClose={()=>setTipTo(null)}><View style={{gap:16}}>
       <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
         <Heart size={20} color={theme.text}/>
         <Text style={{color:theme.text,fontWeight:'800',fontSize:18}}>Gorjeta para {tipTo?.name}</Text></View>

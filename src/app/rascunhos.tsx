@@ -23,12 +23,12 @@ export default function Rascunhos(){
     <Tabs items={['Rascunhos','Agendados']} value={tab} set={setTab}/>
     <Notice text={notice} onClose={()=>setNotice(null)}/>
     <FlatList data={list} keyExtractor={d=>d.id} contentContainerStyle={{paddingBottom:110}}
-      renderItem={({item:d})=><View style={{paddingHorizontal:spacing.lg,paddingVertical:16,gap:10,borderBottomWidth:0.5,borderBottomColor:theme.border}}>
+      renderItem={({item:d})=><View style={{paddingHorizontal:spacing.lg,paddingVertical:16,gap:12,borderBottomWidth:0.5,borderBottomColor:theme.border}}>
         <Text style={{color:theme.text,lineHeight:21,fontSize:15}}>{d.text}</Text>
         <Text style={{color:theme.muted,fontSize:13}}>
           {scheduled&&d.scheduledAt?`Agendado para ${new Date(d.scheduledAt).toLocaleString('pt-BR')}`:
             d.createdAt?`Salvo em ${new Date(d.createdAt).toLocaleString('pt-BR')}`:''}</Text>
-        <View style={{flexDirection:'row',gap:10,alignItems:'center'}}>
+        <View style={{flexDirection:'row',gap:12,alignItems:'center'}}>
           <GrayBtn label="Publicar agora" onPress={()=>run(async()=>{
             await createPost(d.text); await deleteDraft(d.id,scheduled); return 'Publicado.'; })}/>
           <Pressable hitSlop={10} onPress={()=>run(async()=>{ await deleteDraft(d.id,scheduled); return 'Excluído.'; })}>
