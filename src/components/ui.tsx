@@ -5,9 +5,13 @@ import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CircleUserRound, RotateCcw } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming, withRepeat, withSequence, withSpring } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming, withRepeat, withSequence, withSpring } from 'react-native-reanimated';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { durations, minTarget, ripple, springs, useReducedMotion } from '@/theme/motion';
+import { ScorpButton } from './buttons';
 import { radius, spacing, useTheme } from '@/theme';
 import type { User } from '@/api/types';
+export { GlassSurface } from './glass';
 
 /** Logo oficial "S" geométrico (favicon.svg do APK original, viewBox 340x440, fill #fff1e7). */
 export function Logo({size=30}:{size?:number}){
@@ -27,7 +31,8 @@ export function Avatar({user,size=42,onPress}:{user?:User|null;size?:number;onPr
     ? <Image source={{uri:user.avatarUrl}} onError={()=>setFailed(true)} style={{width:size,height:size,borderRadius:size/2,backgroundColor:theme.surfaceMuted}} contentFit="cover"/>
     : <View style={{width:size,height:size,borderRadius:size/2,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
         <CircleUserRound size={size*0.72} color={theme.muted}/></View>;
-  return onPress?<Pressable onPress={onPress} hitSlop={6}>{inner}</Pressable>:inner;
+  const slop=Math.max(0,(minTarget-size)/2);
+  return onPress?<Pressable onPress={onPress} hitSlop={slop} accessibilityRole="button" accessibilityLabel={user?.name?`Perfil de ${user.name}`:'Perfil'}>{inner}</Pressable>:inner;
 }
 /** Selo verificado desenhado: medalha preenchida com check vazado (igual ao site). */
 export function SealIcon({color,size=16}:{color:string;size?:number}){
@@ -45,39 +50,26 @@ export function Seals({user,size=16}:{user:User;size?:number}){
     {user.humanReal?<SealIcon size={size} color={theme.human}/>:null}
   </View>;
 }
-/** Micro-interação estilo Meta: encolhe de leve ao tocar (só transform/opacity). */
+/**
+ * Press state obrigatório (HIG) + feedback M3: iOS scale+bounce com spring
+ * espacial rápido; Android ripple. Reduce Motion: sem escala.
+ */
 export function PressableScale({onPress,children,style,disabled,accessibilityLabel}:
   {onPress?:()=>void;children:React.ReactNode;style?:any;disabled?:boolean;accessibilityLabel?:string}){
+  const {theme}=useTheme(); const reduced=useReducedMotion();
   const s=useSharedValue(1);
   const anim=useAnimatedStyle(()=>({transform:[{scale:s.value}]}));
-  return <Animated.View style={anim}><Pressable onPress={onPress} disabled={disabled} accessibilityLabel={accessibilityLabel}
-    onPressIn={()=>{s.value=withTiming(0.96,{duration:90});}}
-    onPressOut={()=>{s.value=withSpring(1,{damping:18,stiffness:320});}}
+  return <Animated.View style={anim}><Pressable onPress={onPress} disabled={disabled}
+    accessibilityRole={onPress?'button':undefined} accessibilityLabel={accessibilityLabel}
+    accessibilityState={{disabled:!!disabled}}
+    android_ripple={ripple(theme.dark?'rgba(255,255,255,0.16)':'rgba(0,0,0,0.10)')}
+    onPressIn={()=>{ if(!reduced) s.value=withSpring(0.96,springs.spatialFast); }}
+    onPressOut={()=>{ if(!reduced) s.value=withSpring(1,springs.spatialFast); }}
     style={style}>{children}</Pressable></Animated.View>;
 }
-/**
- * Liquid Glass (opt-in, desativado por padrão): vidro translúcido com blur,
- * brilho de borda e sombra suave, igual ao iOS novo. Desligado, é só a
- * superfície normal do design do site.
- */
-export function GlassSurface({children,style,corner=999,fallbackBg}:
-  {children?:React.ReactNode;style?:any;corner?:number;fallbackBg?:string}){
-  const {theme,liquidGlass}=useTheme();
-  if(!liquidGlass) return <View style={[{backgroundColor:fallbackBg??theme.button,borderRadius:corner},style]}>{children}</View>;
-  return <BlurView intensity={theme.dark?42:55} tint={theme.dark?'dark':'light'}
-    style={[{borderRadius:corner,overflow:'hidden',borderWidth:1,
-      borderColor:theme.dark?'rgba(255,255,255,0.28)':'rgba(255,255,255,0.65)',
-      backgroundColor:theme.dark?'rgba(255,255,255,0.10)':'rgba(255,255,255,0.35)',
-      shadowColor:'#000',shadowOpacity:0.25,shadowRadius:14,shadowOffset:{width:0,height:6},elevation:6},style]}>
-    {children}</BlurView>;
-}
+/** Botão padrão: primary = filled/prominent (um por tela); resto = tonal. */
 export function GrayButton({label,onPress,primary}:{label:string;onPress:()=>void;primary?:boolean}){
-  const {theme,liquidGlass}=useTheme();
-  if(liquidGlass&&!primary) return <PressableScale onPress={onPress}>
-    <GlassSurface style={{paddingVertical:11,paddingHorizontal:20,alignItems:'center'}}>
-      <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>{label}</Text></GlassSurface></PressableScale>;
-  return <PressableScale onPress={onPress} style={{backgroundColor:primary?theme.text:theme.button,borderRadius:radius.pill,paddingVertical:11,paddingHorizontal:20,alignItems:'center'}}>
-    <Text style={{color:primary?theme.bg:theme.buttonText,fontWeight:'700',fontSize:15}}>{label}</Text></PressableScale>;
+  return <ScorpButton label={label} onPress={onPress} variant={primary?'filled':'tonal'} role={primary?'primary':'normal'}/>;
 }
 export function EmptyState({title,body,icon}:{title:string;body?:string;icon?:React.ReactNode}){
   const {theme}=useTheme();
@@ -90,13 +82,13 @@ export function ErrorState({message,onRetry}:{message:string;onRetry:()=>void}){
   return <View style={{padding:spacing.xl,alignItems:'center',gap:12}}>
     <Text style={{color:theme.text,fontWeight:'800',fontSize:17,textAlign:'center'}}>Não deu para carregar</Text>
     <Text style={{color:theme.muted,textAlign:'center',lineHeight:20}}>{message}</Text>
-    <Pressable onPress={onRetry} style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:theme.button,borderRadius:radius.pill,paddingVertical:10,paddingHorizontal:18}}>
-      <RotateCcw size={16} color={theme.buttonText}/><Text style={{color:theme.buttonText,fontWeight:'700'}}>Tentar de novo</Text></Pressable>
+    <ScorpButton label="Tentar de novo" onPress={onRetry} variant="tonal"
+      icon={<RotateCcw size={16} color={theme.buttonText}/>}/>
   </View>;
 }
 export function SkeletonPosts({count=3}:{count?:number}){
-  const {theme}=useTheme(); const o=useSharedValue(0.45);
-  useEffect(()=>{o.value=withRepeat(withSequence(withTiming(0.9,{duration:650}),withTiming(0.45,{duration:650})),-1);},[o]);
+  const {theme}=useTheme(); const o=useSharedValue(0.45); const reduced=useReducedMotion();
+  useEffect(()=>{ if(reduced){o.value=0.6;return;} o.value=withRepeat(withSequence(withTiming(0.9,{duration:650}),withTiming(0.45,{duration:650})),-1);},[o,reduced]);
   const anim=useAnimatedStyle(()=>({opacity:o.value}));
   return <Animated.View style={anim}>{Array.from({length:count}).map((_,i)=>(
     <View key={i} style={{flexDirection:'row',gap:12,padding:spacing.lg,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:theme.border}}>
@@ -109,23 +101,52 @@ export function SkeletonPosts({count=3}:{count?:number}){
       </View></View>))}</Animated.View>;
 }
 /**
- * Modal/sheet igual ao site: cinza opaco (nunca transparente nem preto
- * igual ao fundo), arredondado 28px no topo, backdrop escurecido + blur,
- * subindo de baixo, com rolagem quando o conteúdo é alto (opções do post,
- * editar perfil) e fechando ao tocar fora ou no voltar do Android.
+ * Sheet igual ao site (cinza opaco, arredondado, backdrop escurecido+blur)
+ * nas guidelines: sobe de baixo com spring espacial expressive (M3/HIG),
+ * swipe para baixo fecha (arrastar a alça/topo, interativo e cancelável —
+ * soltou antes do limiar, volta com spring), saída mais rápida que a
+ * entrada (emphasized accelerate, 200ms), Reduce Motion = sem deslize.
+ * Fecha tocando fora ou no voltar do Android; teclado sobe junto.
  */
 export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>void;children:React.ReactNode}){
   const {theme,liquidGlass}=useTheme(); const insets=useSafeAreaInsets();
-  const y=useSharedValue(560);
-  useEffect(()=>{ if(visible){ y.value=560; y.value=withSpring(0,{damping:26,stiffness:260,mass:0.9}); } },[visible,y]);
+  const reduced=useReducedMotion();
+  const [mounted,setMounted]=useState(visible);
+  const y=useSharedValue(560); const backdrop=useSharedValue(0);
+  useEffect(()=>{
+    if(visible){ setMounted(true);
+      y.value=reduced?0:560; backdrop.value=reduced?1:0;
+      if(!reduced){ y.value=withSpring(0,springs.spatialExpressive);
+        backdrop.value=withSpring(1,springs.effects); }
+    } else if(mounted){
+      if(reduced){ setMounted(false); return; }
+      backdrop.value=withTiming(0,{duration:durations.emphasizedOut});
+      y.value=withTiming(560,{duration:durations.emphasizedOut},(done)=>{
+        if(done) runOnJS(setMounted)(false); });
+    }
+  },[visible]); // eslint-disable-line react-hooks/exhaustive-deps
   const anim=useAnimatedStyle(()=>({transform:[{translateY:y.value}]}));
-  return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+  const fade=useAnimatedStyle(()=>({opacity:backdrop.value}));
+  const close=()=>onClose();
+  const pan=Gesture.Pan()
+    .onUpdate((e)=>{ y.value=Math.max(0,e.translationY); })
+    .onEnd((e)=>{
+      if(e.translationY>110||e.velocityY>900){
+        backdrop.value=withTiming(0,{duration:durations.emphasizedOut});
+        y.value=withTiming(560,{duration:durations.emphasizedOut},(done)=>{
+          if(done) runOnJS(close)(); });
+      } else { y.value=withSpring(0,springs.spatialStandard); }
+    });
+  if(!mounted) return null;
+  return <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={0} style={{flex:1,justifyContent:'flex-end'}}>
-      <BlurView intensity={theme.dark?36:28} tint={theme.dark?'dark':'light'}
-        style={{position:'absolute',top:0,left:0,right:0,bottom:0}}/>
-      <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:theme.overlay}}
-        onPress={onClose} accessibilityLabel="Fechar"/>
-      <Animated.View style={[{maxHeight:'88%',paddingTop:10,
+      <Animated.View style={[{position:'absolute',top:0,left:0,right:0,bottom:0},fade]}>
+        <BlurView intensity={theme.dark?36:28} tint={theme.dark?'dark':'light'}
+          style={{position:'absolute',top:0,left:0,right:0,bottom:0}}/>
+        <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:theme.overlay}}
+          onPress={onClose} accessibilityLabel="Fechar" accessibilityRole="button"/>
+      </Animated.View>
+      <Animated.View style={[{maxHeight:'88%',
         ...(liquidGlass
           ? {marginHorizontal:10,marginBottom:insets.bottom+10,borderRadius:34,overflow:'hidden' as const,
              borderWidth:1,borderColor:theme.dark?'rgba(255,255,255,0.28)':'rgba(255,255,255,0.65)'}
@@ -133,8 +154,12 @@ export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>vo
         {liquidGlass?<BlurView intensity={theme.dark?48:60} tint={theme.dark?'dark':'light'}
           style={{position:'absolute',top:0,left:0,right:0,bottom:0,
             backgroundColor:theme.dark?'rgba(36,38,43,0.55)':'rgba(255,255,255,0.45)'}}/>:null}
-        <View style={{alignSelf:'center',width:42,height:5,borderRadius:3,
-          backgroundColor:theme.dark?'rgba(255,255,255,0.28)':'rgba(0,0,0,0.22)',marginBottom:8}}/>
+        <GestureDetector gesture={pan}>
+          <View style={{paddingTop:10,paddingBottom:14,alignItems:'center'}} accessibilityLabel="Arraste para fechar">
+            <View style={{width:42,height:5,borderRadius:3,
+              backgroundColor:theme.dark?'rgba(255,255,255,0.28)':'rgba(0,0,0,0.22)'}}/>
+          </View>
+        </GestureDetector>
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
           contentContainerStyle={{paddingHorizontal:spacing.xl,paddingBottom:spacing.xl+insets.bottom}}>
           {children}
@@ -142,7 +167,7 @@ export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>vo
       </Animated.View>
     </KeyboardAvoidingView></Modal>;
 }
-/** Confirmação no mesmo sheet cinza do site (excluir, bloquear, encerrar…). */
+/** Confirmação no mesmo sheet: ação filled (ou destructive) + cancelar tonal. */
 export function ConfirmSheet({visible,title,body,confirmLabel,danger,onConfirm,onClose,busy}:
   {visible:boolean;title:string;body?:string;confirmLabel:string;danger?:boolean;
    onConfirm:()=>void;onClose:()=>void;busy?:boolean}){
@@ -151,16 +176,9 @@ export function ConfirmSheet({visible,title,body,confirmLabel,danger,onConfirm,o
     <View style={{gap:12}}>
       <Text style={{color:theme.text,fontWeight:'800',fontSize:19,lineHeight:25}}>{title}</Text>
       {body?<Text style={{color:theme.muted,lineHeight:20}}>{body}</Text>:null}
-      <Pressable onPress={onConfirm} disabled={busy}
-        style={({pressed})=>({backgroundColor:danger?theme.danger:theme.publish,borderRadius:radius.pill,
-          height:50,alignItems:'center',justifyContent:'center',opacity:pressed||busy?0.7:1})}>
-        <Text style={{color:danger?'#fff':theme.publishText,fontWeight:'800',fontSize:15}}>{confirmLabel}</Text>
-      </Pressable>
-      <Pressable onPress={onClose} disabled={busy}
-        style={({pressed})=>({backgroundColor:theme.button,borderRadius:radius.pill,height:50,
-          alignItems:'center',justifyContent:'center',opacity:pressed?0.7:1})}>
-        <Text style={{color:theme.buttonText,fontWeight:'800',fontSize:15}}>Cancelar</Text>
-      </Pressable>
+      <ScorpButton label={confirmLabel} onPress={onConfirm} busy={busy}
+        variant="filled" role={danger?'destructive':'primary'}/>
+      <ScorpButton label="Cancelar" onPress={onClose} disabled={busy} variant="tonal" role="cancel"/>
     </View>
   </Sheet>;
 }

@@ -4,10 +4,11 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { BarChart3, Bookmark, Copy, Eye, EyeOff, Flag, Heart, Link2, MessageCircle, MoreHorizontal, Pin, Quote, Repeat2, Rocket, Share as ShareIcon, ThumbsDown, Trash2, UserMinus, UserPlus, Users, VolumeX } from 'lucide-react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { bookmarkPost, boostPost, deletePost, dislikePost, hidePost, likePost, postShareUrl, reportPost, repostPost, toggleBlockUser, toggleFollow, toggleMuteUser, togglePinPost, votePoll } from '@/api/client';
 import type { Post } from '@/api/types';
 import { spacing, useTheme } from '@/theme';
+import { minTarget, ripple, springs, useReducedMotion } from '@/theme/motion';
 import { Avatar, ConfirmSheet, Seals, Sheet } from './ui';
 import { FeedVideo } from './FeedVideo';
 import { MediaFullscreen } from './MediaFullscreen';
@@ -38,13 +39,17 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
   const [reposted,setReposted]=useState(!!post.reposted); const [reposts,setReposts]=useState(post.reposts);
   const [saved,setSaved]=useState(!!post.bookmarked);
   const x=useSharedValue(0);
+  const reduced=useReducedMotion(); const likePop=useSharedValue(1);
+  const likeAnim=useAnimatedStyle(()=>({transform:[{scale:likePop.value}]}));
   const doLike=async()=>{ const next=!liked; setLiked(next); setLikes(v=>v+(next?1:-1));
+    if(next&&!reduced) likePop.value=withSequence(
+      withSpring(1.35,springs.spatialFast),withSpring(1,springs.spatialFast));
     try{ await likePost(post.id); }catch(e:any){ setLiked(!next); setLikes(v=>v+(next?-1:1)); onActionError?.(e?.message??'Não foi possível curtir agora.'); } };
   const doRepost=async()=>{ const next=!reposted; setReposted(next); setReposts(v=>v+(next?1:-1));
     try{ await repostPost(post.id); }catch(e:any){ setReposted(!next); setReposts(v=>v+(next?-1:1)); onActionError?.(e?.message??'Não foi possível repostar agora.'); } };
   const pan=Gesture.Pan().enabled(swipeGestures).activeOffsetX([-24,24]).failOffsetY([-16,16])
     .onUpdate(e=>{ x.value=Math.max(-96,Math.min(96,e.translationX)); })
-    .onEnd(e=>{ if(e.translationX>72) runOnJS(doLike)(); else if(e.translationX<-72) runOnJS(doRepost)(); x.value=withSpring(0); });
+    .onEnd(e=>{ if(e.translationX>72) runOnJS(doLike)(); else if(e.translationX<-72) runOnJS(doRepost)(); x.value=withSpring(0,springs.spatialStandard); });
   const cardAnim=useAnimatedStyle(()=>({transform:[{translateX:x.value}]}));
   const likeBox=useAnimatedStyle(()=>({opacity:x.value>8?Math.min(1,x.value/56):0}));
   const repostBox=useAnimatedStyle(()=>({opacity:x.value<-8?Math.min(1,-x.value/56):0}));
@@ -52,8 +57,12 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
     try{ await bookmarkPost(post.id); }catch(e:any){ setSaved(!next); onActionError?.(e?.message??'Não foi possível salvar agora.'); } };
   const openPost=()=>router.push(`/post/${post.id}` as any);
   const openProfile=()=>{ if(post.author.username) router.push(`/perfil/${post.author.username}` as any); };
-  const action=(icon:React.ReactNode,count:number,onPress:()=>void)=>(
-    <Pressable onPress={onPress} hitSlop={8} style={{flexDirection:'row',alignItems:'center',gap:5,minWidth:52}}>
+  const action=(label:string,icon:React.ReactNode,count:number,onPress:()=>void)=>(
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
+      android_ripple={ripple(theme.dark?'rgba(255,255,255,0.14)':'rgba(0,0,0,0.08)',true)}
+      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:5,minWidth:52,
+        minHeight:minTarget,marginVertical:-8,opacity:pressed?0.55:1,
+        transform:[{scale:pressed?0.92:1}]})}>
       {icon}<Text style={{color:theme.muted,fontSize:13}}>{fmt(count)}</Text></Pressable>);
   return <View style={{borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:theme.border,backgroundColor:theme.bg}}>
     <Animated.View style={[{position:'absolute',left:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:10},likeBox]}>
@@ -71,7 +80,10 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
               <Text style={{color:theme.muted,fontSize:14}}>@{post.author.username}{post.createdAt?` · ${timeAgo(post.createdAt)}`:''}</Text>
               {post.pinned?<Text style={{color:theme.muted,fontSize:12,fontWeight:'700'}}>· Fixado</Text>:null}
             </Pressable>
-            <Pressable onPress={()=>setMenu(true)} hitSlop={10} accessibilityLabel="Opções do post">
+            <Pressable onPress={()=>setMenu(true)} accessibilityLabel="Opções do post" accessibilityRole="button"
+              android_ripple={ripple(theme.dark?'rgba(255,255,255,0.14)':'rgba(0,0,0,0.08)',true)}
+              style={({pressed})=>({width:minTarget,height:minTarget,marginVertical:-12,marginRight:-12,
+                alignItems:'center',justifyContent:'center',opacity:pressed?0.55:1})}>
               <MoreHorizontal size={20} color={theme.muted}/></Pressable>
           </View>
           {(post.boosted||post.visibility==='close_friends'||post.isArticle||post.communityId||post.location)?
@@ -141,12 +153,12 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
               {q.imageUrl?<Pressable onPress={()=>setLightbox(q.imageUrl??null)}><Image source={{uri:q.imageUrl}} style={{width:'100%',aspectRatio:16/9,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>:null}
             </Pressable>; })():null}
           {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',marginTop:10,paddingRight:8}}>
-            {action(<MessageCircle size={19} color={theme.muted}/>,post.comments,openPost)}
-            {action(<Repeat2 size={20} color={reposted?'#00BA7C':theme.muted}/>,reposts,()=>setRepostSheet(true))}
-            {action(<Heart size={19} color={liked?'#F4212E':theme.muted} fill={liked?'#F4212E':'transparent'}/>,likes,doLike)}
-            {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,0,doSave)}
-            {action(<Eye size={18} color={theme.muted}/>,post.views,openPost)}
-            {action(<ShareIcon size={18} color={theme.muted}/>,0,()=>setShare(true))}
+            {action('Comentar',<MessageCircle size={19} color={theme.muted}/>,post.comments,openPost)}
+            {action('Repostar',<Repeat2 size={20} color={reposted?'#00BA7C':theme.muted}/>,reposts,()=>setRepostSheet(true))}
+            {action('Curtir',<Animated.View style={likeAnim}><Heart size={19} color={liked?'#F4212E':theme.muted} fill={liked?'#F4212E':'transparent'}/></Animated.View>,likes,doLike)}
+            {action('Salvar',<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,0,doSave)}
+            {action('Visualizações',<Eye size={18} color={theme.muted}/>,post.views,openPost)}
+            {action('Compartilhar',<ShareIcon size={18} color={theme.muted}/>,0,()=>setShare(true))}
           </View>:null}
         </View>
       </Animated.View>
