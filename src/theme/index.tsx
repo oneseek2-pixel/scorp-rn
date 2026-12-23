@@ -20,9 +20,9 @@ export interface Theme {
   tabIndicator: string; logo: string; verifiedBlue: string; bannerEmpty: string;
 }
 export const themes: Record<ThemeName, Theme> = {
-  preto: { name:'preto', dark:true, bg:'#0B0C0E', surface:'#17191D', surfaceMuted:'#1F2227', modal:'#232529', text:'#EDEEF0', muted:'#9BA1A8', faint:'#767D86', border:'#26292F', button:'#2B2E34', buttonText:'#EDEEF0', publish:'#F2F3F5', publishText:'#141619', input:'#17191D', skeleton:'#1C1F24', overlay:'rgba(0,0,0,0.62)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#EDEEF0', logo:'#FFF1E7', verifiedBlue:'#1D9BF0', bannerEmpty:'#141619' },
-  cinza: { name:'cinza', dark:true, bg:'#202329', surface:'#282C33', surfaceMuted:'#2F343D', modal:'#262A31', text:'#F2F3F5', muted:'#B4BAC3', faint:'#9299A4', border:'rgba(255,255,255,0.10)', button:'#353B45', buttonText:'#F2F3F5', publish:'#F2F3F5', publishText:'#1B1E23', input:'#2F343D', skeleton:'#2F343D', overlay:'rgba(12,14,17,0.58)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#F2F3F5', logo:'#FFF1E7', verifiedBlue:'#1D9BF0', bannerEmpty:'#262A31' },
-  branco:{ name:'branco',dark:false,bg:'#FCFCFD', surface:'#F4F5F7', surfaceMuted:'#ECEEF1', modal:'#F2F3F5', text:'#17191D', muted:'#565D66', faint:'#767D86', border:'#E3E6EA', button:'#ECEEF1', buttonText:'#17191D', publish:'#17191D', publishText:'#FFFFFF', input:'#ECEEF1', skeleton:'#ECEEF1', overlay:'rgba(20,22,25,0.40)', danger:'#C62F3B', human:'#9333EA', tabIndicator:'#17191D', logo:'#17191D', verifiedBlue:'#0D6EBD', bannerEmpty:'#ECEEF1' },
+  preto: { name:'preto', dark:true, bg:'#0B0C0E', surface:'#17191D', surfaceMuted:'#1F2227', modal:'#2A2D31', text:'#EDEEF0', muted:'#9BA1A8', faint:'#767D86', border:'#26292F', button:'#2B2E34', buttonText:'#EDEEF0', publish:'#F2F3F5', publishText:'#141619', input:'#17191D', skeleton:'#1C1F24', overlay:'rgba(0,0,0,0.62)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#EDEEF0', logo:'#FFF1E7', verifiedBlue:'#1D9BF0', bannerEmpty:'#141619' },
+  cinza: { name:'cinza', dark:true, bg:'#202329', surface:'#282C33', surfaceMuted:'#2F343D', modal:'#2A2D31', text:'#F2F3F5', muted:'#B4BAC3', faint:'#9299A4', border:'rgba(255,255,255,0.10)', button:'#353B45', buttonText:'#F2F3F5', publish:'#F2F3F5', publishText:'#1B1E23', input:'#2F343D', skeleton:'#2F343D', overlay:'rgba(12,14,17,0.58)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#F2F3F5', logo:'#FFF1E7', verifiedBlue:'#1D9BF0', bannerEmpty:'#262A31' },
+  branco:{ name:'branco',dark:false,bg:'#FCFCFD', surface:'#F4F5F7', surfaceMuted:'#ECEEF1', modal:'#2A2D31', text:'#17191D', muted:'#565D66', faint:'#767D86', border:'#E3E6EA', button:'#ECEEF1', buttonText:'#17191D', publish:'#17191D', publishText:'#FFFFFF', input:'#ECEEF1', skeleton:'#ECEEF1', overlay:'rgba(20,22,25,0.40)', danger:'#C62F3B', human:'#9333EA', tabIndicator:'#17191D', logo:'#17191D', verifiedBlue:'#0D6EBD', bannerEmpty:'#ECEEF1' },
 };
 /** Escala única de espaçamento (sistema visual do Italo): só 4/8/12/16/24/32. */
 export const spacing = { xs:4, sm:8, md:12, lg:16, xl:24, xxl:32 } as const;
@@ -36,8 +36,14 @@ interface Ctx { theme: Theme; themeName: ThemeName; setThemeName:(n:ThemeName)=>
   swipeGestures: boolean; setSwipeGestures:(v:boolean)=>void;
   hideFeedMetrics: boolean; setHideFeedMetrics:(v:boolean)=>void;
   liquidGlass: boolean; setLiquidGlass:(v:boolean)=>void; ready:boolean; }
-const ThemeCtx = createContext<Ctx>({ theme:themes.preto, themeName:'preto', setThemeName:()=>{}, swipeGestures:true, setSwipeGestures:()=>{}, hideFeedMetrics:false, setHideFeedMetrics:()=>{}, liquidGlass:false, setLiquidGlass:()=>{}, ready:false });
+export const ThemeCtx = createContext<Ctx>({ theme:themes.preto, themeName:'preto', setThemeName:()=>{}, swipeGestures:true, setSwipeGestures:()=>{}, hideFeedMetrics:false, setHideFeedMetrics:()=>{}, liquidGlass:false, setLiquidGlass:()=>{}, ready:false });
 export const useTheme = () => useContext(ThemeCtx);
+/** Modal/sheet: cinza opaco #2A2D31 nos TRÊS temas (regra do Italo).
+ *  Dentro do sheet o texto é sempre claro, mesmo no tema branco. */
+export const sheetColors = { bg:'#2A2D31', text:'#F2F3F5', muted:'#B9BFC7', faint:'#9BA1A8',
+  button:'#3A3E45', buttonText:'#F2F3F5', surface:'#34383F', surfaceMuted:'#3A3E45',
+  input:'#34383F', skeleton:'#3A3E45', border:'rgba(255,255,255,0.12)',
+  publish:'#F2F3F5', publishText:'#17191D' } as const;
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [themeName, setName] = useState<ThemeName>('preto');

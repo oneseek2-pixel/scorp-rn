@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { BarChart3, Bookmark, Copy, Eye, EyeOff, Flag, Heart, Link2, MessageCircle, MoreHorizontal, Pin, Quote, Repeat2, Rocket, Share as ShareIcon, ThumbsDown, Trash2, UserMinus, UserPlus, Users, VolumeX } from 'lucide-react-native';
+import { BarChart3, Bookmark, Copy, Eye, EyeOff, Flag, Heart, Link2, MessageCircle, MoreHorizontal, Pin, Play, Quote, Repeat2, Rocket, Share as ShareIcon, ThumbsDown, Trash2, UserMinus, UserPlus, Users, VolumeX } from 'lucide-react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { bookmarkPost, boostPost, deletePost, dislikePost, hidePost, likePost, postShareUrl, reportPost, repostPost, toggleBlockUser, toggleFollow, toggleMuteUser, togglePinPost, votePoll } from '@/api/client';
 import type { Post } from '@/api/types';
 import { spacing, useTheme } from '@/theme';
@@ -18,6 +18,20 @@ function timeAgo(iso?:string){
   const s=Math.max(1,Math.floor((Date.now()-t)/1000));
   if(s<60) return `${s}s`; if(s<3600) return `${Math.floor(s/60)}min`;
   if(s<86400) return `${Math.floor(s/3600)}h`; return `${Math.floor(s/86400)}d`;
+}
+/** Link de vídeo no texto (YouTube, Vimeo, TikTok, arquivo direto…). */
+function videoLinkOf(text:string):{url:string;origin:string;direct:boolean}|null{
+  const m=text.match(/https?:\/\/[^\s]+/i); if(!m) return null;
+  const url=m[0].replace(/[).,!?]+$/,'');
+  const host=url.replace(/^https?:\/\//i,'').split('/')[0].toLowerCase();
+  if(/\.(mp4|mov|webm)(\?|$)/i.test(url)) return {url,origin:'Vídeo',direct:true};
+  if(host.includes('youtube.')||host==='youtu.be') return {url,origin:'YouTube',direct:false};
+  if(host.includes('vimeo.')) return {url,origin:'Vimeo',direct:false};
+  if(host.includes('tiktok.')) return {url,origin:'TikTok',direct:false};
+  if(host.includes('instagram.')&&/\/(reel|tv)\//.test(url)) return {url,origin:'Instagram',direct:false};
+  if((host==='x.com'||host.includes('twitter.'))&&url.includes('/video/')) return {url,origin:'X',direct:false};
+  if(host.includes('twitch.')) return {url,origin:'Twitch',direct:false};
+  return null;
 }
 const fmt=(n:number)=>n>=1000?`${(n/1000).toFixed(1).replace('.',',')} mil`:String(n||'');
 
@@ -38,7 +52,11 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
   const [reposted,setReposted]=useState(!!post.reposted); const [reposts,setReposts]=useState(post.reposts);
   const [saved,setSaved]=useState(!!post.bookmarked);
   const x=useSharedValue(0);
-  const doLike=async()=>{ const next=!liked; setLiked(next); setLikes(v=>v+(next?1:-1));
+  const heartScale=useSharedValue(1);
+  const heartAnim=useAnimatedStyle(()=>({transform:[{scale:heartScale.value}]}));
+  const doLike=async()=>{ const next=!liked;
+    // eslint-disable-next-line react-hooks/immutability -- shared value do reanimated é mutável por design
+    heartScale.value=withSequence(withTiming(1.35,{duration:110}),withSpring(1,{damping:12,stiffness:320})); setLiked(next); setLikes(v=>v+(next?1:-1));
     try{ await likePost(post.id); }catch(e:any){ setLiked(!next); setLikes(v=>v+(next?-1:1)); onActionError?.(e?.message??'Não foi possível curtir agora.'); } };
   const doRepost=async()=>{ const next=!reposted; setReposted(next); setReposts(v=>v+(next?1:-1));
     try{ await repostPost(post.id); }catch(e:any){ setReposted(!next); setReposts(v=>v+(next?-1:1)); onActionError?.(e?.message??'Não foi possível repostar agora.'); } };
@@ -52,9 +70,16 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
     try{ await bookmarkPost(post.id); }catch(e:any){ setSaved(!next); onActionError?.(e?.message??'Não foi possível salvar agora.'); } };
   const openPost=()=>router.push(`/post/${post.id}` as any);
   const openProfile=()=>{ if(post.author.username) router.push(`/perfil/${post.author.username}` as any); };
-  const action=(icon:React.ReactNode,count:number,onPress:()=>void)=>(
-    <Pressable onPress={onPress} hitSlop={8} style={{flexDirection:'row',alignItems:'center',gap:4,minWidth:52}}>
-      {icon}<Text style={{color:theme.muted,fontSize:13}}>{fmt(count)}</Text></Pressable>);
+  // Largura fixa reservada por contador e altura fixa da barra: curtir,
+  // repostar etc. nunca empurram os vizinhos nem fazem o post subir/descer.
+  const action=(icon:React.ReactNode,count:number|null,onPress:()=>void,label:string)=>(
+    <Pressable onPress={onPress} hitSlop={6} accessibilityLabel={label}
+      style={{flexDirection:'row',alignItems:'center',gap:4,height:36,
+        ...(count===null?{width:30}:{flex:1})}}>
+      <View style={{width:20,height:22,alignItems:'center',justifyContent:'center'}}>{icon}</View>
+      {count!==null?<Text numberOfLines={1}
+        style={{color:theme.muted,fontSize:13,width:32,fontVariant:['tabular-nums']}}>{fmt(count)}</Text>:null}
+    </Pressable>);
   return <View style={{borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:theme.border,backgroundColor:theme.bg}}>
     <Animated.View style={[{position:'absolute',left:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},likeBox]}>
       <Heart size={22} color="#E5484D" fill="#E5484D"/></Animated.View>
@@ -65,13 +90,22 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
         <Avatar user={post.author} size={48} onPress={openProfile}/>
         <View style={{flex:1,gap:4}}>
           <View style={{flexDirection:'row',alignItems:'center'}}>
-            <Pressable onPress={openProfile} style={{flex:1,flexDirection:'row',alignItems:'center',gap:4,flexWrap:'wrap'}}>
-              <Text style={{color:theme.text,fontWeight:'800',fontSize:15}}>{post.author.name}</Text>
+            <Pressable onPress={openProfile} style={{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:4}}>
+              <Text numberOfLines={1} style={{color:theme.text,fontWeight:'700',fontSize:15,flexShrink:1}}>{post.author.name}</Text>
               <Seals user={post.author}/>
-              <Text style={{color:theme.muted,fontSize:14}}>@{post.author.username}{post.createdAt?` · ${timeAgo(post.createdAt)}`:''}</Text>
-              {post.pinned?<Text style={{color:theme.muted,fontSize:12,fontWeight:'700'}}>· Fixado</Text>:null}
+              <Text numberOfLines={1} style={{color:theme.muted,fontSize:14,flexShrink:1}}>@{post.author.username}{post.createdAt?` · ${timeAgo(post.createdAt)}`:''}</Text>
+              {post.pinned?<Text style={{color:theme.muted,fontSize:12,fontWeight:'600'}}>· Fixado</Text>:null}
             </Pressable>
-            <Pressable onPress={()=>setMenu(true)} hitSlop={10} accessibilityLabel="Opções do post">
+            <Pressable hitSlop={6} accessibilityLabel="Analisar com o Oscix"
+              onPress={()=>router.push({pathname:'/oscix',params:{postId:post.id,
+                postText:post.text,author:post.author.username,
+                authorName:post.author.name}} as any)}
+              style={{width:28,height:28,borderRadius:999,backgroundColor:theme.button,
+                alignItems:'center',justifyContent:'center',marginLeft:4}}>
+              <Text style={{color:theme.buttonText,fontSize:15,lineHeight:18}}>Ø</Text>
+            </Pressable>
+            <Pressable onPress={()=>setMenu(true)} hitSlop={10} accessibilityLabel="Opções do post"
+              style={{width:28,height:28,alignItems:'center',justifyContent:'center'}}>
               <MoreHorizontal size={20} color={theme.muted}/></Pressable>
           </View>
           {(post.boosted||post.visibility==='close_friends'||post.isArticle||post.communityId||post.location)?
@@ -96,14 +130,32 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
             <Text style={{color:theme.muted,fontSize:12.5,fontWeight:'700'}}>
               Você foi convidado para este collab — responda em Notificações.</Text>:null}
           {post.articleTitle?<Text style={{color:theme.text,fontWeight:'800',fontSize:18,lineHeight:24}} onPress={openPost}>{post.articleTitle}</Text>:null}
-          {post.text?<Text style={{color:theme.text,fontSize:15,lineHeight:21}} onPress={openPost}>
-            {post.text.split(/(#[\p{L}0-9_]+|@[A-Za-z0-9_]+)/gu).map((part,i)=>part.startsWith('@')
+          {(()=>{ const vl=!post.videoUrl?videoLinkOf(post.text):null;
+            const shownText=vl?post.text.replace(vl.url,'').replace(/\n{3,}/g,'\n\n').trim():post.text;
+            return <>
+          {shownText?<Text style={{color:theme.text,fontSize:15,lineHeight:21}} onPress={openPost}>
+            {shownText.split(/(#[\p{L}0-9_]+|@[A-Za-z0-9_]+)/gu).map((part,i)=>part.startsWith('@')
               ?<Text key={i} style={{color:theme.text,fontWeight:'700'}}
                   onPress={()=>router.push(`/perfil/${part.slice(1)}` as any)}>{part}</Text>
               :part.startsWith('#')
               ?<Text key={i} style={{color:theme.text,fontWeight:'700'}}
                   onPress={()=>router.push(`/hashtag/${encodeURIComponent(part.slice(1))}` as any)}>{part}</Text>
               :<Text key={i}>{part}</Text>)}</Text>:null}
+          {vl?(vl.direct
+            ?<FeedVideo url={vl.url}/>
+            :<Pressable onPress={()=>Linking.openURL(vl.url).catch(()=>{})}
+                accessibilityLabel={`Vídeo no ${vl.origin}`}
+                style={{flexDirection:'row',alignItems:'center',gap:12,marginTop:10,
+                  backgroundColor:theme.surface,borderRadius:16,padding:12}}>
+                <View style={{width:44,height:44,borderRadius:999,backgroundColor:theme.button,
+                  alignItems:'center',justifyContent:'center'}}>
+                  <Play size={19} color={theme.buttonText} fill={theme.buttonText}/></View>
+                <View style={{flex:1,minWidth:0,gap:2}}>
+                  <Text style={{color:theme.text,fontWeight:'600',fontSize:14.5}}>Vídeo · {vl.origin}</Text>
+                  <Text numberOfLines={1} style={{color:theme.muted,fontSize:12.5}}>{vl.url}</Text>
+                </View>
+              </Pressable>):null}
+            </>; })()}
           {!post.videoUrl&&post.media.filter(m=>m.type==='image').length?
             <View style={{flexDirection:'row',flexWrap:'wrap',gap:4,marginTop:8,borderRadius:16,overflow:'hidden'}}>
               {post.media.filter(m=>m.type==='image').slice(0,4).map(m=>(
@@ -135,18 +187,20 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
               style={{borderWidth:1,borderColor:theme.border,borderRadius:16,padding:16,marginTop:12,gap:4}}>
               <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
                 <Avatar user={q.author} size={24}/>
-                <Text style={{color:theme.text,fontWeight:'800',fontSize:14}}>{q.author.name}</Text>
-                <Text style={{color:theme.muted,fontSize:13}}>@{q.author.username}</Text></View>
+                <Text numberOfLines={1} style={{color:theme.text,fontWeight:'700',fontSize:14,flexShrink:1}}>{q.author.name}</Text>
+                <Seals user={q.author}/>
+                <Text numberOfLines={1} style={{color:theme.muted,fontSize:13,flexShrink:1}}>@{q.author.username}</Text></View>
               {q.text?<Text style={{color:theme.text,fontSize:14.5,lineHeight:20}} numberOfLines={4}>{q.text}</Text>:null}
-              {q.imageUrl?<Pressable onPress={()=>setLightbox(q.imageUrl??null)}><Image source={{uri:q.imageUrl}} style={{width:'100%',aspectRatio:16/9,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>:null}
+              {q.videoUrl?<FeedVideo url={q.videoUrl} poster={q.imageUrl}/>
+                :q.imageUrl?<Pressable onPress={()=>setLightbox(q.imageUrl??null)}><Image source={{uri:q.imageUrl}} style={{width:'100%',aspectRatio:16/9,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>:null}
             </Pressable>; })():null}
-          {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',marginTop:12,paddingRight:8}}>
-            {action(<MessageCircle size={19} color={theme.muted}/>,post.comments,openPost)}
-            {action(<Repeat2 size={20} color={reposted?'#1FA37A':theme.muted}/>,reposts,()=>setRepostSheet(true))}
-            {action(<Heart size={19} color={liked?'#E5484D':theme.muted} fill={liked?'#E5484D':'transparent'}/>,likes,doLike)}
-            {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,0,doSave)}
-            {action(<Eye size={18} color={theme.muted}/>,post.views,openPost)}
-            {action(<ShareIcon size={18} color={theme.muted}/>,0,()=>setShare(true))}
+          {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',height:36,marginTop:8}}>
+            {action(<MessageCircle size={19} color={theme.muted}/>,post.comments,openPost,'Comentar')}
+            {action(<Repeat2 size={20} color={reposted?'#1FA37A':theme.muted}/>,reposts,()=>setRepostSheet(true),'Repostar')}
+            {action(<Animated.View style={heartAnim}><Heart size={19} color={liked?'#E5484D':theme.muted} fill={liked?'#E5484D':'transparent'}/></Animated.View>,likes,doLike,liked?'Descurtir':'Curtir')}
+            {action(<Eye size={18} color={theme.muted}/>,post.views,openPost,'Visualizações')}
+            {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,null,doSave,saved?'Remover dos salvos':'Salvar')}
+            {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>setShare(true),'Compartilhar')}
           </View>:null}
         </View>
       </Animated.View>

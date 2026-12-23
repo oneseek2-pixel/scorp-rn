@@ -1,85 +1,85 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { AudioLines, BadgeDollarSign, BarChart3, Bell, Bookmark, ChevronRight, CircleHelp, Clapperboard, FileText, Home, Info, KeyRound, List, Mail, Radio, Rows3, Search, Settings, User, UserPlus, Users, UsersRound, Wallet, X } from 'lucide-react-native';
+import { BadgeCheck, Building2, HandCoins, History, LayoutDashboard, List, LogOut, Megaphone, Newspaper, Settings, User, Users, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Avatar, Seals } from '@/components/ui';
+import { logout } from '@/api/client';
+import { Avatar, ConfirmSheet, Seals } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
 import { useTheme } from '@/theme';
 
 /**
- * Menu lateral no estilo do app Muse: limpo, minimalista, com respiro,
- * perfil no topo, secoes agrupadas e itens arredondados bem espacados.
- * Fundo/cores da Scorp (cinza/preto/branco), ponta a ponta na esquerda,
- * pontas arredondadas, sem modal dentro das opcoes.
+ * Menu lateral igual ao site de teste: perfil no topo (sem seguidores/
+ * seguindo), só os 12 botões, sem seções nem divisórias, botões maiores
+ * colados à esquerda, sem negrito e sem caixa no item tocado.
+ * O resto (Vídeos curtos, Spaces, Oscix, Salvos…) mora em
+ * Configurações → Mais.
  */
 export default function Menu(){
-  const {theme}=useTheme(); const {state}=useAppState(); const me=state.me;
+  const {theme}=useTheme(); const {state,setSignedIn}=useAppState(); const me=state.me;
+  const [confirmOut,setConfirmOut]=useState(false);
+  const [leaving,setLeaving]=useState(false);
   const go=(href:string)=>{ router.back(); setTimeout(()=>router.push(href as any),60); };
   const c=theme.text;
 
-  const item=(Icon:any,label:string,href:string)=>(
-    <Pressable key={label} onPress={()=>go(href)} accessibilityRole="button" accessibilityLabel={label}
-      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:12,paddingHorizontal:16,borderRadius:16,backgroundColor:pressed?theme.surface:'transparent'})}>
-      <Icon size={22} strokeWidth={1.8} color={c}/>
-      <Text style={{color:c,fontSize:16,fontWeight:'500',flex:1}}>{label}</Text>
-      <ChevronRight size={17} strokeWidth={1.8} color={theme.faint}/>
+  const item=(Icon:any,label:string,href?:string)=>(
+    <Pressable key={label} onPress={()=>href?go(href):setConfirmOut(true)}
+      accessibilityRole="button" accessibilityLabel={label}
+      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:20,
+        paddingVertical:15,paddingLeft:24,paddingRight:16,opacity:pressed?0.55:1})}>
+      <Icon size={26} strokeWidth={1.7} color={c}/>
+      <Text style={{color:c,fontSize:18,fontWeight:'500'}}>{label}</Text>
     </Pressable>);
 
-  const section=(title:string)=>(
-    <Text style={{color:theme.muted,fontSize:12,fontWeight:'600',letterSpacing:0.6,textTransform:'uppercase',marginTop:24,marginBottom:8,paddingHorizontal:16}}>{title}</Text>);
+  const doLogout=async()=>{
+    setLeaving(true);
+    try{ await logout(); }catch{}
+    setSignedIn(false); setConfirmOut(false); setLeaving(false);
+    router.back(); setTimeout(()=>router.replace('/login' as any),60);
+  };
 
-  return <View style={{flex:1,backgroundColor:theme.overlay}}>
-    <SafeAreaView style={{flex:1,width:'88%',maxWidth:360,backgroundColor:theme.bg,borderTopRightRadius:24,borderBottomRightRadius:24,overflow:'hidden'}}>
+  return <View style={{flex:1,flexDirection:'row',backgroundColor:theme.overlay}}>
+    <SafeAreaView style={{width:'86%',maxWidth:350,backgroundColor:theme.bg}}>
       {/* Perfil no topo */}
-      <View style={{flexDirection:'row',alignItems:'flex-start',paddingHorizontal:24,paddingTop:16,paddingBottom:8}}>
-        <Pressable onPress={()=>go(me?'/(tabs)/perfil':'/login')} accessibilityRole="button" style={{flex:1,gap:12}}>
+      <View style={{flexDirection:'row',alignItems:'flex-start',paddingLeft:24,paddingRight:16,paddingTop:16,paddingBottom:12}}>
+        <Pressable onPress={()=>go(me?'/(tabs)/perfil':'/login')} accessibilityRole="button"
+          accessibilityLabel={me?`Perfil de ${me.name}`:'Entrar'} style={{flex:1,gap:12}}>
           <Avatar user={me} size={54}/>
-          {me?<View style={{gap:4}}>
-            <View style={{flexDirection:'row',gap:8,alignItems:'center'}}><Text style={{color:c,fontWeight:'700',fontSize:18}}>{me.name}</Text><Seals user={me}/></View>
+          {me?<View style={{gap:3}}>
+            <View style={{flexDirection:'row',gap:6,alignItems:'center'}}>
+              <Text style={{color:c,fontWeight:'600',fontSize:17}}>{me.name}</Text><Seals user={me}/>
+            </View>
             <Text style={{color:theme.muted,fontSize:14}}>@{me.username}</Text>
-            <Text style={{color:theme.muted,fontSize:13,marginTop:4}}><Text style={{color:c,fontWeight:'700'}}>{me.following??0}</Text> Seguindo · <Text style={{color:c,fontWeight:'700'}}>{me.followers??0}</Text> Seguidores</Text>
           </View>
-          :<Text style={{color:c,fontWeight:'700',fontSize:18}}>Entrar</Text>}
+          :<Text style={{color:c,fontWeight:'600',fontSize:17}}>Entrar</Text>}
         </Pressable>
         <Pressable onPress={()=>router.back()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Fechar menu"
-          style={({pressed})=>({width:36,height:36,borderRadius:16,alignItems:'center',justifyContent:'center',backgroundColor:pressed?theme.surface:theme.surfaceMuted})}>
-          <X size={19} strokeWidth={1.9} color={c}/>
+          style={({pressed})=>({width:36,height:36,borderRadius:18,alignItems:'center',justifyContent:'center',
+            backgroundColor:pressed?theme.surface:theme.surfaceMuted})}>
+          <X size={19} strokeWidth={1.8} color={c}/>
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={{paddingHorizontal:12,paddingBottom:32}} showsVerticalScrollIndicator={false}>
-        {section('Navegar')}
-        {item(Home,'Página Inicial','/(tabs)')}
-        {item(Search,'Explorar','/(tabs)/buscar')}
-        {item(Clapperboard,'Vídeos curtos','/shorts')}
-        {item(Bell,'Notificações','/notificacoes')}
-        {item(Mail,'Mensagens','/(tabs)/mensagens')}
-
-        {section('Comunidade')}
-        {item(Users,'Comunidades','/comunidades')}
-        {item(AudioLines,'Spaces','/spaces')}
-        {item(Radio,'Ao Vivo','/ao-vivo')}
-        {item(List,'Listas','/listas')}
-        {item(Rows3,'Timelines','/timelines')}
-
-        {section('Você')}
+      <ScrollView contentContainerStyle={{paddingBottom:32}} showsVerticalScrollIndicator={false}>
         {item(User,'Perfil','/(tabs)/perfil')}
-        {item(Bookmark,'Salvos','/salvos')}
-        {item(FileText,'Rascunhos','/rascunhos')}
-        {item(UserPlus,'Conectar','/conectar')}
-        {item(BadgeDollarSign,'Criadores','/criadores')}
-        {item(Wallet,'Monetização','/monetizacao')}
-        {item(BarChart3,'Análises','/analises')}
-        {item(KeyRound,'Premium','/premium')}
-
-        {section('Conta')}
-        {item(Settings,'Configurações','/configuracoes')}
-        {item(CircleHelp,'Central de Ajuda','/ajuda')}
-        {item(UsersRound,'Contas','/contas')}
-        {item(Info,'Informações','/informacoes')}
-        {item(Info,'Sobre','/sobre')}
+        {item(BadgeCheck,'Premium','/premium')}
+        {item(Newspaper,'Artigos','/artigos')}
+        {item(List,'Listas','/listas')}
+        {item(HandCoins,'S9 · Gorjetas','/s9')}
+        {item(Users,'Comunidades','/comunidades')}
+        {item(History,'História','/historia')}
+        {item(LayoutDashboard,'Creator Studio','/creator-studio')}
+        {item(Building2,'Empresas','/empresas')}
+        {item(Megaphone,'Ads','/ads')}
+        {item(Settings,'Configurações e privacidade','/configuracoes')}
+        {item(LogOut,'Sair')}
       </ScrollView>
     </SafeAreaView>
+    <Pressable style={{flex:1}} onPress={()=>router.back()} accessibilityLabel="Fechar menu"/>
+    <ConfirmSheet visible={confirmOut} title="Sair da conta?"
+      body={me?`Você sai de @${me.username} neste aparelho. Para voltar, é só entrar de novo.`
+        :'Você está como visitante. Quer ir para a tela de entrada?'}
+      confirmLabel="Sair" danger busy={leaving}
+      onConfirm={doLogout} onClose={()=>setConfirmOut(false)}/>
   </View>;
 }

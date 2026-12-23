@@ -61,7 +61,9 @@ const num=(v:any)=>typeof v==='number'&&Number.isFinite(v)?v:Array.isArray(v)?v.
 export function absUrl(u?:string):string|undefined{
   if(!u) return undefined;
   if(u.includes('default_avatar')) return undefined;
-  if(u.startsWith('http://')||u.startsWith('https://')||u.startsWith('data:')||u.startsWith('blob:')) return u;
+  // blob: salvo no estado é de uma sessão web morta, nunca carrega no app
+  if(u.startsWith('blob:')) return undefined;
+  if(u.startsWith('http://')||u.startsWith('https://')||u.startsWith('data:')) return u;
   const clean=u.replace(/^\.\//,'/').replace(/^\/scorp-teste(?=\/api\/)/,'');
   return `${API_BASE}${clean.startsWith('/')?'':'/'}${clean}`;
 }
@@ -80,7 +82,12 @@ export function normalizeUser(raw:any,edges?:Record<string,string[]>):User{
     // Site: Premium ativo = selo azul mesmo se verified vier "none";
     // dourado/cinza explícitos vencem. hideVerifiedBadge esconde o azul.
     verified:(()=>{ const v=raw.verifiedOverride??raw.verified;
-      if(v==='gold'||v==='gray') return v;
+      // selo dourado SÓ @scorp e @oscix; gold vindo do servidor em outra
+      // conta vira azul; cinza só quando o dado vem gray (governo/org.)
+      const uname=(str(raw.username)??str(raw.handle)??'').replace(/^@/,'').toLowerCase();
+      if(uname==='scorp'||uname==='oscix') return 'gold';
+      if(v==='gray') return v;
+      if(v==='gold') return 'blue';
       if(raw.hideVerifiedBadge) return undefined;
       const prem=!!raw.premium||(!!raw.premiumTier&&raw.premiumTier!=='none');
       if(v==='blue'||v===true||prem) return 'blue';

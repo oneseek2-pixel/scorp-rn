@@ -3,8 +3,9 @@ import { ActivityIndicator, FlatList, Pressable, Share, Text, TextInput, View } 
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Ban, CalendarDays, Camera, ChevronDown, ChevronLeft, Flag, Link2, MapPin, MessageCircle, MoreHorizontal, Search, Settings, Share as ShareIcon, VolumeX } from 'lucide-react-native';
+import { Ban, Bell, BellRing, CalendarDays, Camera, ChevronDown, ChevronLeft, Flag, Link2, MapPin, MessageCircle, MoreHorizontal, Search, Settings, Share as ShareIcon, VolumeX } from 'lucide-react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { reportPost, startConversation, toggleBlockUser, toggleFollow, toggleMuteUser, updateProfile, uploadMedia } from '@/api/client';
 import type { Post, User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
@@ -27,7 +28,17 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   const [avatarPreview,setAvatarPreview]=useState<string|null>(null);
   const [bannerPreview,setBannerPreview]=useState<string|null>(null);
   const [location,setLocation]=useState(''); const [website,setWebsite]=useState('');
-  const [options,setOptions]=useState(false); const [birthDate,setBirthDate]=useState(''); const [full,setFull]=useState<string|null>(null);
+  const [options,setOptions]=useState(false);
+  const [notify,setNotify]=useState(false);
+  const notifyKey=user?`scorp.profileNotify.${user.username}`:null;
+  useEffect(()=>{ if(!notifyKey) return; let alive=true;
+    AsyncStorage.getItem(notifyKey)
+      .then(v=>{ if(alive) setNotify(v==='1'); }).catch(()=>{});
+    return ()=>{ alive=false; }; },[notifyKey]);
+  const toggleNotify=()=>{ if(!user) return; const next=!notify; setNotify(next);
+    AsyncStorage.setItem(`scorp.profileNotify.${user.username}`,next?'1':'0').catch(()=>{});
+    setMsg(next?`Você vai receber avisos dos posts de @${user.username}.`
+      :`Avisos de @${user.username} desligados.`); }; const [birthDate,setBirthDate]=useState(''); const [full,setFull]=useState<string|null>(null);
   useEffect(()=>{ if(user&&state.me) setFollowing((state.followEdges[state.me.id]??[]).includes(user.id)); },
     [user?.id,state.me?.id,state.followEdges]);
   if(!user) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
@@ -124,19 +135,27 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
             <Camera size={14} color={theme.text}/></View>:null}
         </Pressable>
         <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
-          {!isMe?<Pressable onPress={()=>setOptions(true)} hitSlop={6} accessibilityLabel="Opções do perfil"
-            style={{borderWidth:1,borderColor:theme.border,borderRadius:999,padding:8}}>
-            <MoreHorizontal size={18} color={theme.text}/></Pressable>:null}
-          {!isMe?<Pressable onPress={doMessage} disabled={busy} hitSlop={6}
-            style={{borderWidth:1,borderColor:theme.border,borderRadius:999,padding:8}}>
-            <MessageCircle size={18} color={theme.text}/></Pressable>:null}
-          <Pressable onPress={isMe?openEdit:doFollow} disabled={busy}
-            style={{backgroundColor:isMe||following?theme.button:theme.text,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:16,minWidth:96,alignItems:'center'}}>
-            {busy?<ActivityIndicator color={theme.muted}/>:<Text style={{color:isMe||following?theme.buttonText:theme.bg,fontWeight:'800'}}>
-              {isMe?'Editar perfil':following?'Seguindo':'Seguir'}</Text>}</Pressable>
+          {!isMe?<>
+            <Pressable onPress={toggleNotify} hitSlop={6}
+              accessibilityLabel={notify?'Desligar avisos deste perfil':'Ligar avisos deste perfil'}
+              accessibilityState={{selected:notify}}
+              style={{width:38,height:38,borderRadius:999,backgroundColor:theme.button,
+                alignItems:'center',justifyContent:'center'}}>
+              {notify?<BellRing size={18} color={theme.buttonText}/>
+                :<Bell size={18} color={theme.buttonText}/>}</Pressable>
+            <Pressable onPress={()=>setOptions(true)} hitSlop={6} accessibilityLabel="Opções do perfil"
+              style={{width:38,height:38,borderRadius:999,backgroundColor:theme.button,
+                alignItems:'center',justifyContent:'center'}}>
+              <MoreHorizontal size={18} color={theme.buttonText}/></Pressable>
+          </>:<Pressable onPress={openEdit} disabled={busy}
+            style={{backgroundColor:theme.button,borderRadius:radius.pill,height:38,paddingHorizontal:16,justifyContent:'center'}}>
+            <Text style={{color:theme.buttonText,fontWeight:'600',fontSize:14}}>Editar perfil</Text></Pressable>}
         </View>
       </View>
-      <View style={{flexDirection:'row',gap:8,alignItems:'center'}}><Text style={{color:theme.text,fontWeight:'800',fontSize:20}}>{user.name}</Text><Seals user={user}/></View>
+      <View style={{flexDirection:'row',gap:6,alignItems:'center'}}>
+        <Text numberOfLines={1} style={{color:theme.text,fontWeight:'700',fontSize:20,flexShrink:1}}>{user.name}</Text>
+        <Seals user={user}/>
+      </View>
       <Text style={{color:theme.muted}}>@{user.username}</Text>
       {user.humanReal?<View style={{alignSelf:'flex-start',backgroundColor:theme.surface,borderRadius:radius.pill,paddingVertical:4,paddingHorizontal:12}}>
         <Text style={{color:theme.human,fontWeight:'700',fontSize:12}}>Humano real</Text></View>:null}
@@ -154,12 +173,29 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
           <Text style={{color:theme.muted}}><Text style={{color:theme.text,fontWeight:'800'}}>{user.followers??0}</Text> Seguidores</Text></Pressable>
         <Text style={{color:theme.muted}}><Text style={{color:theme.text,fontWeight:'800'}}>{mine.filter(p=>!p.replyToId).length}</Text> Posts</Text>
       </View>
+      {!isMe?<View style={{flexDirection:'row',gap:10,paddingTop:6}}>
+        <Pressable onPress={doMessage} disabled={busy} accessibilityLabel="Mensagem"
+          style={{flex:1,height:44,borderRadius:radius.pill,backgroundColor:theme.button,
+            flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8}}>
+          <MessageCircle size={17} color={theme.buttonText}/>
+          <Text style={{color:theme.buttonText,fontWeight:'600',fontSize:14.5}}>Mensagem</Text>
+        </Pressable>
+        <Pressable onPress={doFollow} disabled={busy}
+          accessibilityLabel={following?'Seguindo':'Seguir'}
+          style={{flex:1,height:44,borderRadius:radius.pill,
+            backgroundColor:following?theme.button:theme.publish,
+            alignItems:'center',justifyContent:'center'}}>
+          {busy?<ActivityIndicator color={following?theme.muted:theme.publishText}/>
+            :<Text style={{color:following?theme.buttonText:theme.publishText,
+                fontWeight:'600',fontSize:14.5}}>{following?'Seguindo':'Seguir'}</Text>}
+        </Pressable>
+      </View>:null}
       {msg?<Pressable onPress={()=>setMsg(null)}><Text style={{color:theme.muted,lineHeight:19}}>{msg}</Text></Pressable>:null}
       <FlatList horizontal showsHorizontalScrollIndicator={false} data={CATS} keyExtractor={c=>c}
-        contentContainerStyle={{gap:8,paddingVertical:12}}
+        contentContainerStyle={{gap:12,paddingVertical:12,alignItems:'center'}}
         renderItem={({item:c})=>{ const active=cat===c;
           const inner=<>
-            <Text style={{color:liquidGlass&&active?theme.text:active?theme.publishText:theme.buttonText,fontWeight:'700',fontSize:13.5}}>{c}</Text>
+            <Text style={{color:liquidGlass&&active?theme.text:active?theme.publishText:theme.buttonText,fontWeight:'600',fontSize:13.5}}>{c}</Text>
             {c==='Posts'?<ChevronDown size={15} color={liquidGlass&&active?theme.text:active?theme.publishText:theme.buttonText}/>:null}</>;
           return <Pressable onPress={()=>c==='Posts'&&cat==='Posts'?setSortOpen(true):setCat(c)}>
             {liquidGlass&&active
@@ -184,7 +220,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
           style={{padding:8}}><ChevronLeft size={24} color={theme.text}/></Pressable>
         <View style={{flex:1,minWidth:0}}>
           <View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
-            <Text numberOfLines={1} style={{color:theme.text,fontWeight:'800',fontSize:17,flexShrink:1}}>{user.name}</Text>
+            <Text numberOfLines={1} style={{color:theme.text,fontWeight:'700',fontSize:17,flexShrink:1}}>{user.name}</Text>
             <Seals user={user}/>
           </View>
           <Text numberOfLines={1} style={{color:theme.muted,fontSize:13}}>{postTotal} {postTotal===1?'post':'posts'}</Text>

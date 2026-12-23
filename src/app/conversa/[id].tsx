@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Ban, Copy, CornerUpLeft, ImagePlus, MoreHorizontal, Send, Trash2, UserRound, Volume2, VolumeX, X } from 'lucide-react-native';
+import { Ban, Copy, CornerUpLeft, MoreHorizontal, Plus, Send, Trash2, UserRound, Volume2, VolumeX, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
@@ -11,6 +11,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { Avatar, ConfirmSheet, EmptyState, Sheet } from '@/components/ui';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
 import { useAppState } from '@/state/AppState';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { radius, spacing, useTheme } from '@/theme';
 
 const REACTIONS=['❤️','😂','😮','😢','👍','🔥'];
@@ -27,6 +28,7 @@ export default function Conversa(){
   const [options,setOptions]=useState(false);
   const [confirmBlock,setConfirmBlock]=useState(false);
   const [full,setFull]=useState<string|null>(null);
+  const [pending,setPending]=useState<Message[]>([]);
   const listRef=useRef<FlatList>(null);
   useEffect(()=>{ refresh(true); if(id) markConversationRead(id); },[id]);
   const mutedConv=!!state.me&&!!conv?.mutedByIds.includes(state.me.id);
@@ -37,10 +39,17 @@ export default function Conversa(){
     catch(e:any){ setNotice(e?.message??'Não foi possível agora.'); }
     finally{ setBusy(false); } };
   const send=async()=>{
-    if(!text.trim()||!id) return; const body=text.trim(); setBusy(true); setNotice(null);
-    try{ await sendMessage(id,body,{replyToId:replyTo?.id}); setText(''); setReplyTo(null); await refresh(true); }
-    catch(e:any){ setNotice(e?.message??'Não foi possível enviar agora. Sua mensagem continua no campo.'); }
-    finally{ setBusy(false); }
+    if(!text.trim()||!id) return; const body=text.trim(); const replyId=replyTo?.id;
+    // entra na tela na hora, com animação e "Enviando" embaixo; o envio
+    // real continua o mesmo (sendMessage) e a pendente sai quando ele volta
+    const optimistic:Message={id:`pending-${Date.now()}`,text:body,mine:true,
+      createdAt:new Date().toISOString(),reactions:[],replyToId:replyId};
+    setPending(prev=>[...prev,optimistic]);
+    setText(''); setReplyTo(null); setBusy(true); setNotice(null);
+    try{ await sendMessage(id,body,{replyToId:replyId}); await refresh(true); }
+    catch(e:any){ setText(body);
+      setNotice(e?.message??'Não foi possível enviar agora. Sua mensagem continua no campo.'); }
+    finally{ setPending(prev=>prev.filter(m=>m.id!==optimistic.id)); setBusy(false); }
   };
   const pickMedia=async()=>{
     if(!id) return;
@@ -73,14 +82,17 @@ export default function Conversa(){
     {notice?<Pressable onPress={()=>setNotice(null)}>
       <Text style={{color:theme.muted,paddingHorizontal:spacing.xl,paddingBottom:8,lineHeight:19}}>{notice}</Text></Pressable>:null}
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={{flex:1}}>
-    <FlatList ref={listRef} data={conv?.messages??[]} keyExtractor={m=>m.id}
-      onContentSizeChange={()=>listRef.current?.scrollToEnd({animated:false})}
+    <FlatList ref={listRef} data={[...(conv?.messages??[]),...pending]} keyExtractor={m=>m.id}
+      onContentSizeChange={()=>listRef.current?.scrollToEnd({animated:true})}
       contentContainerStyle={{padding:spacing.lg,gap:12,flexGrow:1}}
       renderItem={({item})=>{ const q=quoted(item);
         const grouped:Record<string,number>={};
         for(const r of item.reactions) grouped[r.emoji]=(grouped[r.emoji]??0)+1;
-        return <View style={{alignSelf:item.mine?'flex-end':'flex-start',maxWidth:'82%'}}>
-          <Pressable onLongPress={()=>!item.deleted&&setSelected(item)} delayLongPress={280}
+        const isPending=item.id.startsWith('pending-');
+        return <Animated.View
+          entering={isPending?FadeInDown.duration(280).springify().damping(20):undefined}
+          style={{alignSelf:item.mine?'flex-end':'flex-start',maxWidth:'82%'}}>
+          <Pressable onLongPress={()=>!item.deleted&&!isPending&&setSelected(item)} delayLongPress={280}
             style={{backgroundColor:item.deleted?theme.surface:item.mine?theme.text:theme.surface,
               borderRadius:20,paddingVertical:12,paddingHorizontal:16,gap:8}}>
             {q?<View style={{borderLeftWidth:3,borderLeftColor:item.mine?theme.bg:theme.muted,paddingLeft:8,opacity:0.85}}>
@@ -100,13 +112,14 @@ export default function Conversa(){
                 {item.text?<Text style={{color:item.mine?theme.bg:theme.text,lineHeight:20}}>{item.text}</Text>:null}
               </>}
           </Pressable>
+          {isPending?<Text style={{color:theme.faint,fontSize:11.5,paddingTop:4,alignSelf:'flex-end'}}>Enviando</Text>:null}
           {Object.keys(grouped).length?<View style={{flexDirection:'row',gap:4,paddingTop:4,
               alignSelf:item.mine?'flex-end':'flex-start'}}>
             {Object.entries(grouped).map(([emoji,n])=>(
               <View key={emoji} style={{backgroundColor:theme.surface,borderRadius:999,paddingHorizontal:8,paddingVertical:4}}>
                 <Text style={{fontSize:13}}>{emoji}{n>1?` ${n}`:''}</Text></View>))}
           </View>:null}
-        </View>; }}
+        </Animated.View>; }}
       ListEmptyComponent={<EmptyState title={conv?'Nenhuma mensagem ainda':'Conversa não encontrada'}
         body={conv?`Mande a primeira mensagem para @${conv.user.username}. Segure uma mensagem para reagir, responder ou apagar.`:'Volte e abra a conversa de novo.'}/>}/>
     {replyTo?<View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingTop:8}}>
@@ -116,16 +129,23 @@ export default function Conversa(){
       <Pressable onPress={()=>setReplyTo(null)} hitSlop={8} accessibilityLabel="Cancelar resposta">
         <X size={18} color={theme.muted}/></Pressable>
     </View>:null}
-    <View style={{flexDirection:'row',gap:12,alignItems:'center',padding:spacing.md}}>
-      <Pressable onPress={pickMedia} disabled={busy||!conv} hitSlop={8} accessibilityLabel="Enviar foto ou vídeo"
-        style={{backgroundColor:theme.button,borderRadius:999,padding:12,opacity:!conv?0.45:1}}>
-        <ImagePlus size={19} color={theme.buttonText}/></Pressable>
-      <TextInput value={text} onChangeText={setText} placeholder="Mensagem" placeholderTextColor={theme.faint}
-        onSubmitEditing={send} returnKeyType="send"
-        style={{flex:1,backgroundColor:theme.input,color:theme.text,borderRadius:radius.pill,paddingHorizontal:16,paddingVertical:12,fontSize:15}}/>
-      <Pressable onPress={send} disabled={busy||!text.trim()} hitSlop={8}
-        style={{backgroundColor:theme.text,borderRadius:999,padding:12,opacity:!text.trim()?0.45:1}}>
-        {busy?<ActivityIndicator color={theme.bg}/>:<Send size={19} color={theme.bg}/>}</Pressable>
+    <View style={{paddingHorizontal:spacing.md,paddingVertical:10}}>
+      <View style={{flexDirection:'row',alignItems:'center',gap:4,
+        backgroundColor:theme.input,borderRadius:radius.pill,
+        paddingLeft:6,paddingRight:6,paddingVertical:5}}>
+        <Pressable onPress={pickMedia} disabled={busy||!conv} hitSlop={6}
+          accessibilityLabel="Enviar foto ou vídeo"
+          style={{width:36,height:36,borderRadius:999,alignItems:'center',justifyContent:'center',
+            opacity:!conv?0.45:1}}>
+          <Plus size={21} color={theme.muted}/></Pressable>
+        <TextInput value={text} onChangeText={setText} placeholder="Mensagem" placeholderTextColor={theme.faint}
+          onSubmitEditing={send} returnKeyType="send" multiline
+          style={{flex:1,color:theme.text,paddingHorizontal:6,paddingVertical:8,fontSize:15,maxHeight:110}}/>
+        <Pressable onPress={send} disabled={!text.trim()} hitSlop={6} accessibilityLabel="Enviar"
+          style={{width:38,height:38,borderRadius:999,backgroundColor:theme.text,
+            alignItems:'center',justifyContent:'center',opacity:!text.trim()?0.35:1}}>
+          <Send size={17} color={theme.bg}/></Pressable>
+      </View>
     </View>
     </KeyboardAvoidingView>
     <Sheet visible={!!selected} onClose={()=>setSelected(null)}>

@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { Bell } from 'lucide-react-native';
+import { Bell, Users } from 'lucide-react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PostCard } from '@/components/PostCard';
 import { SpaceSheet } from '@/components/SpaceSheet';
-import { Avatar, EmptyState, GlassSurface, Logo, SkeletonPosts } from '@/components/ui';
+import { Avatar, EmptyState, Logo, SkeletonPosts } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
 import { reportFeedScroll, resetChrome } from '@/state/scrollChrome';
 import { spacing, useTheme } from '@/theme';
@@ -17,7 +17,7 @@ import { spacing, useTheme } from '@/theme';
  * espaço entre os dois botões.
  */
 export default function Home(){
-  const {theme,liquidGlass}=useTheme(); const {state,loading,error,fromCache,refresh}=useAppState();
+  const {theme}=useTheme(); const {state,loading,error,fromCache,refresh}=useAppState();
   const [tab,setTab]=useState<'feed'|'seguindo'>('feed');
   const [notice,setNotice]=useState<string|null>(null); const [spaceId,setSpaceId]=useState<string|null>(null);
   const logoIn=useSharedValue(0);
@@ -32,19 +32,32 @@ export default function Home(){
   const followIds=state.me?(state.followEdges[state.me.id]??[]):[];
   const liveSpaces=state.spaces.filter(s=>s.status==='live'&&!!s.hostId&&(s.hostId===state.me?.id||followIds.includes(s.hostId)));
   const posts=tab==='feed'?state.posts:state.followingPosts;
+  // 3 cards bem pequenos empilhados (ícone do "Seu feed", desenhado com Views)
+  const stackedCards=(color:string)=>(
+    <View style={{width:16,height:16}}>
+      <View style={{position:'absolute',left:4,top:0,width:10,height:12,borderRadius:3,
+        borderWidth:1.4,borderColor:color,opacity:0.45}}/>
+      <View style={{position:'absolute',left:2,top:2,width:10,height:12,borderRadius:3,
+        borderWidth:1.4,borderColor:color,backgroundColor:theme.bg,opacity:0.75}}/>
+      <View style={{position:'absolute',left:0,top:4,width:10,height:12,borderRadius:3,
+        borderWidth:1.4,borderColor:color,backgroundColor:theme.bg}}/>
+    </View>);
+  // Abas sem linha nem caixa de fundo indicando: só o texto e, ao lado da
+  // aba ativa, o ícone (espaço reservado sempre, para nada deslocar).
   const tabBtn=(key:'feed'|'seguindo',label:string)=>{
     const active=tab===key;
-    const inner=<Text style={{color:active?theme.text:theme.muted,fontWeight:active?'800':'600',fontSize:14.5}}>{label}</Text>;
-    return <Pressable key={key} onPress={()=>setTab(key)} hitSlop={6}>
-      {liquidGlass&&active
-        ?<GlassSurface style={{paddingHorizontal:16,height:34,justifyContent:'center'}}>{inner}</GlassSurface>
-        :<View style={{paddingHorizontal:16,height:34,justifyContent:'center',borderRadius:999,
-            backgroundColor:active?theme.button:'transparent'}}>{inner}</View>}
+    const color=active?theme.text:theme.muted;
+    return <Pressable key={key} onPress={()=>setTab(key)} hitSlop={6}
+      accessibilityRole="tab" accessibilityState={{selected:active}}
+      style={{flexDirection:'row',alignItems:'center',gap:6,height:34,paddingHorizontal:8}}>
+      <View style={{width:16,height:16,alignItems:'center',justifyContent:'center',opacity:active?1:0}}>
+        {key==='feed'?stackedCards(color):<Users size={16} color={color} strokeWidth={1.8}/>}
+      </View>
+      <Text style={{color,fontWeight:active?'600':'400',fontSize:14.5}}>{label}</Text>
     </Pressable>;
   };
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
-    <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:spacing.lg,height:48,
-      borderBottomWidth:0.5,borderBottomColor:theme.border}}>
+    <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:spacing.lg,height:48}}>
       <Avatar user={state.me} size={30} onPress={()=>router.push('/menu' as any)}/>
       <View style={{flex:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:4}}>
         {tabBtn('feed','Seu feed')}
