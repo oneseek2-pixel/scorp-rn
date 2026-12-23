@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState as RNAppState } from 'react-native';
 import { fetchState, getToken, loadCachedState } from '@/api/client';
 import { emptyState, type ScorpState } from '@/api/types';
 
@@ -28,7 +29,10 @@ export function AppStateProvider({children}:{children:React.ReactNode}){
       if(pending.current){ pending.current=false; refresh(true); } }
   },[]);
   useEffect(()=>{ getToken().then(t=>setSignedIn(!!t)); refresh();
-    const t=setInterval(()=>refresh(true),20000); return ()=>clearInterval(t); },[refresh]);
+    // estado é pesado (MBs): só atualiza com o app na frente, a cada 30s
+    const t=setInterval(()=>{ if(RNAppState.currentState==='active') refresh(true); },30000);
+    const sub=RNAppState.addEventListener('change',st=>{ if(st==='active') refresh(true); });
+    return ()=>{ clearInterval(t); sub.remove(); }; },[refresh]);
   const value=useMemo(()=>({state,loading,error,fromCache,signedIn,refresh,setSignedIn}),
     [state,loading,error,fromCache,signedIn,refresh]);
   return <C.Provider value={value}>{children}</C.Provider>;

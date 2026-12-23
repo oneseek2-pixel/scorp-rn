@@ -10,14 +10,14 @@ import { radius, sheetColors, spacing, ThemeCtx, useTheme, type Theme } from '@/
 import type { User } from '@/api/types';
 
 /** Logo oficial "S" geométrico (favicon.svg do APK original, viewBox 340x440, fill #fff1e7). */
-export function Logo({size=30}:{size?:number}){
-  const {theme}=useTheme();
+export function Logo({size=30,color}:{size?:number;color?:string}){
+  const {theme}=useTheme(); const fill=color??theme.logo; const cut=color?'#101317':theme.bg;
   return <Svg width={size*0.773} height={size} viewBox="0 0 340 440" accessibilityLabel="Scørp">
-    <Path fill={theme.logo} stroke={theme.bg} strokeWidth={7} strokeLinejoin="bevel"
+    <Path fill={fill} stroke={cut} strokeWidth={7} strokeLinejoin="bevel"
       d="M 170 12 L 265 108 L 269 177 L 174 183 L 287 250 L 298 319 L 184 428 L 49 322 L 55 258 L 174 257 L 53 184 L 55 113 Z"/>
-    <Path fill="none" stroke={theme.bg} strokeWidth={9} strokeLinecap="square"
+    <Path fill="none" stroke={cut} strokeWidth={9} strokeLinecap="square"
       d="M 174 82 L 174 183 L 269 177"/>
-    <Path fill="none" stroke={theme.bg} strokeWidth={9} strokeLinecap="square" d="M 181 257 L 181 328"/>
+    <Path fill="none" stroke={cut} strokeWidth={9} strokeLinecap="square" d="M 181 257 L 181 328"/>
   </Svg>;
 }
 export function Avatar({user,size=42,onPress}:{user?:User|null;size?:number;onPress?:()=>void}){

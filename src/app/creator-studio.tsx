@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { BarChart3, ChevronRight, Clapperboard, Eye, HandCoins, Heart, LayoutDashboard, MessageCircle, Newspaper, Repeat2, UsersRound, Wallet } from 'lucide-react-native';
+import { BarChart3, ChartNoAxesColumn, ChevronRight, Clapperboard, Heart, LayoutDashboard, MessageCircle, Newspaper, Repeat2, UsersRound, Wallet } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Avatar, EmptyState, GrayButton, Seals } from '@/components/ui';
@@ -112,7 +112,7 @@ export default function CreatorStudio(){
           {topPost.articleTitle||topPost.text||'(mídia)'}</Text>
         <View style={{flexDirection:'row',gap:18}}>
           <View style={{flexDirection:'row',alignItems:'center',gap:5}}>
-            <Eye size={15} strokeWidth={1.8} color={theme.faint}/>
+            <ChartNoAxesColumn size={15} strokeWidth={1.8} color={theme.faint}/>
             <Text style={{color:theme.muted,fontSize:13}}>{topPost.views.toLocaleString('pt-BR')}</Text></View>
           <View style={{flexDirection:'row',alignItems:'center',gap:5}}>
             <Heart size={15} strokeWidth={1.8} color={theme.faint}/>
@@ -133,7 +133,6 @@ export default function CreatorStudio(){
         {shortcut(Wallet,'Monetização','Gorjetas, assinaturas e repasses','/monetizacao')}
         {shortcut(BarChart3,'Análises','Números post a post','/analises')}
         {shortcut(UsersRound,'Afiliados','Conta vinculada ao lado do seu selo','/afiliados')}
-        {shortcut(HandCoins,'S9 · Gorjetas','Apoie outros criadores','/s9')}
         {shortcut(Clapperboard,'Vídeos curtos','Seu formato principal na Scørp','/shorts')}
         {shortcut(Newspaper,'Artigos','Seus textos longos','/artigos')}
       </View>

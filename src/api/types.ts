@@ -12,7 +12,7 @@ export interface Post { id:string; author:User; text:string; createdAt?:string;
   likedByIds:string[]; repostedByIds:string[]; bookmarkedByIds:string[]; viewedByIds:string[];
   highlighted?:boolean; pinned?:boolean; communityId?:string; audience?:string;
   poll?:PostPoll; quotePostId?:string; boosted?:boolean; isArticle?:boolean;
-  articleTitle?:string; articleSubtitle?:string; location?:string; visibility?:string; }
+  articleTitle?:string; articleSubtitle?:string; articleBody?:string; articleCover?:string; location?:string; visibility?:string; }
 export interface ShortVideo { id:string; author:User; caption?:string; videoUrl?:string; posterUrl?:string; likes:number; comments:number; reposts:number; liked?:boolean; reposted?:boolean; bookmarked?:boolean; }
 export interface AppNotification { id:string; text:string; createdAt?:string; actor?:User; read?:boolean; postId?:string; collabPostId?:string; }
 export interface Message { id:string; text:string; mine:boolean; senderId?:string; createdAt?:string; read?:boolean;

@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-nativ
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
+import { safeBack } from '@/state/nav';
 import { BarChart3, CalendarClock, Clapperboard, FileText, ImagePlus, MapPin, Users, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/ui';
@@ -19,13 +20,12 @@ export default function Compor(){
   const quoted=params.quote?state.allPosts.find(x=>x.id===params.quote):undefined;
   const [pollOn,setPollOn]=useState(false); const [pollOpts,setPollOpts]=useState(['','']);
   const [coAuthors,setCoAuthors]=useState<string[]>([]); const [location,setLocation]=useState('');
-  const [article,setArticle]=useState(false); const [articleTitle,setArticleTitle]=useState('');
   const [text,setText]=useState(''); const [busy,setBusy]=useState(false);
   const [error,setError]=useState<string|null>(null); const [media,setMedia]=useState<Picked|null>(null);
   const [communityId,setCommunityId]=useState<string|null>(params.communityId??null);
   const [audience,setAudience]=useState<'everyone'|'closeFriends'>('everyone');
   const myCommunities=state.communities.filter(c=>state.me&&c.memberIds.includes(state.me.id));
-  const pick=async(kind:'image'|'video')=>{
+  const pick=async(kind:'image'|'video')=>{ try{
     const perm=await ImagePicker.requestMediaLibraryPermissionsAsync();
     if(!perm.granted) return setError('Permita o acesso às fotos e vídeos para anexar mídia.');
     const r=await ImagePicker.launchImageLibraryAsync({
@@ -36,6 +36,7 @@ export default function Compor(){
     setMedia({uri:a.uri,type:kind,mimeType:a.mimeType??(kind==='video'?'video/mp4':'image/jpeg'),
       fileName:a.fileName??`scorp-${Date.now()}.${kind==='video'?'mp4':'jpg'}`});
     setError(null);
+    }catch{ setError('Não foi possível abrir a galeria agora.'); }
   };
   const publish=async()=>{
     if(!signedIn) return setError('Entre na sua conta para publicar.');
@@ -47,15 +48,14 @@ export default function Compor(){
         uploaded=[{type:media.type,url}]; }
       await createPost(text.trim(),{media:uploaded,communityId:communityId??undefined,audience,
         quotePostId:quoted?.id,coAuthorIds:coAuthors,location:location.trim()||undefined,
-        isArticle:article,articleTitle:articleTitle.trim(),
         pollOptions:pollOn?pollOpts.map(o=>o.trim()).filter(Boolean):undefined});
-      await refresh(); router.back();
+      await refresh(); safeBack();
     }catch(e:any){ setError(e?.message??'Não foi possível publicar agora. Seu texto continua aqui.'); }
     finally{ setBusy(false); }
   };
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',padding:spacing.lg}}>
-      <Pressable onPress={()=>router.back()} hitSlop={10}><X size={26} color={theme.text}/></Pressable>
+      <Pressable onPress={()=>safeBack()} hitSlop={10}><X size={26} color={theme.text}/></Pressable>
       <Pressable onPress={publish} disabled={busy||(!text.trim()&&!media)}
         style={{backgroundColor:theme.publish,borderWidth:1,borderColor:theme.border,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:24,opacity:!text.trim()&&!media?0.45:1}}>
         {busy?<ActivityIndicator color={theme.publishText}/>:<Text style={{color:theme.publishText,fontWeight:'800'}}>Publicar</Text>}
@@ -69,10 +69,6 @@ export default function Compor(){
     {quoted?<View style={{marginHorizontal:spacing.lg,marginTop:12,borderWidth:1,borderColor:theme.border,borderRadius:16,padding:16,gap:4}}>
       <Text style={{color:theme.muted,fontSize:13,fontWeight:'700'}}>Citando @{quoted.author.username}</Text>
       <Text style={{color:theme.text,lineHeight:20}} numberOfLines={3}>{quoted.text}</Text></View>:null}
-    {article?<View style={{paddingHorizontal:spacing.lg,paddingTop:12}}>
-      <TextInput value={articleTitle} onChangeText={setArticleTitle} placeholder="Título do artigo"
-        placeholderTextColor={theme.faint} style={{backgroundColor:theme.input,color:theme.text,borderRadius:12,paddingHorizontal:16,height:48,fontSize:16,fontWeight:'700'}}/>
-    </View>:null}
     {pollOn?<View style={{paddingHorizontal:spacing.lg,paddingTop:12,gap:8}}>
       {pollOpts.map((o,i)=><TextInput key={i} value={o} placeholder={`Opção ${i+1}`}
         onChangeText={v=>setPollOpts(pollOpts.map((x,j)=>j===i?v:x))} placeholderTextColor={theme.faint}
@@ -83,7 +79,7 @@ export default function Compor(){
     {media?<View style={{marginHorizontal:spacing.lg,marginTop:8}}>
       {media.type==='image'
         ?<Image source={{uri:media.uri}} style={{width:'100%',aspectRatio:16/10,borderRadius:16,backgroundColor:theme.surface}} contentFit="cover"/>
-        :<FeedVideo url={media.uri}/>}
+        :<FeedVideo url={media.uri} inline/>}
       <Pressable onPress={()=>setMedia(null)} hitSlop={8}
         style={{position:'absolute',top:10,right:10,backgroundColor:'rgba(0,0,0,0.6)',borderRadius:999,padding:8}}>
         <X size={18} color="#fff"/></Pressable>
@@ -93,8 +89,8 @@ export default function Compor(){
       <Pressable onPress={()=>pick('video')} hitSlop={8} accessibilityLabel="Anexar vídeo curto"><Clapperboard size={24} color={theme.text}/></Pressable>
       <Pressable onPress={()=>setPollOn(!pollOn)} hitSlop={8} accessibilityLabel="Adicionar enquete">
         <BarChart3 size={24} color={pollOn?theme.text:theme.muted}/></Pressable>
-      <Pressable onPress={()=>setArticle(!article)} hitSlop={8} accessibilityLabel="Artigo longo">
-        <FileText size={24} color={article?theme.text:theme.muted}/></Pressable>
+      <Pressable onPress={()=>router.push('/artigo-editor' as any)} hitSlop={8} accessibilityLabel="Escrever artigo">
+        <FileText size={24} color={theme.text}/></Pressable>
       <Text style={{flex:1,color:theme.faint,textAlign:'right'}}>{text.length}/280</Text>
     </View>
     <View style={{paddingHorizontal:spacing.xl,paddingTop:16,gap:12}}>
@@ -125,13 +121,13 @@ export default function Compor(){
         </View></View>:null}
       <View style={{flexDirection:'row',gap:16}}>
         <Pressable disabled={!text.trim()||busy} onPress={async()=>{ setBusy(true);
-            try{ await saveDraft(text.trim()); await refresh(true); router.back(); }
+            try{ await saveDraft(text.trim()); await refresh(true); safeBack(); }
             catch(e:any){ setError(e?.message??'Não foi possível salvar o rascunho.'); } finally{ setBusy(false); } }}
           style={{flexDirection:'row',gap:8,alignItems:'center',opacity:!text.trim()?0.45:1}}>
           <FileText size={19} color={theme.text}/><Text style={{color:theme.text,fontWeight:'700'}}>Salvar rascunho</Text></Pressable>
         <Pressable disabled={!text.trim()||busy} onPress={async()=>{ setBusy(true);
             try{ await saveDraft(text.trim(),new Date(Date.now()+60*60*1000).toISOString());
-              await refresh(true); router.back(); }
+              await refresh(true); safeBack(); }
             catch(e:any){ setError(e?.message??'Não foi possível agendar.'); } finally{ setBusy(false); } }}
           style={{flexDirection:'row',gap:8,alignItems:'center',opacity:!text.trim()?0.45:1}}>
           <CalendarClock size={19} color={theme.text}/><Text style={{color:theme.text,fontWeight:'700'}}>Agendar p/ daqui a 1h</Text></Pressable>

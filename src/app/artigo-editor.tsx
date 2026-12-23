@@ -1,0 +1,178 @@
+import React, { useEffect, useState } from 'react';
+import {
+  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
+  ScrollView, Text, TextInput, View,
+} from 'react-native';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
+import { ImagePlus, X } from 'lucide-react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createPost, uploadMedia } from '@/api/client';
+import { useAppState } from '@/state/AppState';
+import { safeBack } from '@/state/nav';
+import { radius, spacing, useTheme } from '@/theme';
+
+const DRAFT_KEY = 'scorp_article_draft'; // mesmo rascunho do site (neste aparelho)
+
+/**
+ * Editor de artigo igual ao site: modal cinza com Capa (URL opcional),
+ * Título (120), Texto, Salvar rascunho / Publicar. Rascunho fica neste
+ * aparelho e volta ao abrir. No app também dá para escolher a capa da
+ * galeria (sobe para o servidor e vira a URL da capa).
+ */
+export default function ArtigoEditor() {
+  const { theme } = useTheme();
+  const { refresh, signedIn } = useAppState();
+  const [cover, setCover] = useState('');
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    AsyncStorage.getItem(DRAFT_KEY).then((raw) => {
+      if (!alive || !raw) return;
+      try {
+        const d = JSON.parse(raw);
+        if (d && typeof d === 'object') {
+          setCover(typeof d.cover === 'string' ? d.cover : '');
+          setTitle(typeof d.title === 'string' ? d.title : '');
+          setBody(typeof d.body === 'string' ? d.body : '');
+        }
+      } catch {}
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  const saveDraft = async () => {
+    try {
+      await AsyncStorage.setItem(DRAFT_KEY, JSON.stringify({
+        cover: cover.trim(), title: title.trim(), body: body.trim(),
+      }));
+      setNotice('Rascunho salvo neste aparelho.');
+    } catch {
+      setNotice('Não foi possível salvar o rascunho neste aparelho.');
+    }
+  };
+
+  const pickCover = async () => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) { setNotice('Permita o acesso às fotos para escolher a capa.'); return; }
+      const r = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'], quality: 0.85, allowsEditing: true, aspect: [16, 9],
+      });
+      if (r.canceled || !r.assets?.[0]) return;
+      const a = r.assets[0];
+      setBusy(true); setNotice('Enviando capa…');
+      const url = await uploadMedia(a.uri, a.mimeType ?? 'image/jpeg', a.fileName ?? `capa-${Date.now()}.jpg`);
+      setCover(url);
+      setNotice('Capa pronta.');
+    } catch (e: any) {
+      setNotice(e?.message ?? 'Não foi possível enviar a capa agora.');
+    } finally { setBusy(false); }
+  };
+
+  const publish = async () => {
+    const t = title.trim(); const b = body.trim(); const c = cover.trim();
+    if (!signedIn) { setNotice('Faça login para escrever.'); return; }
+    if (!t || !b) { setNotice('Preencha título e texto.'); return; }
+    if (c && !/^https?:\/\//.test(c)) { setNotice('Capa precisa ser uma URL válida.'); return; }
+    setBusy(true); setNotice(null);
+    try {
+      await createPost(b, {
+        isArticle: true, articleTitle: t, articleBody: b,
+        articleCover: c || undefined,
+        media: c ? [{ type: 'image', url: c }] : undefined,
+      });
+      await AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
+      await refresh(true);
+      safeBack();
+    } catch (e: any) {
+      setNotice(e?.message ?? 'Não foi possível publicar. Seu texto continua aqui.');
+    } finally { setBusy(false); }
+  };
+
+  const label = (text: string) => (
+    <Text style={{ color: theme.muted, fontWeight: '600', fontSize: 13 }}>{text}</Text>
+  );
+  const input = {
+    backgroundColor: theme.input, color: theme.text, borderRadius: radius.md,
+    paddingHorizontal: 16, fontSize: 15,
+  } as const;
+
+  return (
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.modal }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: spacing.lg, paddingBottom: 8 }}>
+          <Pressable onPress={safeBack} hitSlop={10} accessibilityLabel="Fechar editor">
+            <X size={24} color="#F2F3F5" />
+          </Pressable>
+          <Text style={{ color: '#F2F3F5', fontWeight: '700', fontSize: 17 }}>Escrever artigo</Text>
+        </View>
+        <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 16, paddingBottom: 40 }}
+          keyboardShouldPersistTaps="handled">
+          <View style={{ gap: 8 }}>
+            {label('Capa (URL da imagem, opcional)')}
+            <TextInput value={cover} onChangeText={setCover} placeholder="https://…"
+              placeholderTextColor={theme.faint} autoCapitalize="none" keyboardType="url"
+              style={[input, { height: 48, backgroundColor: '#34383F', color: '#F2F3F5' }]} />
+            <Pressable onPress={pickCover} disabled={busy} accessibilityRole="button"
+              accessibilityLabel="Escolher capa da galeria"
+              style={({ pressed }) => ({
+                flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start',
+                backgroundColor: '#3A3E45', borderRadius: radius.pill,
+                paddingVertical: 9, paddingHorizontal: 16, opacity: pressed || busy ? 0.6 : 1,
+              })}>
+              <ImagePlus size={17} color="#F2F3F5" />
+              <Text style={{ color: '#F2F3F5', fontWeight: '600', fontSize: 13.5 }}>Escolher da galeria</Text>
+            </Pressable>
+            {/^https?:\/\//.test(cover.trim())
+              ? <Image source={{ uri: cover.trim() }} contentFit="cover"
+                  style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 16, backgroundColor: '#000' }} />
+              : null}
+          </View>
+          <View style={{ gap: 8 }}>
+            {label('Título')}
+            <TextInput value={title} onChangeText={setTitle} maxLength={120}
+              placeholderTextColor={theme.faint}
+              style={[input, { height: 48, backgroundColor: '#34383F', color: '#F2F3F5' }]} />
+          </View>
+          <View style={{ gap: 8 }}>
+            {label('Texto')}
+            <TextInput value={body} onChangeText={setBody} multiline
+              placeholderTextColor={theme.faint} textAlignVertical="top"
+              style={[input, { minHeight: 200, paddingVertical: 14, lineHeight: 22, backgroundColor: '#34383F', color: '#F2F3F5' }]} />
+          </View>
+          {notice
+            ? <Pressable onPress={() => setNotice(null)}>
+                <Text style={{ color: '#B9BFC7', lineHeight: 19 }}>{notice}</Text>
+              </Pressable>
+            : null}
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <Pressable onPress={saveDraft} disabled={busy} accessibilityRole="button"
+              accessibilityLabel="Salvar rascunho"
+              style={({ pressed }) => ({
+                flex: 1, backgroundColor: '#3A3E45', borderRadius: radius.pill, height: 50,
+                alignItems: 'center', justifyContent: 'center', opacity: pressed || busy ? 0.6 : 1,
+              })}>
+              <Text style={{ color: '#F2F3F5', fontWeight: '600', fontSize: 15 }}>Salvar rascunho</Text>
+            </Pressable>
+            <Pressable onPress={publish} disabled={busy} accessibilityRole="button"
+              accessibilityLabel="Publicar artigo"
+              style={({ pressed }) => ({
+                flex: 1, backgroundColor: '#F2F3F5', borderRadius: radius.pill, height: 50,
+                alignItems: 'center', justifyContent: 'center', opacity: pressed || busy ? 0.6 : 1,
+              })}>
+              {busy
+                ? <ActivityIndicator color="#17191D" />
+                : <Text style={{ color: '#17191D', fontWeight: '700', fontSize: 15 }}>Publicar</Text>}
+            </Pressable>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}

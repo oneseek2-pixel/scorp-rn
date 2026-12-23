@@ -52,7 +52,7 @@ export default function Buscar(){
     {notice?<Pressable onPress={()=>setNotice(null)} style={{backgroundColor:theme.surface,padding:12}}><Text style={{color:theme.text,textAlign:'center'}}>{notice}</Text></Pressable>:null}
     {(loading||error)&&posts.length===0&&users.length===0?<><SkeletonPosts/>
       {error&&!loading?<Pressable onPress={()=>refresh()} style={{padding:16}}><Text style={{color:theme.muted,textAlign:'center',fontSize:13}}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable>:null}</>
-    : <FlatList data={query&&qtab==='Contas'?[]:posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:110}}
+    : <FlatList data={query&&qtab==='Contas'?[]:posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:110}} windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
         ListHeaderComponent={<View>
           {!query&&state.recentSearches.length?<View style={{paddingHorizontal:spacing.lg,paddingVertical:12,gap:8}}>
             <Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>Buscas recentes</Text>

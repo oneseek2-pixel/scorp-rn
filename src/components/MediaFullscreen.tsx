@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Bookmark, Heart, MessageCircle, Repeat2, Share as ShareIcon, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { bookmarkPost, likePost, postShareUrl, repostPost, toggleFollow } from '@/api/client';
 import type { Post, User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
@@ -22,6 +23,10 @@ export function MediaFullscreen({uri,user,post,caption,onClose}:
   const [reposted,setReposted]=useState(!!post?.reposted); const [reposts,setReposts]=useState(post?.reposts??0);
   const [saved,setSaved]=useState(!!post?.bookmarked);
   const [following,setFollowing]=useState(false);
+  const lastTap=useRef(0); const tapTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  const [heartAt,setHeartAt]=useState<{x:number;y:number}|null>(null);
+  const heartScale=useSharedValue(0); const heartOpacity=useSharedValue(0);
+  const heartAnim=useAnimatedStyle(()=>({opacity:heartOpacity.value,transform:[{scale:heartScale.value}]}));
   React.useEffect(()=>{ setLiked(!!post?.liked); setLikes(post?.likes??0);
     setReposted(!!post?.reposted); setReposts(post?.reposts??0); setSaved(!!post?.bookmarked); },[post?.id]);
   React.useEffect(()=>{ if(user&&state.me)
@@ -33,6 +38,21 @@ export function MediaFullscreen({uri,user,post,caption,onClose}:
     if(!signedIn){ onClose(); return router.push('/login' as any); }
     const next=!following; setFollowing(next);
     try{ await toggleFollow(user.id); refresh(true); }catch{ setFollowing(!next); } };
+  const doLike=async(onlyLike=false)=>{ if(!post||(onlyLike&&liked)) return;
+    const next=!liked; setLiked(next); setLikes(v=>v+(next?1:-1));
+    try{ await likePost(post.id); }catch{ setLiked(!next); setLikes(v=>v+(next?-1:1)); } };
+  const onTapPhoto=(e:any)=>{ const now=Date.now();
+    if(now-lastTap.current<300){ lastTap.current=0;
+      if(tapTimer.current){ clearTimeout(tapTimer.current); tapTimer.current=null; }
+      setHeartAt({x:e.nativeEvent.locationX,y:e.nativeEvent.locationY});
+      // eslint-disable-next-line react-hooks/immutability -- shared value do reanimated
+      heartScale.value=0.4; heartOpacity.value=1;
+      heartScale.value=withSequence(withSpring(1.25,{damping:9,stiffness:320}),
+        withSpring(1,{damping:14,stiffness:300}),withTiming(1,{duration:260}));
+      heartOpacity.value=withSequence(withTiming(1,{duration:420}),withTiming(0,{duration:280}));
+      doLike(true); return; }
+    lastTap.current=now;
+    tapTimer.current=setTimeout(()=>{ tapTimer.current=null; setChrome(c=>!c); },300); };
   const btn=(icon:React.ReactNode,label:string,onPress:()=>void)=>(
     <Pressable onPress={onPress} hitSlop={8} style={{alignItems:'center',gap:4,minWidth:52}}>
       {icon}<Text style={{color:'#fff',fontSize:12,fontWeight:'700'}}>{label}</Text></Pressable>);
@@ -41,9 +61,13 @@ export function MediaFullscreen({uri,user,post,caption,onClose}:
       <ScrollView style={{flex:1}} contentContainerStyle={{flexGrow:1,alignItems:'center',justifyContent:'center'}}
         maximumZoomScale={4} minimumZoomScale={1} centerContent
         showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-        <Pressable onPress={()=>setChrome(c=>!c)} accessibilityLabel="Foto em tela cheia">
+        <Pressable onPress={onTapPhoto} accessibilityLabel="Foto em tela cheia">
           <Image source={{uri}} style={{width:win.width,height:win.height}} contentFit="contain"/></Pressable>
       </ScrollView>
+      {heartAt?<Animated.View pointerEvents="none"
+        style={[{position:'absolute',left:heartAt.x-44,top:heartAt.y-44,width:88,height:88,
+          alignItems:'center',justifyContent:'center'},heartAnim]}>
+        <Heart size={84} color="#E5484D" fill="#E5484D" strokeWidth={1.4}/></Animated.View>:null}
       {chrome?<>
         <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Fechar imagem"
           style={{position:'absolute',top:insets.top+10,left:16,backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:8}}>
@@ -73,8 +97,7 @@ export function MediaFullscreen({uri,user,post,caption,onClose}:
               const next=!reposted; setReposted(next); setReposts(v=>v+(next?1:-1));
               try{ await repostPost(post.id); }catch{ setReposted(!next); setReposts(v=>v+(next?-1:1)); } }):null}
             {post?btn(<Heart size={26} color={liked?'#E5484D':'#fff'} fill={liked?'#E5484D':'transparent'}/>,
-              String(likes||''),async()=>{ const next=!liked; setLiked(next); setLikes(v=>v+(next?1:-1));
-                try{ await likePost(post.id); }catch{ setLiked(!next); setLikes(v=>v+(next?-1:1)); } }):null}
+              String(likes||''),()=>doLike()):null}
             {post?btn(<Bookmark size={25} color="#fff" fill={saved?'#fff':'transparent'}/>,saved?'Salvo':'Salvar',
               async()=>{ const next=!saved; setSaved(next);
                 try{ await bookmarkPost(post.id); }catch{ setSaved(!next); } }):null}

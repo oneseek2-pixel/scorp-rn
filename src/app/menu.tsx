@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { BadgeCheck, Building2, HandCoins, History, LayoutDashboard, List, LogOut, Megaphone, Newspaper, Settings, User, Users, X } from 'lucide-react-native';
+import { safeBack } from '@/state/nav';
+import { BadgeCheck, History, LayoutDashboard, List, LogOut, Newspaper, Settings, User, Users, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logout } from '@/api/client';
 import { Avatar, ConfirmSheet, Seals } from '@/components/ui';
@@ -10,7 +11,7 @@ import { useTheme } from '@/theme';
 
 /**
  * Menu lateral igual ao site de teste: perfil no topo (sem seguidores/
- * seguindo), só os 12 botões, sem seções nem divisórias, botões maiores
+ * seguindo), só os botões do site (sem S9, Ads e Empresas — esses ficam no site), sem seções nem divisórias, botões maiores
  * colados à esquerda, sem negrito e sem caixa no item tocado.
  * O resto (Vídeos curtos, Spaces, Oscix, Salvos…) mora em
  * Configurações → Mais.
@@ -19,7 +20,7 @@ export default function Menu(){
   const {theme}=useTheme(); const {state,setSignedIn}=useAppState(); const me=state.me;
   const [confirmOut,setConfirmOut]=useState(false);
   const [leaving,setLeaving]=useState(false);
-  const go=(href:string)=>{ router.back(); setTimeout(()=>router.push(href as any),60); };
+  const go=(href:string)=>{ safeBack(); setTimeout(()=>router.push(href as any),340); };
   const c=theme.text;
 
   const item=(Icon:any,label:string,href?:string)=>(
@@ -35,7 +36,7 @@ export default function Menu(){
     setLeaving(true);
     try{ await logout(); }catch{}
     setSignedIn(false); setConfirmOut(false); setLeaving(false);
-    router.back(); setTimeout(()=>router.replace('/login' as any),60);
+    safeBack(); setTimeout(()=>router.replace('/login' as any),340);
   };
 
   return <View style={{flex:1,flexDirection:'row',backgroundColor:theme.overlay}}>
@@ -53,7 +54,7 @@ export default function Menu(){
           </View>
           :<Text style={{color:c,fontWeight:'600',fontSize:17}}>Entrar</Text>}
         </Pressable>
-        <Pressable onPress={()=>router.back()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Fechar menu"
+        <Pressable onPress={()=>safeBack()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Fechar menu"
           style={({pressed})=>({width:36,height:36,borderRadius:18,alignItems:'center',justifyContent:'center',
             backgroundColor:pressed?theme.surface:theme.surfaceMuted})}>
           <X size={19} strokeWidth={1.8} color={c}/>
@@ -65,17 +66,14 @@ export default function Menu(){
         {item(BadgeCheck,'Premium','/premium')}
         {item(Newspaper,'Artigos','/artigos')}
         {item(List,'Listas','/listas')}
-        {item(HandCoins,'S9 · Gorjetas','/s9')}
         {item(Users,'Comunidades','/comunidades')}
         {item(History,'História','/historia')}
         {item(LayoutDashboard,'Creator Studio','/creator-studio')}
-        {item(Building2,'Empresas','/empresas')}
-        {item(Megaphone,'Ads','/ads')}
         {item(Settings,'Configurações e privacidade','/configuracoes')}
         {item(LogOut,'Sair')}
       </ScrollView>
     </SafeAreaView>
-    <Pressable style={{flex:1}} onPress={()=>router.back()} accessibilityLabel="Fechar menu"/>
+    <Pressable style={{flex:1}} onPress={()=>safeBack()} accessibilityLabel="Fechar menu"/>
     <ConfirmSheet visible={confirmOut} title="Sair da conta?"
       body={me?`Você sai de @${me.username} neste aparelho. Para voltar, é só entrar de novo.`
         :'Você está como visitante. Quer ir para a tela de entrada?'}

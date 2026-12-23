@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { BarChart3, Bookmark, Copy, Eye, EyeOff, Flag, Heart, Link2, MessageCircle, MoreHorizontal, Pin, Play, Quote, Repeat2, Rocket, Share as ShareIcon, ThumbsDown, Trash2, UserMinus, UserPlus, Users, VolumeX } from 'lucide-react-native';
+import { BarChart3, Bookmark, ChartNoAxesColumn, Copy, EyeOff, Flag, Heart, Link2, MessageCircle, MoreHorizontal, Pin, Play, Quote, Repeat2, Rocket, Share as ShareIcon, ThumbsDown, Trash2, UserMinus, UserPlus, Users, VolumeX } from 'lucide-react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { bookmarkPost, boostPost, deletePost, dislikePost, hidePost, likePost, postShareUrl, reportPost, repostPost, toggleBlockUser, toggleFollow, toggleMuteUser, togglePinPost, votePoll } from '@/api/client';
@@ -11,6 +11,7 @@ import { spacing, useTheme } from '@/theme';
 import { Avatar, ConfirmSheet, Seals, Sheet } from './ui';
 import { FeedVideo } from './FeedVideo';
 import { MediaFullscreen } from './MediaFullscreen';
+import { ArticleCard, isArticle } from './ArticleCard';
 import { useAppState } from '@/state/AppState';
 
 function timeAgo(iso?:string){
@@ -86,12 +87,12 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
     <Animated.View style={[{position:'absolute',right:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},repostBox]}>
       <Repeat2 size={22} color="#1FA37A"/></Animated.View>
     <GestureDetector gesture={pan}>
-      <Animated.View style={[{flexDirection:'row',gap:12,paddingHorizontal:spacing.lg,paddingVertical:16,backgroundColor:theme.bg},cardAnim]}>
-        <Avatar user={post.author} size={48} onPress={openProfile}/>
+      <Animated.View style={[{flexDirection:'row',gap:10,paddingHorizontal:12,paddingVertical:16,backgroundColor:theme.bg},cardAnim]}>
+        <Avatar user={post.author} size={46} onPress={openProfile}/>
         <View style={{flex:1,gap:4}}>
           <View style={{flexDirection:'row',alignItems:'center'}}>
             <Pressable onPress={openProfile} style={{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:4}}>
-              <Text numberOfLines={1} style={{color:theme.text,fontWeight:'700',fontSize:15,flexShrink:1}}>{post.author.name}</Text>
+              <Text numberOfLines={1} style={{color:theme.text,fontWeight:'600',fontSize:15.5,flexShrink:1}}>{post.author.name}</Text>
               <Seals user={post.author}/>
               <Text numberOfLines={1} style={{color:theme.muted,fontSize:14,flexShrink:1}}>@{post.author.username}{post.createdAt?` · ${timeAgo(post.createdAt)}`:''}</Text>
               {post.pinned?<Text style={{color:theme.muted,fontSize:12,fontWeight:'600'}}>· Fixado</Text>:null}
@@ -129,11 +130,11 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
           {!!state.me&&post.pendingCoAuthorIds.includes(state.me.id)?
             <Text style={{color:theme.muted,fontSize:12.5,fontWeight:'700'}}>
               Você foi convidado para este collab — responda em Notificações.</Text>:null}
-          {post.articleTitle?<Text style={{color:theme.text,fontWeight:'800',fontSize:18,lineHeight:24}} onPress={openPost}>{post.articleTitle}</Text>:null}
-          {(()=>{ const vl=!post.videoUrl?videoLinkOf(post.text):null;
+          {isArticle(post)?<View style={{marginLeft:-56,marginTop:8}}><ArticleCard post={post}/></View>:null}
+          {!isArticle(post)?<>{(()=>{ const vl=!post.videoUrl?videoLinkOf(post.text):null;
             const shownText=vl?post.text.replace(vl.url,'').replace(/\n{3,}/g,'\n\n').trim():post.text;
             return <>
-          {shownText?<Text style={{color:theme.text,fontSize:15,lineHeight:21}} onPress={openPost}>
+          {shownText?<Text style={{color:theme.text,fontSize:15.5,lineHeight:22}} onPress={openPost}>
             {shownText.split(/(#[\p{L}0-9_]+|@[A-Za-z0-9_]+)/gu).map((part,i)=>part.startsWith('@')
               ?<Text key={i} style={{color:theme.text,fontWeight:'700'}}
                   onPress={()=>router.push(`/perfil/${part.slice(1)}` as any)}>{part}</Text>
@@ -142,7 +143,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
                   onPress={()=>router.push(`/hashtag/${encodeURIComponent(part.slice(1))}` as any)}>{part}</Text>
               :<Text key={i}>{part}</Text>)}</Text>:null}
           {vl?(vl.direct
-            ?<FeedVideo url={vl.url}/>
+            ?<View style={{marginLeft:-56}}><FeedVideo url={vl.url} inline/></View>
             :<Pressable onPress={()=>Linking.openURL(vl.url).catch(()=>{})}
                 accessibilityLabel={`Vídeo no ${vl.origin}`}
                 style={{flexDirection:'row',alignItems:'center',gap:12,marginTop:10,
@@ -155,16 +156,16 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
                   <Text numberOfLines={1} style={{color:theme.muted,fontSize:12.5}}>{vl.url}</Text>
                 </View>
               </Pressable>):null}
-            </>; })()}
-          {!post.videoUrl&&post.media.filter(m=>m.type==='image').length?
-            <View style={{flexDirection:'row',flexWrap:'wrap',gap:4,marginTop:8,borderRadius:16,overflow:'hidden'}}>
+            </>; })()}</>:null}
+          {!isArticle(post)&&!post.videoUrl&&post.media.filter(m=>m.type==='image').length?
+            <View style={{flexDirection:'row',flexWrap:'wrap',gap:4,marginTop:10,marginLeft:-56,borderRadius:16,overflow:'hidden'}}>
               {post.media.filter(m=>m.type==='image').slice(0,4).map(m=>(
                 <Pressable key={m.url} onPress={()=>setLightbox(m.url)}
                   style={{flexGrow:1,flexBasis:post.media.filter(x=>x.type==='image').length>1?'48%':'100%'}}>
                   <Image source={{uri:m.url}} style={{width:'100%',aspectRatio:post.media.filter(x=>x.type==='image').length>1?1:16/10,backgroundColor:theme.surface}} contentFit="cover"/>
                 </Pressable>))}
             </View>:null}
-          {post.videoUrl?<FeedVideo url={post.videoUrl} poster={post.imageUrl}/>:null}
+          {!isArticle(post)&&post.videoUrl?<View style={{marginLeft:-56}}><FeedVideo url={post.videoUrl} poster={post.imageUrl} postId={post.id}/></View>:null}
           {post.poll?<View style={{gap:8,marginTop:12}}>
             {post.poll.options.map(o=>{ const total=post.poll!.options.reduce((a,x)=>a+x.votes,0);
               const pct=total?Math.round(o.votes/total*100):0; const mine=voted===o.id;
@@ -191,14 +192,14 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
                 <Seals user={q.author}/>
                 <Text numberOfLines={1} style={{color:theme.muted,fontSize:13,flexShrink:1}}>@{q.author.username}</Text></View>
               {q.text?<Text style={{color:theme.text,fontSize:14.5,lineHeight:20}} numberOfLines={4}>{q.text}</Text>:null}
-              {q.videoUrl?<FeedVideo url={q.videoUrl} poster={q.imageUrl}/>
+              {q.videoUrl?<FeedVideo url={q.videoUrl} poster={q.imageUrl} postId={q.id}/>
                 :q.imageUrl?<Pressable onPress={()=>setLightbox(q.imageUrl??null)}><Image source={{uri:q.imageUrl}} style={{width:'100%',aspectRatio:16/9,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>:null}
             </Pressable>; })():null}
           {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',height:36,marginTop:8}}>
             {action(<MessageCircle size={19} color={theme.muted}/>,post.comments,openPost,'Comentar')}
             {action(<Repeat2 size={20} color={reposted?'#1FA37A':theme.muted}/>,reposts,()=>setRepostSheet(true),'Repostar')}
             {action(<Animated.View style={heartAnim}><Heart size={19} color={liked?'#E5484D':theme.muted} fill={liked?'#E5484D':'transparent'}/></Animated.View>,likes,doLike,liked?'Descurtir':'Curtir')}
-            {action(<Eye size={18} color={theme.muted}/>,post.views,openPost,'Visualizações')}
+            {action(<ChartNoAxesColumn size={19} color={theme.muted} strokeWidth={1.9}/>,post.views,openPost,'Visualizações')}
             {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,null,doSave,saved?'Remover dos salvos':'Salvar')}
             {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>setShare(true),'Compartilhar')}
           </View>:null}

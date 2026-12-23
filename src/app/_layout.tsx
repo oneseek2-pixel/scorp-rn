@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '@/theme';
 import { AppStateProvider } from '@/state/AppState';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 function Nav(){
   const {theme}=useTheme();
@@ -23,10 +24,12 @@ function Nav(){
       <Stack.Screen name="compor" options={{presentation:'modal',animation:'slide_from_bottom'}}/>
       <Stack.Screen name="conversa/[id]"/>
       <Stack.Screen name="perfil/[username]"/>
+      <Stack.Screen name="artigo/[id]"/>
+      <Stack.Screen name="artigo-editor" options={{presentation:'modal',animation:'slide_from_bottom'}}/>
     </Stack></>;
 }
 export default function RootLayout(){
   return <GestureHandlerRootView style={{flex:1}}>
-    <SafeAreaProvider><ThemeProvider><AppStateProvider><Nav/></AppStateProvider></ThemeProvider></SafeAreaProvider>
+    <SafeAreaProvider><ThemeProvider><AppStateProvider><ErrorBoundary><Nav/></ErrorBoundary></AppStateProvider></ThemeProvider></SafeAreaProvider>
   </GestureHandlerRootView>;
 }

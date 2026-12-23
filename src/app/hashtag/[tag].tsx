@@ -15,7 +15,8 @@ export default function Hashtag(){
   const {tag}=useLocalSearchParams<{tag:string}>();
   const [notice,setNotice]=useState<string|null>(null);
   useEffect(()=>{ refresh(true); },[]);
-  const t=decodeURIComponent(String(tag??'')).replace(/^#/,'').toLowerCase();
+  const t=(()=>{ const raw=String(tag??'');
+    try{ return decodeURIComponent(raw); }catch{ return raw; } })().replace(/^#/,'').toLowerCase();
   const posts=state.allPosts.filter(p=>p.text.toLowerCase().includes('#'+t));
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title={`#${t}`} subtitle={`${posts.length} posts`}/>

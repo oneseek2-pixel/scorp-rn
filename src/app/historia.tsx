@@ -22,7 +22,7 @@ const PHASES=[
   {Icon:Sparkles,title:'Oscix, a IA da casa',
    body:'O botão Ø no meio da barra abre o Oscix: uma IA própria que pesquisa na internet, mostra as fontes e responde menções — sem pedir chave no caminho de quem usa.'},
   {Icon:HandCoins,title:'Criador pequeno no centro',
-   body:'Premium que não se compra (fila gratuita ou código único), gorjetas S9 para apoiar quem cria e o Creator Studio com os números reais de cada conta. A meta sempre foi a mesma: cerca de 20 pequenos criadores postando conteúdo de verdade todos os dias — e crescer a partir daí.'},
+   body:'Premium que não se compra (fila gratuita ou código único), gorjetas para apoiar quem cria e o Creator Studio com os números reais de cada conta. A meta sempre foi a mesma: cerca de 20 pequenos criadores postando conteúdo de verdade todos os dias — e crescer a partir daí.'},
 ];
 
 export default function Historia(){
@@ -81,10 +81,6 @@ export default function Historia(){
           <View style={{flex:1}}><GrayButton label="Explorar"
             onPress={()=>router.push('/(tabs)/buscar' as any)}/></View>
         </View>
-        <Pressable onPress={()=>router.push('/empresas' as any)} accessibilityRole="button"
-          style={({pressed})=>({alignItems:'center',paddingVertical:6,opacity:pressed?0.6:1})}>
-          <Text style={{color:theme.muted,fontSize:14}}>Tem uma empresa? Conheça o Empresarial Premium</Text>
-        </Pressable>
       </View>
     </ScrollView>
   </SafeAreaView>;

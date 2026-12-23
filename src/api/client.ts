@@ -146,9 +146,20 @@ export function normalizePost(raw:any,usersById?:Map<string,any>,meId='',edges?:
     highlighted:!!raw.highlighted, pinned:!!raw.pinned, communityId:str(raw.communityId),
     audience:str(raw.audience??raw.replyAudience), poll,
     quotePostId:str(raw.quotePostId), boosted:!!raw.boosted,
-    isArticle:!!raw.isArticle, articleTitle:str(raw.articleTitle),
-    articleSubtitle:str(raw.articleSubtitle), location:str(raw.location),
+    // artigo do site: post.article {title, body, cover}; content = título+corpo
+    isArticle:!!raw.isArticle||!!(raw.article&&typeof raw.article==='object'),
+    articleTitle:str(raw.articleTitle)??str(raw.article?.title),
+    articleSubtitle:str(raw.articleSubtitle),
+    articleBody:str(raw.article?.body),
+    articleCover:absUrl(str(raw.article?.cover)),
+    location:str(raw.location),
     visibility:str(raw.visibility) };
+}
+const isObj=(v:any)=>!!v&&typeof v==='object';
+const objs=(v:any)=>arr(v).filter(isObj);
+/** Sem duplicados por id (chave repetida em lista quebra a tela). */
+function dedupe<T extends {id:string}>(list:T[]):T[]{
+  const seen=new Set<string>(); return list.filter(x=>x.id&&!seen.has(x.id)&&seen.add(x.id));
 }
 const byDateDesc=(a:{createdAt?:string},b:{createdAt?:string})=>(Date.parse(b.createdAt??'')||0)-(Date.parse(a.createdAt??'')||0);
 export function normalizeState(raw:any):ScorpState{
@@ -156,14 +167,14 @@ export function normalizeState(raw:any):ScorpState{
   const edges:Record<string,string[]>={};
   if(raw.followEdges&&typeof raw.followEdges==='object')
     for(const [k,v] of Object.entries(raw.followEdges)) edges[k]=ids(v);
-  const rawUsers=arr(raw.users);
-  const byId=new Map(rawUsers.map((u:any)=>[String(u.id),u]));
+  const rawUsers=objs(raw.users);
+  const byId=new Map(rawUsers.map((u:any)=>[String(u.id??''),u]));
   const meRaw=raw.me??raw.currentUser??rawUsers.find((u:any)=>String(u.id)===String(raw.currentUserId??''));
   const meId=String(meRaw?.id??raw.currentUserId??'');
-  const users=rawUsers.map((u:any)=>normalizeUser(u,edges)).filter(u=>u.username);
+  const users=dedupe(rawUsers.map((u:any)=>normalizeUser(u,edges)).filter(u=>u.username&&u.id));
   const userById=new Map(users.map(u=>[u.id,u]));
-  const allPosts=arr(raw.posts??raw.feed).map((p:any)=>normalizePost(p,byId,meId,edges))
-    .filter(p=>p.id).sort(byDateDesc);
+  const allPosts=dedupe(objs(raw.posts??raw.feed).map((p:any)=>normalizePost(p,byId,meId,edges)))
+    .sort(byDateDesc);
   // comentários contam pelas respostas reais, não só pelo contador salvo
   const replyCount=new Map<string,number>();
   for(const p of allPosts) if(p.replyToId) replyCount.set(p.replyToId,(replyCount.get(p.replyToId)??0)+1);
@@ -172,16 +183,16 @@ export function normalizeState(raw:any):ScorpState{
   const mutedSet=new Set([...ids(raw.mutedUserIds),...ids(raw.blockedUserIds)]);
   const posts=allPosts.filter(p=>!p.replyToId&&!hidden.has(p.id)&&!(p.author.id!==meId&&mutedSet.has(p.author.id)));
   const followIds=new Set(edges[meId]??[]);
-  const conversations:Conversation[]=arr(raw.conversations??raw.chats)
+  const conversations:Conversation[]=dedupe(objs(raw.conversations??raw.chats)
     .filter((c:any)=>!meId||ids(c.participantIds??c.userIds).includes(meId))
     .map((c:any)=>{
       const parts=ids(c.participantIds??c.userIds);
       const otherId=parts.find(i=>i!==meId)??parts[0]??'';
-      const messages=arr(c.messages).map((m:any)=>({id:String(m.id??''),text:String(m.text??m.content??''),
+      const messages=objs(c.messages).map((m:any)=>({id:String(m.id??''),text:String(m.text??m.content??''),
         mine:String(m.senderId??'')===meId,senderId:str(m.senderId),createdAt:str(m.createdAt),read:!!m.read,
         mediaUrl:absUrl(str(m.mediaUrl)),mediaType:(m.mediaType==='video'?'video':m.mediaUrl?'image':undefined) as 'image'|'video'|undefined,
         replyToId:str(m.replyToId),deleted:!!m.deleted,
-        reactions:arr(m.reactions).map((r:any)=>({userId:String(r.userId??''),emoji:String(r.emoji??'')})).filter(r=>r.userId&&r.emoji)}))
+        reactions:objs(m.reactions).map((r:any)=>({userId:String(r.userId??''),emoji:String(r.emoji??'')})).filter(r=>r.userId&&r.emoji)}))
         .filter(m=>m.id).sort((a,b)=>(Date.parse(a.createdAt??'')||0)-(Date.parse(b.createdAt??'')||0));
       const last=messages[messages.length-1];
       return { id:String(c.id??''), user:userById.get(otherId)??normalizeUser(c.user??c.with??{id:otherId},edges),
@@ -191,14 +202,14 @@ export function normalizeState(raw:any):ScorpState{
         unread:messages.filter(m=>!m.mine&&!m.read).length||num(c.unreadCount??c.unread),
         isRequest:!!c.isRequest, requestForUserId:str(c.requestForUserId),
         mutedByIds:ids(c.mutedByIds) };
-    }).filter(c=>c.id&&c.user.username).sort((a,b)=>(Date.parse(b.updatedAt??'')||0)-(Date.parse(a.updatedAt??'')||0));
+    })).filter(c=>c.id&&c.user.username).sort((a,b)=>(Date.parse(b.updatedAt??'')||0)-(Date.parse(a.updatedAt??'')||0));
   // notificações: coleção do servidor; se vazia, derivar do que é real
   // (respostas aos meus posts, curtidas de outros, quem me seguiu)
-  let notifications=arr(raw.notifications).map((n:any)=>({
+  let notifications=dedupe(objs(raw.notifications).map((n:any)=>({
     id:String(n.id??''), text:str(n.text)??str(n.message)??str(n.title)??'',
     createdAt:str(n.createdAt), read:!!n.read, postId:str(n.postId),
     actor:(n.actorId&&userById.get(String(n.actorId)))||(n.actor?normalizeUser(n.actor,edges):undefined),
-  })).filter(n=>n.id&&n.text);
+  }))).filter(n=>n.id&&n.text);
   // convites de collab pendentes para mim: sempre derivados (permissão do outro usuário)
   if(meId){
     const invites=allPosts.filter(p=>p.pendingCoAuthorIds.includes(meId)).map(p=>({
@@ -219,7 +230,7 @@ export function normalizeState(raw:any):ScorpState{
     for(const p of allPosts){
       if(p.replyToId&&allPosts.find(x=>x.id===p.replyToId)?.author.id===meId&&p.author.id!==meId)
         derived.push({id:`n-reply-${p.id}`,text:`${p.author.name} respondeu seu post`,createdAt:p.createdAt,actor:p.author,postId:p.replyToId,read:false});
-      const rawPost=arr(raw.posts).find((x:any)=>String(x.id)===p.id);
+      const rawPost=objs(raw.posts).find((x:any)=>String(x.id)===p.id);
       for(const uid of ids(rawPost?.likedByUserIds??rawPost?.likedBy))
         if(p.author.id===meId&&uid!==meId&&userById.get(uid))
           derived.push({id:`n-like-${p.id}-${uid}`,text:`${userById.get(uid)!.name} curtiu seu post`,createdAt:p.createdAt,actor:userById.get(uid),postId:p.id,read:false});
@@ -247,20 +258,20 @@ export function normalizeState(raw:any):ScorpState{
       return [...count.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([t])=>t); })(),
     mutedUserIds:ids(raw.mutedUserIds), blockedUserIds:ids(raw.blockedUserIds),
     closeFriendIds:ids(raw.closeFriendIds), hiddenPostIds:ids(raw.hiddenPostIds),
-    communities:arr(raw.communities).map((c:any)=>({id:String(c.id??''),name:str(c.name)??'Comunidade',
+    communities:dedupe(objs(raw.communities).map((c:any)=>({id:String(c.id??''),name:str(c.name)??'Comunidade',
       description:str(c.description),ownerId:str(c.ownerId),memberIds:ids(c.memberIds??c.members),createdAt:str(c.createdAt),
       bannerUrl:absUrl(str(c.bannerUrl)??str(c.banner)),avatarUrl:absUrl(str(c.avatarUrl)??str(c.avatar)),
-      rules:str(c.rules),privacy:str(c.privacy),category:str(c.category)})).filter(c=>c.id),
-    spaces:arr(raw.spaces).map((c:any)=>({id:String(c.id??''),title:str(c.title)??'Space',hostId:str(c.hostId??c.ownerId),
+      rules:str(c.rules),privacy:str(c.privacy),category:str(c.category)})).filter(c=>c.id)),
+    spaces:dedupe(objs(raw.spaces).map((c:any)=>({id:String(c.id??''),title:str(c.title)??'Space',hostId:str(c.hostId??c.ownerId),
       participantIds:ids(c.participantIds??c.participants),speakerIds:ids(c.speakerIds),requestedSpeakerIds:ids(c.requestedSpeakerIds),
       status:str(c.status)??'live',createdAt:str(c.createdAt),
       sharedPosts:arr(c.sharedPosts).map((m:any)=>({id:String(m.id??''),postId:String(m.postId??''),
         senderId:str(m.senderId),createdAt:str(m.createdAt)})).filter(m=>m.id&&m.postId),
-      messages:arr(c.messages).map((m:any)=>({id:String(m.id??''),senderId:str(m.senderId),text:String(m.text??''),createdAt:str(m.createdAt)})).filter(m=>m.id)})).filter(c=>c.id),
-    lists:arr(raw.lists).map((c:any)=>({id:String(c.id??''),name:str(c.name)??'Lista',description:str(c.description),
-      ownerId:str(c.ownerId),memberIds:ids(c.memberIds??c.members),pinned:!!c.pinned})).filter(c=>c.id),
-    drafts:arr(raw.drafts).map((d:any)=>({id:String(d.id??''),text:String(d.text??d.content??''),createdAt:str(d.createdAt)})).filter(d=>d.id),
-    scheduledPosts:arr(raw.scheduledPosts).map((d:any)=>({id:String(d.id??''),text:String(d.text??d.content??''),createdAt:str(d.createdAt),scheduledAt:str(d.scheduledAt)})).filter(d=>d.id),
+      messages:objs(c.messages).map((m:any)=>({id:String(m.id??''),senderId:str(m.senderId),text:String(m.text??''),createdAt:str(m.createdAt)})).filter(m=>m.id)})).filter(c=>c.id)),
+    lists:dedupe(objs(raw.lists).map((c:any)=>({id:String(c.id??''),name:str(c.name)??'Lista',description:str(c.description),
+      ownerId:str(c.ownerId),memberIds:ids(c.memberIds??c.members),pinned:!!c.pinned})).filter(c=>c.id)),
+    drafts:objs(raw.drafts).map((d:any)=>({id:String(d.id??''),text:String(d.text??d.content??''),createdAt:str(d.createdAt)})).filter(d=>d.id),
+    scheduledPosts:objs(raw.scheduledPosts).map((d:any)=>({id:String(d.id??''),text:String(d.text??d.content??''),createdAt:str(d.createdAt),scheduledAt:str(d.scheduledAt)})).filter(d=>d.id),
     settings:(raw.settings&&typeof raw.settings==='object')?raw.settings:{},
     creatorSubscriptions:arr(raw.creatorSubscriptions), creatorTips:arr(raw.creatorTips),
     creatorPayouts:arr(raw.creatorPayouts), bookmarkFolders:arr(raw.bookmarkFolders),
@@ -271,20 +282,31 @@ export function normalizeState(raw:any):ScorpState{
 export async function loadCachedState():Promise<ScorpState|null>{
   try{ const raw=await AsyncStorage.getItem(CACHE_KEY); return raw?normalizeState(JSON.parse(raw)):null; }catch{ return null; }
 }
+/** Cópia p/ cache local sem data: gigante (vídeo/foto embutidos no estado). */
+function cacheableState(stateObj:any){
+  try{
+    return JSON.parse(JSON.stringify(stateObj,(k,v)=>
+      typeof v==='string'&&v.startsWith('data:')&&v.length>60000?undefined:v));
+  }catch{ return stateObj; }
+}
+function saveCache(stateObj:any){
+  AsyncStorage.setItem(CACHE_KEY,JSON.stringify(cacheableState(stateObj))).catch(()=>{});
+}
 let lastRawState:any=null;
 export const rawState=()=>lastRawState;
 export const myId=()=>String(lastRawState?.me?.id??lastRawState?.currentUserId??'');
 export async function fetchState():Promise<ScorpState>{
   const raw:any=await apiFetch(`${ENDPOINTS.state}&t=${Date.now()}`); // sem cache velho: post do site aparece
-  const stateObj=raw?.state??raw;
+  const stateObj=(raw?.state&&typeof raw.state==='object')?raw.state
+    :(raw&&typeof raw==='object'?raw:{});
   const [meRes,dirRes]=await Promise.allSettled([apiFetch<any>(ENDPOINTS.me),apiFetch<any>(ENDPOINTS.directory)]);
   if(meRes.status==='fulfilled'&&meRes.value?.user){ stateObj.me=meRes.value.user; stateObj.currentUserId=meRes.value.user.id; }
   if(dirRes.status==='fulfilled'&&Array.isArray(dirRes.value?.users)){
-    const known=new Set(arr(stateObj.users).map((u:any)=>String(u.id)));
-    stateObj.users=[...arr(stateObj.users),...dirRes.value.users.filter((u:any)=>!known.has(String(u.id)))];
+    const known=new Set(objs(stateObj.users).map((u:any)=>String(u.id??'')));
+    stateObj.users=[...objs(stateObj.users),...objs(dirRes.value.users).filter((u:any)=>!known.has(String(u.id??'')))];
   }
   lastRawState=stateObj;
-  AsyncStorage.setItem(CACHE_KEY,JSON.stringify(stateObj)).catch(()=>{});
+  saveCache(stateObj);
   return normalizeState(stateObj);
 }
 export async function fetchUserByHandle(handle:string):Promise<User|null>{
@@ -297,7 +319,7 @@ async function syncCollections(patch:Record<string,any>){
   const body={actorUserId:myId(),...patch};
   const res:any=await apiFetch(ENDPOINTS.sync,{method:'POST',body:JSON.stringify(body)});
   if(res?.state){ lastRawState={...res.state,me:lastRawState?.me,currentUserId:myId()||res.state.currentUserId};
-    AsyncStorage.setItem(CACHE_KEY,JSON.stringify(lastRawState)).catch(()=>{}); }
+    saveCache(lastRawState); }
   return res;
 }
 export async function login(identifier:string,password:string){
@@ -340,17 +362,22 @@ export async function updateProfile(patch:{name?:string;bio?:string;avatar?:stri
 export const changeUsername=(username:string)=>apiFetch(ENDPOINTS.username,{method:'PATCH',body:JSON.stringify({username})});
 export const changePassword=(currentPassword:string,newPassword:string)=>
   apiFetch(ENDPOINTS.changePassword,{method:'POST',body:JSON.stringify({currentPassword,newPassword})});
-export async function createPost(text:string,opts:{replyToId?:string;media?:PostMedia[];communityId?:string;audience?:string;pollOptions?:string[];quotePostId?:string;coAuthorIds?:string[];location?:string;isArticle?:boolean;articleTitle?:string}={}){
+export async function createPost(text:string,opts:{replyToId?:string;media?:PostMedia[];communityId?:string;audience?:string;pollOptions?:string[];quotePostId?:string;coAuthorIds?:string[];location?:string;isArticle?:boolean;articleTitle?:string;articleBody?:string;articleCover?:string}={}){
   const me=myId(); if(!me) throw new ApiError('Entre na sua conta para publicar.');
   const post={ id:`p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,7)}`,
-    authorId:me, content:text, createdAt:new Date().toISOString(), countryCode:'BR', language:'pt',
+    authorId:me,
+    // artigo igual ao site: content = título + corpo, article {title,body,cover}
+    content:opts.isArticle&&opts.articleTitle?`${opts.articleTitle}\n\n${opts.articleBody??text}`:text,
+    createdAt:new Date().toISOString(), countryCode:'BR', language:'pt',
     replyAudience:opts.audience??'everyone', audience:opts.audience??'everyone',
     ...(opts.communityId?{communityId:opts.communityId}:{}), ...(opts.replyToId?{replyToId:opts.replyToId}:{}),
     ...(opts.quotePostId?{quotePostId:opts.quotePostId}:{}),
     // collab só com permissão: convidados ficam pendentes até aceitarem
     ...(opts.coAuthorIds?.length?{coAuthorIds:[],pendingCoAuthorIds:opts.coAuthorIds.slice(0,3),declinedCoAuthorIds:[]}:{coAuthorIds:[],pendingCoAuthorIds:[],declinedCoAuthorIds:[]}),
     ...(opts.location?{location:opts.location}:{}),
-    ...(opts.isArticle?{isArticle:true,articleTitle:opts.articleTitle??''}:{}),
+    ...(opts.isArticle?{isArticle:true,articleTitle:opts.articleTitle??'',
+      article:{title:opts.articleTitle??'',body:opts.articleBody??text,
+        ...(opts.articleCover?{cover:opts.articleCover}:{})}}:{}),
     ...(opts.pollOptions&&opts.pollOptions.length>=2?{poll:{options:opts.pollOptions.slice(0,4)
       .map((text,i)=>({id:`opt${i}`,text,votes:0,voterIds:[]}))}}:{}),
     ...(opts.media?.length?{media:opts.media.map(m=>({type:m.type,url:m.url}))}:{}),

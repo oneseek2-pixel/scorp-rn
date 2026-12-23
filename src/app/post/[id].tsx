@@ -69,7 +69,7 @@ export default function PostAberto(){
       <Text style={{color:theme.muted,fontSize:14}}>{label}</Text></Pressable>);
   return <SafeAreaView edges={['top','bottom']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Post"/>
-    <FlatList data={replies} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:24}}
+    <FlatList data={replies} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:24}} windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
       ListHeaderComponent={<View>
         {parent?<><Text style={{color:theme.muted,fontSize:13,fontWeight:'700',paddingHorizontal:spacing.lg,paddingTop:12}}>
           Respondendo a @{parent.author.username}</Text>

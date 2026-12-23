@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Bell, Users } from 'lucide-react-native';
+import Svg, { Path, Rect } from 'react-native-svg';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PostCard } from '@/components/PostCard';
@@ -27,46 +28,45 @@ export default function Home(){
     logoIn.value=withDelay(2200,withSpring(1,{damping:16,stiffness:180}));
   },[logoIn]));
   const logoAnim=useAnimatedStyle(()=>({
-    width:logoIn.value*34,opacity:logoIn.value,
+    width:logoIn.value*48,opacity:logoIn.value,
     transform:[{scale:0.6+logoIn.value*0.4}]}));
   const followIds=state.me?(state.followEdges[state.me.id]??[]):[];
   const liveSpaces=state.spaces.filter(s=>s.status==='live'&&!!s.hostId&&(s.hostId===state.me?.id||followIds.includes(s.hostId)));
   const posts=tab==='feed'?state.posts:state.followingPosts;
-  // 3 cards bem pequenos empilhados (ícone do "Seu feed", desenhado com Views)
+  // 3 cards bem pequenos empilhados: desenho exato do site
+  // (funcoes.js enhanceFeedTabIcon), ao lado da aba ativa, descolado do texto
   const stackedCards=(color:string)=>(
-    <View style={{width:16,height:16}}>
-      <View style={{position:'absolute',left:4,top:0,width:10,height:12,borderRadius:3,
-        borderWidth:1.4,borderColor:color,opacity:0.45}}/>
-      <View style={{position:'absolute',left:2,top:2,width:10,height:12,borderRadius:3,
-        borderWidth:1.4,borderColor:color,backgroundColor:theme.bg,opacity:0.75}}/>
-      <View style={{position:'absolute',left:0,top:4,width:10,height:12,borderRadius:3,
-        borderWidth:1.4,borderColor:color,backgroundColor:theme.bg}}/>
-    </View>);
-  // Abas sem linha nem caixa de fundo indicando: só o texto e, ao lado da
-  // aba ativa, o ícone (espaço reservado sempre, para nada deslocar).
+    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color}
+      strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <Rect x={2.5} y={9} width={12.5} height={12.5} rx={2.5}/>
+      <Path d="M6 9V7A2.5 2.5 0 0 1 8.5 4.5H16A2.5 2.5 0 0 1 18.5 7v7.5A2.5 2.5 0 0 1 16 17h-1"/>
+      <Path d="M10 4.5V4A2 2 0 0 1 12 2h7.5A2 2 0 0 1 21.5 4v7.5a2 2 0 0 1-2 2h-1"/>
+    </Svg>);
+  // Abas sem linha nem caixa: texto e, DEPOIS dele (como no site), o ícone
+  // só na aba ativa, com respiro de 9px. Espaço reservado p/ nada deslocar.
   const tabBtn=(key:'feed'|'seguindo',label:string)=>{
     const active=tab===key;
     const color=active?theme.text:theme.muted;
     return <Pressable key={key} onPress={()=>setTab(key)} hitSlop={6}
       accessibilityRole="tab" accessibilityState={{selected:active}}
-      style={{flexDirection:'row',alignItems:'center',gap:6,height:34,paddingHorizontal:8}}>
-      <View style={{width:16,height:16,alignItems:'center',justifyContent:'center',opacity:active?1:0}}>
-        {key==='feed'?stackedCards(color):<Users size={16} color={color} strokeWidth={1.8}/>}
+      style={{flexDirection:'row',alignItems:'center',gap:9,height:40,paddingHorizontal:6}}>
+      <Text style={{color,fontWeight:active?'600':'500',fontSize:15.5}}>{label}</Text>
+      <View style={{width:18,height:18,alignItems:'center',justifyContent:'center',opacity:active?1:0}}>
+        {key==='feed'?stackedCards(color):<Users size={18} color={color} strokeWidth={2}/>}
       </View>
-      <Text style={{color,fontWeight:active?'600':'400',fontSize:14.5}}>{label}</Text>
     </Pressable>;
   };
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
-    <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:spacing.lg,height:48}}>
-      <Avatar user={state.me} size={30} onPress={()=>router.push('/menu' as any)}/>
+    <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:spacing.md,height:56}}>
+      <Avatar user={state.me} size={34} onPress={()=>router.push('/menu' as any)}/>
       <View style={{flex:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:4}}>
         {tabBtn('feed','Seu feed')}
         <Animated.View style={[{alignItems:'center',justifyContent:'center',overflow:'hidden'},logoAnim]}>
-          <Logo size={24}/>
+          <Logo size={36}/>
         </Animated.View>
         {tabBtn('seguindo','Seguindo')}
       </View>
-      <Pressable onPress={()=>router.push('/notificacoes' as any)} hitSlop={10}><Bell size={23} color={theme.text}/></Pressable>
+      <Pressable onPress={()=>router.push('/notificacoes' as any)} hitSlop={10}><Bell size={25} color={theme.text}/></Pressable>
     </View>
     {liveSpaces.length?<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}}
       contentContainerStyle={{paddingHorizontal:spacing.lg,paddingVertical:12,gap:8,borderBottomWidth:0.5,borderBottomColor:theme.border}}>
@@ -85,6 +85,7 @@ export default function Home(){
     {(loading||error)&&posts.length===0?<><SkeletonPosts/>
       {error&&!loading?<Pressable onPress={()=>refresh()} style={{padding:16}}><Text style={{color:theme.muted,textAlign:'center',fontSize:13}}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable>:null}</>
     : <FlatList data={posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:110}}
+        windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6} removeClippedSubviews
         scrollEventThrottle={16}
         onScroll={e=>reportFeedScroll(e.nativeEvent.contentOffset.y)}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={()=>refresh()} tintColor={theme.muted}/>}

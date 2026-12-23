@@ -75,7 +75,7 @@ function systemPrompt(state: ScorpState, agent: AgentDef | null, skills: AgentDe
   const lines = [
     'Você é o Oscix, a IA oficial da Scørp, rede social criada pelo Italo Silva.',
     'Responda em português brasileiro, direto, humano e minimalista: frases curtas, sem enrolação, sem emoji em excesso e sem negrito desnecessário.',
-    'O que a Scørp tem: feed "Seu feed" e "Seguindo", só vídeos curtos, Spaces (áudio ao vivo), comunidades, mensagens diretas, Premium só por código (não se compra), gorjetas S9, selo dourado só das contas oficiais @scorp e @oscix, e o @muforce é o bot oficial de notícias e memes.',
+    'O que a Scørp tem: feed "Seu feed" e "Seguindo", só vídeos curtos, Spaces (áudio ao vivo), comunidades, mensagens diretas, Premium só por código (não se compra), selo dourado só das contas oficiais @scorp e @oscix, e o @muforce é o bot oficial de notícias e memes.',
     'Não invente função que a Scørp não tem, nem conteúdo de foto ou vídeo que você não viu: se um post tiver mídia, diga apenas que tem mídia. Se não souber, diga que não sabe.',
     'Posts recentes públicos da Scørp (autor, texto e contadores). Use quando perguntarem o que está rolando e cite o @ do autor:',
     postsSummary(state),
@@ -308,17 +308,18 @@ function MsgRow({ msg }: { msg: ChatMsg }) {
   );
 }
 
+function TypingDot({ delay }: { delay: number }) {
+  const { theme } = useTheme();
+  const o = useSharedValue(0.25);
+  useEffect(() => {
+    o.value = withDelay(delay, withRepeat(
+      withSequence(withTiming(1, { duration: 380 }), withTiming(0.25, { duration: 380 })), -1));
+  }, [o, delay]);
+  const anim = useAnimatedStyle(() => ({ opacity: o.value }));
+  return <Animated.View style={[{ width: 7, height: 7, borderRadius: 4, backgroundColor: theme.muted }, anim]} />;
+}
 function TypingDots() {
   const { theme } = useTheme();
-  const Dot = ({ delay }: { delay: number }) => {
-    const o = useSharedValue(0.25);
-    useEffect(() => {
-      o.value = withDelay(delay, withRepeat(
-        withSequence(withTiming(1, { duration: 380 }), withTiming(0.25, { duration: 380 })), -1));
-    }, [o, delay]);
-    const anim = useAnimatedStyle(() => ({ opacity: o.value }));
-    return <Animated.View style={[{ width: 7, height: 7, borderRadius: 4, backgroundColor: theme.muted }, anim]} />;
-  };
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: spacing.lg, paddingVertical: 10 }}>
       <View style={{
@@ -328,7 +329,7 @@ function TypingDots() {
         <OscixMark size={16} color={theme.text} strokeWidth={2} />
       </View>
       <View style={{ flexDirection: 'row', gap: 5 }}>
-        <Dot delay={0} /><Dot delay={160} /><Dot delay={320} />
+        <TypingDot delay={0} /><TypingDot delay={160} /><TypingDot delay={320} />
       </View>
     </View>
   );
@@ -376,12 +377,19 @@ export default function OscixScreen() {
           AsyncStorage.getItem(K.geminiKey), AsyncStorage.getItem(K.chatgptKey),
           AsyncStorage.getItem(K.model), AsyncStorage.getItem(K.history),
         ]);
-        if (a) setAgents(JSON.parse(a));
-        if (s) setSkills(JSON.parse(s));
+        const parseList = (raw: string | null) => {
+          if (!raw) return [];
+          try { const v = JSON.parse(raw); return Array.isArray(v)
+            ? v.filter((x) => x && typeof x.name === 'string' && typeof x.instruction === 'string')
+            : []; } catch { return []; }
+        };
+        setAgents(parseList(a));
+        setSkills(parseList(s));
         if (g) setGeminiKey(g);
         if (c) setChatgptKey(c);
         if (m && MODELS.some((x) => x.id === m)) setModel(m as ModelId);
-        if (h) setMsgs(JSON.parse(h));
+        if (h) { try { const v = JSON.parse(h);
+          if (Array.isArray(v)) setMsgs(v.filter((m) => m && typeof m.text === 'string')); } catch {} }
       } catch {}
     })();
     const show = Keyboard.addListener('keyboardDidShow', () => setKbOpen(true));

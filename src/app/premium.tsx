@@ -109,12 +109,6 @@ export default function Premium(){
         {primary('Resgatar código',redeem)}
       </View>
 
-      <Pressable onPress={()=>router.push('/empresas' as any)} accessibilityRole="button"
-        style={({pressed})=>({backgroundColor:theme.button,borderRadius:radius.pill,height:50,
-          alignItems:'center',justifyContent:'center',opacity:pressed?0.7:1})}>
-        <Text style={{color:theme.buttonText,fontWeight:'500',fontSize:15}}>
-          É uma empresa? Conheça o Empresarial Premium</Text>
-      </Pressable>
 
       {msg?<Text style={{color:ok?theme.text:theme.danger,lineHeight:20,textAlign:'center'}}>{msg}</Text>:null}
     </ScrollView>

@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, Pressable, Share, Text, TextInput, View } 
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
+import { safeBack } from '@/state/nav';
 import { Ban, Bell, BellRing, CalendarDays, Camera, ChevronDown, ChevronLeft, Flag, Link2, MapPin, MessageCircle, MoreHorizontal, Search, Settings, Share as ShareIcon, VolumeX } from 'lucide-react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -44,7 +45,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   if(!user) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <View style={{width:'100%',height:192,backgroundColor:theme.bannerEmpty}}>
       <View style={{position:'absolute',top:16,left:12,right:12,flexDirection:'row',justifyContent:'space-between'}}>
-        <Pressable onPress={()=>router.back()} hitSlop={8} style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:8}}><ChevronLeft size={22} color="#fff"/></Pressable>
+        <Pressable onPress={()=>safeBack()} hitSlop={8} style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:8}}><ChevronLeft size={22} color="#fff"/></Pressable>
         <Pressable onPress={()=>router.push('/(tabs)/buscar' as any)} hitSlop={8} style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:8}}><Search size={20} color="#fff"/></Pressable>
       </View>
     </View>
@@ -122,7 +123,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
           <Image source={{uri:user.bannerUrl}} style={{width:'100%',height:192,backgroundColor:theme.bannerEmpty}} contentFit="cover"/></Pressable>
         :<View style={{width:'100%',height:192,backgroundColor:theme.bannerEmpty}}/>}
       <View style={{position:'absolute',top:insets.top+16,left:12,right:12,flexDirection:'row',justifyContent:'space-between'}}>
-        <Pressable onPress={()=>router.back()} hitSlop={8} style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:8}}><ChevronLeft size={22} color="#fff"/></Pressable>
+        <Pressable onPress={()=>safeBack()} hitSlop={8} style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:8}}><ChevronLeft size={22} color="#fff"/></Pressable>
         {isMe?<Pressable onPress={()=>router.push('/configuracoes' as any)} hitSlop={8} style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:8}}><Settings size={20} color="#fff"/></Pressable>
           :<Pressable onPress={()=>router.push('/(tabs)/buscar' as any)} hitSlop={8} style={{backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:8}}><Search size={20} color="#fff"/></Pressable>}
       </View>
@@ -216,7 +217,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         paddingTop:insets.top,backgroundColor:theme.bg,
         borderBottomWidth:1,borderBottomColor:theme.border}}>
       <View style={{height:54,flexDirection:'row',alignItems:'center',gap:16,paddingHorizontal:12}}>
-        <Pressable onPress={()=>router.back()} hitSlop={8} accessibilityLabel="Voltar"
+        <Pressable onPress={()=>safeBack()} hitSlop={8} accessibilityLabel="Voltar"
           style={{padding:8}}><ChevronLeft size={24} color={theme.text}/></Pressable>
         <View style={{flex:1,minWidth:0}}>
           <View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
