@@ -28,7 +28,7 @@ export const articleDate = (p: Post) => p.createdAt
 
 /**
  * Card de artigo IGUAL ao site (funcoes.js .fn-article-card):
- * capa em tela do card, shade escuro subindo, selo da Scørp +
+ * capa em tela do card, shade escuro subindo, selo da Scorp +
  * "Artigo · X min de leitura", título 21/800 branco, resumo,
  * autor com avatar 24 + @ · data. Sem capa: fundo cinza escuro.
  */

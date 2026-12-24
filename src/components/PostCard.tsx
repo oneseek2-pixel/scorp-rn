@@ -42,12 +42,13 @@ const fmt=(n:number)=>n>=1000?`${(n/1000).toFixed(1).replace('.',',')} mil`:Stri
  * configurável em Configurações, com caixinha atrás mostrando o ícone.
  */
 export function PostCard({post,onActionError,feed=false}:{post:Post;onActionError?:(m:string)=>void;feed?:boolean}){
-  const {theme,swipeGestures,hideFeedMetrics}=useTheme(); const {state,refresh}=useAppState();
+  const {theme,swipeGestures,hideFeedMetrics,heartColor}=useTheme(); const {state,refresh}=useAppState();
   const [menu,setMenu]=useState(false); const [share,setShare]=useState(false);
   const [repostSheet,setRepostSheet]=useState(false); const [lightbox,setLightbox]=useState<string|null>(null);
   const [voted,setVoted]=useState<string|undefined>(post.poll?.votedOptionId);
   const [confirm,setConfirm]=useState<null|{title:string;body:string;label:string;fn:()=>Promise<string>}>(null); const isMine=!!state.me&&post.author.id===state.me.id;
   const followingAuthor=!!state.me&&(state.followEdges[state.me.id]??[]).includes(post.author.id);
+  const likeColor=state.me?.premium?heartColor:'#E5484D'; // coração colorido só Premium
   const showMetrics=!(feed&&hideFeedMetrics); // so o feed esconde; post aberto/perfil/busca mostram tudo
   const [liked,setLiked]=useState(!!post.liked); const [likes,setLikes]=useState(post.likes);
   const [reposted,setReposted]=useState(!!post.reposted); const [reposts,setReposts]=useState(post.reposts);
@@ -83,7 +84,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
     </Pressable>);
   return <View style={{borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:theme.border,backgroundColor:theme.bg}}>
     <Animated.View style={[{position:'absolute',left:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},likeBox]}>
-      <Heart size={22} color="#E5484D" fill="#E5484D"/></Animated.View>
+      <Heart size={22} color={likeColor} fill={likeColor}/></Animated.View>
     <Animated.View style={[{position:'absolute',right:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},repostBox]}>
       <Repeat2 size={22} color="#1FA37A"/></Animated.View>
     <GestureDetector gesture={pan}>
@@ -136,10 +137,10 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
             return <>
           {shownText?<Text style={{color:theme.text,fontSize:15.5,lineHeight:22}} onPress={openPost}>
             {shownText.split(/(#[\p{L}0-9_]+|@[A-Za-z0-9_]+)/gu).map((part,i)=>part.startsWith('@')
-              ?<Text key={i} style={{color:theme.text,fontWeight:'700'}}
+              ?<Text key={i} style={{color:theme.accent,fontWeight:'700'}}
                   onPress={()=>router.push(`/perfil/${part.slice(1)}` as any)}>{part}</Text>
               :part.startsWith('#')
-              ?<Text key={i} style={{color:theme.text,fontWeight:'700'}}
+              ?<Text key={i} style={{color:theme.accent,fontWeight:'700'}}
                   onPress={()=>router.push(`/hashtag/${encodeURIComponent(part.slice(1))}` as any)}>{part}</Text>
               :<Text key={i}>{part}</Text>)}</Text>:null}
           {vl?(vl.direct
@@ -198,7 +199,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
           {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',height:36,marginTop:8}}>
             {action(<MessageCircle size={19} color={theme.muted}/>,post.comments,openPost,'Comentar')}
             {action(<Repeat2 size={20} color={reposted?'#1FA37A':theme.muted}/>,reposts,()=>setRepostSheet(true),'Repostar')}
-            {action(<Animated.View style={heartAnim}><Heart size={19} color={liked?'#E5484D':theme.muted} fill={liked?'#E5484D':'transparent'}/></Animated.View>,likes,doLike,liked?'Descurtir':'Curtir')}
+            {action(<Animated.View style={heartAnim}><Heart size={19} color={liked?likeColor:theme.muted} fill={liked?likeColor:'transparent'}/></Animated.View>,likes,doLike,liked?'Descurtir':'Curtir')}
             {action(<ChartNoAxesColumn size={19} color={theme.muted} strokeWidth={1.9}/>,post.views,openPost,'Visualizações')}
             {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,null,doSave,saved?'Remover dos salvos':'Salvar')}
             {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>setShare(true),'Compartilhar')}

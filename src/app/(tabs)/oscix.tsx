@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform,
+  FlatList, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform,
   Pressable, ScrollView, Text, TextInput, View,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { BlurView } from 'expo-blur';
+import { BlurTargetView, BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowUp, Bot, Check, ChevronDown, EllipsisVertical, Globe, KeyRound, MessagesSquare,
@@ -17,9 +17,13 @@ import Animated, {
 import { radius, spacing, useTheme } from '@/theme';
 import { useAppState } from '@/state/AppState';
 import type { ScorpState } from '@/api/types';
+import { QuietUniverse } from '@/components/QuietUniverse';
+import { GradientBlurHeader } from '@/components/GradientBlurHeader';
 
 /**
- * Oscix — IA oficial da Scørp (aba Ø no centro da barra).
+ * Oscix — IA oficial da Scorp (aba no centro da barra).
+ * Fundo Quiet Universe no Escuro (branco puro no Branco) e topbar com
+ * Gradient Blur progressivo sobre a conversa.
  * Sem chave no caminho: padrão é a rota grátis do Kilo (sem chave); se cair,
  * responde no modo Pesquisa (Wikipedia, com fonte declarada). Gemini/ChatGPT
  * só com a chave do próprio usuário, guardada só neste aparelho.
@@ -50,12 +54,15 @@ const K = {
 };
 const uid = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-/** Ø outline, mesmo desenho da barra. */
+/** Desenho do Oscix, mesmo da barra: círculo com corte diagonal e dois
+ *  pontinhos, sem fundo, na cor do tema. */
 function OscixMark({ size = 27, color, strokeWidth = 1.9 }: { size?: number; color: string; strokeWidth?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityLabel="Oscix">
       <Circle cx={12} cy={12} r={8.6} fill="none" stroke={color} strokeWidth={strokeWidth} />
-      <Line x1={5.2} y1={18.8} x2={18.8} y2={5.2} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Line x1={7.6} y1={16.4} x2={16.4} y2={7.6} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Circle cx={8.3} cy={8.3} r={1.15} fill={color} />
+      <Circle cx={15.7} cy={15.7} r={1.15} fill={color} />
     </Svg>
   );
 }
@@ -73,11 +80,11 @@ function postsSummary(state: ScorpState): string {
 
 function systemPrompt(state: ScorpState, agent: AgentDef | null, skills: AgentDef[]): string {
   const lines = [
-    'Você é o Oscix, a IA oficial da Scørp, rede social criada pelo Italo Silva.',
+    'Você é o Oscix, a IA oficial da Scorp, rede social criada pelo Italo Silva.',
     'Responda em português brasileiro, direto, humano e minimalista: frases curtas, sem enrolação, sem emoji em excesso e sem negrito desnecessário.',
-    'O que a Scørp tem: feed "Seu feed" e "Seguindo", só vídeos curtos, Spaces (áudio ao vivo), comunidades, mensagens diretas, Premium só por código (não se compra), selo dourado só das contas oficiais @scorp e @oscix, e o @muforce é o bot oficial de notícias e memes.',
-    'Não invente função que a Scørp não tem, nem conteúdo de foto ou vídeo que você não viu: se um post tiver mídia, diga apenas que tem mídia. Se não souber, diga que não sabe.',
-    'Posts recentes públicos da Scørp (autor, texto e contadores). Use quando perguntarem o que está rolando e cite o @ do autor:',
+    'O que a Scorp tem: feed "Seu feed" e "Seguindo", só vídeos curtos, Spaces (áudio ao vivo), comunidades, mensagens diretas, Premium só por código (não se compra), selo dourado só das contas oficiais @scorp e @oscix, e o @muforce é o bot oficial de notícias e memes.',
+    'Não invente função que a Scorp não tem, nem conteúdo de foto ou vídeo que você não viu: se um post tiver mídia, diga apenas que tem mídia. Se não souber, diga que não sabe.',
+    'Posts recentes públicos da Scorp (autor, texto e contadores). Use quando perguntarem o que está rolando e cite o @ do autor:',
     postsSummary(state),
   ];
   if (agent) lines.push(`Você está atuando como o agente "${agent.name}", criado pelo usuário. Instrução do agente: ${agent.instruction}`);
@@ -157,9 +164,9 @@ async function askChatGPT(key: string, turns: Turn[]): Promise<string> {
 async function askPesquisa(question: string, state: ScorpState): Promise<{ text: string; sources: Source[] }> {
   if (/sc[øo]rp|oscix|muforce|premium|feed|posts?\b|publica/i.test(question)) {
     return {
-      text: 'Pelo que está carregado neste aparelho, os posts recentes da Scørp são:\n\n'
+      text: 'Pelo que está carregado neste aparelho, os posts recentes da Scorp são:\n\n'
         + postsSummary(state)
-        + '\n\nFonte: posts recentes da Scørp neste aparelho.',
+        + '\n\nFonte: posts recentes da Scorp neste aparelho.',
       sources: [],
     };
   }
@@ -261,7 +268,7 @@ function MsgRow({ msg }: { msg: ChatMsg }) {
     return (
       <Animated.View style={[{ alignItems: 'flex-end', paddingHorizontal: spacing.lg, paddingVertical: 5 }, anim]}>
         <View style={{
-          maxWidth: '84%', backgroundColor: theme.button, borderRadius: 20, borderBottomRightRadius: 6,
+          maxWidth: '84%', backgroundColor: theme.dark ? 'rgba(43,46,52,0.85)' : theme.button, borderRadius: 20, borderBottomRightRadius: 6,
           paddingHorizontal: 14, paddingVertical: 10,
         }}>
           <Text style={{ color: theme.text, fontSize: 15.5, lineHeight: 22 }}>{msg.text}</Text>
@@ -288,7 +295,8 @@ function MsgRow({ msg }: { msg: ChatMsg }) {
         ) : null}
       </View>
       {msg.note ? <Text style={{ color: theme.faint, fontSize: 12.5, marginBottom: 4 }}>{msg.note}</Text> : null}
-      <Text style={{ color: theme.text, fontSize: 15.5, lineHeight: 23 }}>{msg.text}</Text>
+      <Text style={{ color: theme.text, fontSize: 15.5, lineHeight: 23,
+        ...(theme.dark ? { textShadowColor: 'rgba(0,0,0,0.65)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } } : null) }}>{msg.text}</Text>
       {msg.sources?.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
           {msg.sources.map((s) => (
@@ -338,9 +346,9 @@ function TypingDots() {
 type SheetKind = 'none' | 'menu' | 'plus' | 'model' | 'createAgent' | 'createSkill' | 'keyGemini' | 'keyChatgpt';
 
 const SUGGESTIONS = [
-  'O que está rolando na Scørp agora?',
+  'O que está rolando na Scorp agora?',
   'Resume os posts recentes',
-  'Como funciona o Premium da Scørp?',
+  'Como funciona o Premium da Scorp?',
   'Quem foi Santos Dumont?',
 ];
 
@@ -349,6 +357,7 @@ export default function OscixScreen() {
   const insets = useSafeAreaInsets();
   const { state } = useAppState();
   const listRef = useRef<FlatList<ChatMsg>>(null);
+  const blurTarget = useRef<React.ComponentRef<typeof View> | null>(null);
 
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState('');
@@ -504,6 +513,7 @@ export default function OscixScreen() {
   };
 
   const tabBarH = liquidGlass ? 64 + insets.bottom + 12 : 64 + insets.bottom;
+  const pageBg = theme.dark ? '#020203' : '#FFFFFF';
   const M = modelOf(model);
   const canSend = input.trim().length > 0 && !busy;
 
@@ -527,25 +537,11 @@ export default function OscixScreen() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top }}>
-      {/* Topbar: Ø + nome/agente ativo, nova conversa e três pontinhos */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, paddingHorizontal: spacing.lg }}>
-        <OscixMark size={26} color={theme.text} strokeWidth={2} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: theme.text, fontSize: 17, fontWeight: '600' }}>Oscix</Text>
-          <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 12.5 }}>
-            {activeAgent ? `Agente: ${activeAgent.name}` : 'IA oficial da Scørp'}
-          </Text>
-        </View>
-        <Pressable onPress={clearChat} hitSlop={10} accessibilityLabel="Nova conversa">
-          <SquarePen size={23} color={theme.text} strokeWidth={1.9} />
-        </Pressable>
-        <Pressable onPress={() => setSheet('menu')} hitSlop={10} accessibilityLabel="Opções do Oscix">
-          <EllipsisVertical size={23} color={theme.text} strokeWidth={1.9} />
-        </Pressable>
-      </View>
-
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: pageBg }}>
+      <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
+      <QuietUniverse />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1, paddingTop: insets.top + 52 }}>
         {msgs.length === 0 ? (
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{
             flexGrow: 1, justifyContent: 'center', paddingHorizontal: spacing.xl, paddingBottom: 24,
@@ -561,7 +557,7 @@ export default function OscixScreen() {
               {SUGGESTIONS.map((s) => (
                 <Pressable key={s} onPress={() => send(s)} accessibilityLabel={s}
                   style={({ pressed }) => ({
-                    alignSelf: 'flex-start', backgroundColor: theme.button, borderRadius: radius.pill,
+                    alignSelf: 'flex-start', backgroundColor: theme.dark ? 'rgba(43,46,52,0.82)' : theme.button, borderRadius: radius.pill,
                     paddingHorizontal: 16, paddingVertical: 11, opacity: pressed ? 0.7 : 1,
                   })}>
                   <Text style={{ color: theme.buttonText, fontSize: 14.5 }}>{s}</Text>
@@ -585,7 +581,8 @@ export default function OscixScreen() {
               Skills ativas: {activeSkills.map((s) => s.name).join(' · ')}
             </Text>
           ) : null}
-          <View style={{ backgroundColor: theme.surface, borderRadius: 26, padding: 10 }}>
+          <View style={{ backgroundColor: theme.dark ? 'rgba(23,25,29,0.9)' : theme.surface, borderRadius: 26, padding: 10,
+            borderWidth: 0.5, borderColor: theme.border }}>
             <TextInput value={input} onChangeText={setInput} multiline
               placeholder="Pergunte qualquer coisa" placeholderTextColor={theme.faint}
               style={{
@@ -610,7 +607,6 @@ export default function OscixScreen() {
                 <ChevronDown size={15} color={theme.muted} strokeWidth={1.9} />
               </Pressable>
               <View style={{ flex: 1 }} />
-              {busy ? <ActivityIndicator color={theme.muted} style={{ marginRight: 8 }} /> : null}
               <Pressable onPress={() => send()} disabled={!canSend} accessibilityLabel="Enviar"
                 style={({ pressed }) => ({
                   width: 38, height: 38, borderRadius: 19,
@@ -623,6 +619,29 @@ export default function OscixScreen() {
           </View>
         </View>
       </KeyboardAvoidingView>
+      </BlurTargetView>
+
+      {/* Topbar com Gradient Blur progressivo sobre a conversa */}
+      <GradientBlurHeader blurTarget={blurTarget} fadeColor={pageBg}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+        <View style={{ paddingTop: insets.top }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, paddingHorizontal: spacing.lg }}>
+            <OscixMark size={26} color={theme.text} strokeWidth={2} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: theme.text, fontSize: 17, fontWeight: '600' }}>Oscix</Text>
+              <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 12.5 }}>
+                {activeAgent ? `Agente: ${activeAgent.name}` : 'IA oficial da Scorp'}
+              </Text>
+            </View>
+            <Pressable onPress={clearChat} hitSlop={10} accessibilityLabel="Nova conversa">
+              <SquarePen size={23} color={theme.text} strokeWidth={1.9} />
+            </Pressable>
+            <Pressable onPress={() => setSheet('menu')} hitSlop={10} accessibilityLabel="Opções do Oscix">
+              <EllipsisVertical size={23} color={theme.text} strokeWidth={1.9} />
+            </Pressable>
+          </View>
+        </View>
+      </GradientBlurHeader>
 
       {/* Três pontinhos */}
       <DetachedSheet visible={sheet === 'menu'} onClose={() => setSheet('none')}>
@@ -640,7 +659,7 @@ export default function OscixScreen() {
       {/* Botão + : agentes e skills selecionáveis + criar */}
       <DetachedSheet visible={sheet === 'plus'} onClose={() => setSheet('none')}>
         <SheetTitle>Agentes</SheetTitle>
-        <SheetRow Icon={Bot} title="Oscix padrão" sub="IA oficial da Scørp"
+        <SheetRow Icon={Bot} title="Oscix padrão" sub="IA oficial da Scorp"
           right={!activeAgent ? <Check size={20} color={theme.text} /> : undefined}
           onPress={() => { setActiveAgentId(null); setSheet('none'); }} />
         {agents.map((a) => (

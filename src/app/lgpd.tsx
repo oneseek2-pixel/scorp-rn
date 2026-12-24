@@ -23,7 +23,7 @@ export default function Lgpd(){
     const payload={exportadoEm:new Date().toISOString(),conta:state.me,posts:mine,
       seguidores:state.me?.followers,seguindo:state.me?.following,
       conversas:state.conversations.map(c=>({com:c.user.username,mensagens:c.messages.length}))};
-    await Share.share({title:'Meus dados Scørp (LGPD)',message:JSON.stringify(payload,null,2)}).catch(()=>{});
+    await Share.share({title:'Meus dados Scorp (LGPD)',message:JSON.stringify(payload,null,2)}).catch(()=>{});
   };
   const opt=(key:string,title:string,sub:string)=>(
     <Row icon={<FileLock2 size={24} color={theme.text}/>} title={title} sub={sub}

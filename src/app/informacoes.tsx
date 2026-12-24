@@ -22,8 +22,8 @@ export default function Informacoes(){
     <ScrollView contentContainerStyle={{paddingBottom:110}}>
       <Notice text={notice} onClose={()=>setNotice(null)}/>
       <SectionLabel>LEGAL</SectionLabel>
-      {block('Termos de uso','Ao usar a Scørp você concorda em não publicar conteúdo ilegal, spam ou que viole direitos de outras pessoas. Contas que quebrarem as regras podem ser limitadas ou removidas.')}
-      {block('Privacidade','Seus dados ficam no servidor da Scørp e são usados para operar a rede: conta, posts, mensagens e preferências. Você pode exportar ou pedir a exclusão dos seus dados em Configurações → LGPD.')}
+      {block('Termos de uso','Ao usar a Scorp você concorda em não publicar conteúdo ilegal, spam ou que viole direitos de outras pessoas. Contas que quebrarem as regras podem ser limitadas ou removidas.')}
+      {block('Privacidade','Seus dados ficam no servidor da Scorp e são usados para operar a rede: conta, posts, mensagens e preferências. Você pode exportar ou pedir a exclusão dos seus dados em Configurações → LGPD.')}
       <SectionLabel>TRANSPARÊNCIA E CONFIANÇA</SectionLabel>
       {block('Como o feed ordena','Seu feed mistura posts recentes, de quem você segue e com mídia/enquete. Posts impulsionados são marcados como “Impulsionado”. Não tenho interesse, silenciar e bloquear tiram conteúdo do seu feed na hora.')}
       {block('Moderação','Denúncias de posts e contas são registradas e analisadas pela equipe. Se sua conta ou post for limitado, você pode apelar abaixo.')}

@@ -8,6 +8,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, w
 import { bookmarkPost, likePost, postShareUrl, repostPost, toggleFollow } from '@/api/client';
 import type { Post, User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
+import { useTheme } from '@/theme';
 import { Avatar, Seals } from './ui';
 
 /**
@@ -17,7 +18,7 @@ import { Avatar, Seals } from './ui';
  */
 export function MediaFullscreen({uri,user,post,caption,onClose}:
   {uri:string|null;user?:User|null;post?:Post;caption?:string;onClose:()=>void}){
-  const {state,refresh,signedIn}=useAppState(); const win=useWindowDimensions(); const insets=useSafeAreaInsets();
+  const {state,refresh,signedIn}=useAppState(); const {heartColor}=useTheme(); const likeColor=state.me?.premium?heartColor:'#E5484D'; const win=useWindowDimensions(); const insets=useSafeAreaInsets();
   const [chrome,setChrome]=useState(true);
   const [liked,setLiked]=useState(!!post?.liked); const [likes,setLikes]=useState(post?.likes??0);
   const [reposted,setReposted]=useState(!!post?.reposted); const [reposts,setReposts]=useState(post?.reposts??0);
@@ -67,7 +68,7 @@ export function MediaFullscreen({uri,user,post,caption,onClose}:
       {heartAt?<Animated.View pointerEvents="none"
         style={[{position:'absolute',left:heartAt.x-44,top:heartAt.y-44,width:88,height:88,
           alignItems:'center',justifyContent:'center'},heartAnim]}>
-        <Heart size={84} color="#E5484D" fill="#E5484D" strokeWidth={1.4}/></Animated.View>:null}
+        <Heart size={84} color={likeColor} fill={likeColor} strokeWidth={1.4}/></Animated.View>:null}
       {chrome?<>
         <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Fechar imagem"
           style={{position:'absolute',top:insets.top+10,left:16,backgroundColor:'rgba(0,0,0,0.55)',borderRadius:999,padding:8}}>
@@ -96,7 +97,7 @@ export function MediaFullscreen({uri,user,post,caption,onClose}:
             {post?btn(<Repeat2 size={27} color={reposted?'#1FA37A':'#fff'}/>,String(reposts||''),async()=>{
               const next=!reposted; setReposted(next); setReposts(v=>v+(next?1:-1));
               try{ await repostPost(post.id); }catch{ setReposted(!next); setReposts(v=>v+(next?-1:1)); } }):null}
-            {post?btn(<Heart size={26} color={liked?'#E5484D':'#fff'} fill={liked?'#E5484D':'transparent'}/>,
+            {post?btn(<Heart size={26} color={liked?likeColor:'#fff'} fill={liked?likeColor:'transparent'}/>,
               String(likes||''),()=>doLike()):null}
             {post?btn(<Bookmark size={25} color="#fff" fill={saved?'#fff':'transparent'}/>,saved?'Salvo':'Salvar',
               async()=>{ const next=!saved; setSaved(next);

@@ -57,7 +57,7 @@ export default function PostAberto(){
     finally{ setBusy(false); }
   };
   if(!post) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
-    <ScreenHeader title="Post"/>
+    <ScreenHeader gradientBlur title="Post"/>
     {loading||!error&&state.allPosts.length===0
       ?<EmptyState title="Carregando post…" body="Buscando no servidor."/>
       :<EmptyState title="Post não encontrado" body={error??'Ele pode ter sido apagado. Volte e atualize o feed.'}/>}
@@ -68,7 +68,7 @@ export default function PostAberto(){
       <Text style={{color:theme.text,fontWeight:'800',fontSize:14}}>{count}</Text>
       <Text style={{color:theme.muted,fontSize:14}}>{label}</Text></Pressable>);
   return <SafeAreaView edges={['top','bottom']} style={{flex:1,backgroundColor:theme.bg}}>
-    <ScreenHeader title="Post"/>
+    <ScreenHeader gradientBlur title="Post"/>
     <FlatList data={replies} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:24}} windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
       ListHeaderComponent={<View>
         {parent?<><Text style={{color:theme.muted,fontSize:13,fontWeight:'700',paddingHorizontal:spacing.lg,paddingTop:12}}>

@@ -12,18 +12,21 @@ import { chromeHidden, resetChrome } from '@/state/scrollChrome';
 import { Avatar, GlassSurface } from '@/components/ui';
 
 /**
- * Ø do Oscix (IA oficial da Scørp): círculo cortado em outline, mesmo
- * tamanho/traço dos ícones Lucide da barra — ativo engrossa, nunca preenche.
+ * Desenho do Oscix (IA oficial da Scorp): círculo com corte diagonal e
+ * dois pontinhos, sem fundo, na cor do tema — mesmo tamanho/traço dos
+ * ícones Lucide da barra; ativo engrossa, nunca preenche o círculo.
  */
 function OscixMark({size=27,color,strokeWidth=1.9}:{size?:number;color:string;strokeWidth?:number}){
   return <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityLabel="Oscix">
     <Circle cx={12} cy={12} r={8.6} fill="none" stroke={color} strokeWidth={strokeWidth}/>
-    <Line x1={5.2} y1={18.8} x2={18.8} y2={5.2} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round"/>
+    <Line x1={7.6} y1={16.4} x2={16.4} y2={7.6} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round"/>
+    <Circle cx={8.3} cy={8.3} r={1.15} fill={color}/>
+    <Circle cx={15.7} cy={15.7} r={1.15} fill={color}/>
   </Svg>;
 }
 
 /**
- * Barra inferior como o site: home, explorar, Ø (Oscix, centro), mensagens,
+ * Barra inferior como o site: home, explorar, Oscix (centro), mensagens,
  * perfil. Publicar preto flutuante (some só no Oscix, para não cobrir a
  * caixa de perguntar). Rolando os posts para baixo a barra some (volta ao
  * rolar para cima). Com Liquid Glass (opt-in, desativado por padrão) ela é
@@ -33,10 +36,12 @@ function OscixMark({size=27,color,strokeWidth=1.9}:{size?:number;color:string;st
 export default function TabsLayout(){
   const {theme,liquidGlass}=useTheme(); const insets=useSafeAreaInsets(); const {state,signedIn}=useAppState();
   const pathname=usePathname(); const onOscix=pathname==='/oscix';
+  const oscixBg=theme.dark?'#020203':'#FFFFFF';
   const {width:winW}=useWindowDimensions();
   // ativo = traço mais forte e cor cheia, sem preencher o desenho (preenchido borra o ícone)
-  const icon=(Icon:any)=>({focused}:{focused:boolean;color?:unknown;size?:number})=>(
-    <Icon size={27} color={focused?theme.text:theme.muted} strokeWidth={focused?2.5:1.9}/>);
+  const icon=(Icon:any)=>function TabIcon({focused}:{focused:boolean;color?:unknown;size?:number}){
+    return <Icon size={27} color={focused?theme.text:theme.muted} strokeWidth={focused?2.5:1.9}/>;
+  };
   const barAnim=useAnimatedStyle(()=>{
     const h=chromeHidden.value;
     return liquidGlass
@@ -58,7 +63,7 @@ export default function TabsLayout(){
         borderRadius:liquidGlass?999:0,overflow:'hidden',
         ...(liquidGlass?{shadowColor:'#000',shadowOpacity:0.18,shadowRadius:12,
           shadowOffset:{width:0,height:8},elevation:8}
-          :{width:winW,backgroundColor:theme.bg,borderTopColor:theme.border,borderTopWidth:0.5})},barAnim]}>
+          :{width:winW,backgroundColor:onOscix?oscixBg:theme.bg,borderTopColor:theme.border,borderTopWidth:onOscix?0:0.5})},barAnim]}>
       {liquidGlass?<BlurView intensity={theme.dark?46:58} tint={theme.dark?'dark':'light'}
         style={{position:'absolute',top:0,left:0,right:0,bottom:0,borderRadius:999,overflow:'hidden',
           borderWidth:1,borderColor:theme.dark?'rgba(255,255,255,0.28)':'rgba(255,255,255,0.65)',
@@ -84,7 +89,7 @@ export default function TabsLayout(){
       </View>
     </Animated.View>
   );
-  return <View style={{flex:1,backgroundColor:theme.bg}}>
+  return <View style={{flex:1,backgroundColor:onOscix?oscixBg:theme.bg}}>
     <Tabs tabBar={tabBar} screenOptions={{headerShown:false,tabBarShowLabel:false,
       tabBarActiveTintColor:theme.text,tabBarInactiveTintColor:theme.muted}}>
       <Tabs.Screen name="index" options={{title:'Página Inicial',tabBarIcon:icon(Home)}}/>

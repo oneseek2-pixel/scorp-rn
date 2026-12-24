@@ -1,7 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { router } from 'expo-router';
-import { BarChart3, ChartNoAxesColumn, ChevronRight, Clapperboard, Heart, LayoutDashboard, MessageCircle, Newspaper, Repeat2, UsersRound, Wallet } from 'lucide-react-native';
+import { router, useFocusEffect } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { BadgeCheck, BarChart3, ChartNoAxesColumn, ChevronRight, Clapperboard, Heart, LayoutDashboard, MessageCircle, Newspaper, Repeat2, UsersRound, Wallet } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Avatar, EmptyState, GrayButton, Seals } from '@/components/ui';
@@ -10,8 +11,10 @@ import { spacing, useTheme } from '@/theme';
 
 /**
  * Creator Studio: estatísticas reais da sua conta (posts, curtidas,
- * seguidores, visualizações vindos do estado) e atalhos para
- * monetização, análises e afiliados. Nada de número inventado.
+ * seguidores, visualizações vindos do estado) e atalhos para Carteira,
+ * monetização, análises e afiliados. Nada de número inventado: o ganho
+ * do Programa de Criadores vem das aprovações registradas neste
+ * aparelho (mesma chave da Carteira/Monetização) e é declarado teste.
  */
 export default function CreatorStudio(){
   const {theme}=useTheme(); const {state,signedIn}=useAppState();
@@ -24,6 +27,15 @@ export default function CreatorStudio(){
   const tipsTotal=tipsReceived.reduce((a:number,t:any)=>a+(Number(t.amount)||0),0);
   const subscribers=state.creatorSubscriptions
     .filter((x:any)=>me&&String(x.creatorId)===me.id&&x.status!=='cancelled').length;
+  const [approvedCount,setApprovedCount]=useState(0);
+  useFocusEffect(useCallback(()=>{
+    if(!me?.id) return;
+    AsyncStorage.getItem(`scorp.creatorProgram.v1.${me.id}`).then(raw=>{
+      try{ const r=raw?JSON.parse(raw).reviews??{}:{};
+        setApprovedCount(Object.values(r).filter((x:any)=>x?.status==='aprovada').length);
+      }catch{ setApprovedCount(0); }
+    }).catch(()=>{});
+  },[me?.id]));
   const topPost=useMemo(()=>[...mine].sort((a,b)=>(b.views+b.likes*10)-(a.views+a.likes*10))[0],[mine]);
   const recent=mine.slice(0,7);
   const maxViews=Math.max(1,...recent.map(p=>p.views));
@@ -84,6 +96,8 @@ export default function CreatorStudio(){
         {stat('Artigos',articles)}
         {stat('Gorjetas recebidas',`R$ ${tipsTotal.toFixed(2).replace('.',',')}`)}
         {stat('Assinantes',subscribers)}
+        {stat('Aprovadas no programa',approvedCount)}
+        {stat('Ganho no programa (teste)',`US$ ${(approvedCount*0.10).toFixed(2).replace('.',',')}`)}
       </View>
 
       {recent.length?<View style={{backgroundColor:theme.surface,borderRadius:20,padding:spacing.lg,gap:14}}>
@@ -130,10 +144,12 @@ export default function CreatorStudio(){
         body="Publique seu primeiro post ou vídeo curto e os números aparecem aqui."/>}
 
       <View style={{backgroundColor:theme.surface,borderRadius:20,paddingHorizontal:spacing.lg,paddingVertical:6}}>
-        {shortcut(Wallet,'Monetização','Gorjetas, assinaturas e repasses','/monetizacao')}
+        {shortcut(LayoutDashboard,'Carteira','Saldo em dólar e reais, saques e extratos','/carteira')}
+        {shortcut(Wallet,'Monetização',me.premium?'US$ 0,10 por publicação aprovada':'US$ 0,10 por publicação aprovada · requer Premium','/monetizacao')}
+        {shortcut(BadgeCheck,'Premium',me.premium?'Ativo nesta conta':'Selo azul e monetização liberada','/premium')}
         {shortcut(BarChart3,'Análises','Números post a post','/analises')}
         {shortcut(UsersRound,'Afiliados','Conta vinculada ao lado do seu selo','/afiliados')}
-        {shortcut(Clapperboard,'Vídeos curtos','Seu formato principal na Scørp','/shorts')}
+        {shortcut(Clapperboard,'Vídeos curtos','Seu formato principal na Scorp','/shorts')}
         {shortcut(Newspaper,'Artigos','Seus textos longos','/artigos')}
       </View>
     </ScrollView>

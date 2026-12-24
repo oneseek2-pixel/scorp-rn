@@ -9,15 +9,15 @@
       },
       "package": "com.delta.social",
       "predictiveBackGestureEnabled": false,
-      "versionCode": 621
+      "versionCode": 630
     },
     "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "com.delta.social",
       "supportsTablet": true,
-      "buildNumber": "621"
+      "buildNumber": "630"
     },
-    "name": "SCØRP",
+    "name": "Scorp",
     "orientation": "portrait",
     "plugins": [
       "expo-router",
@@ -40,7 +40,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "A Scørp usa suas fotos e vídeos para você publicar posts e vídeos curtos."
+          "photosPermission": "A Scorp usa suas fotos e vídeos para você publicar posts e vídeos curtos."
         }
       ]
     ],
@@ -52,7 +52,7 @@
       "backgroundColor": "#000000"
     },
     "userInterfaceStyle": "dark",
-    "version": "6.2.1",
+    "version": "6.3.0",
     "web": {
       "bundler": "metro",
       "favicon": "./assets/favicon.png"

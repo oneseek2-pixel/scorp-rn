@@ -10,7 +10,7 @@ export default function Sobre(){
     <ScreenHeader title="Sobre"/>
     <ScrollView contentContainerStyle={{padding:spacing.xl,gap:16,alignItems:'center'}}>
       <Logo size={72}/>
-      <Text style={{color:theme.text,fontWeight:'800',fontSize:24}}>Scørp</Text>
+      <Text style={{color:theme.text,fontWeight:'800',fontSize:24}}>Scorp</Text>
       <Text style={{color:theme.muted,lineHeight:22,textAlign:'center'}}>
         Rede social brasileira de posts, vídeos curtos, mensagens e Spaces.
         App nativo React Native, mesmo design do site, sem WebView.</Text>

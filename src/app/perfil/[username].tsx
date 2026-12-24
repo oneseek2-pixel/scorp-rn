@@ -20,5 +20,5 @@ export default function PerfilPublico(){
   const posts=user?state.allPosts.filter(p=>p.author.id===user.id||p.coAuthorIds.includes(user.id)):[];
   return <ProfileView user={user??null} posts={posts} isMe={!!user&&state.me?.id===user.id}
     loading={loading||fetching} onRetry={()=>refresh()}
-    notice={error??'Esse @ não existe na Scørp.'}/>;
+    notice={error??'Esse @ não existe na Scorp.'}/>;
 }

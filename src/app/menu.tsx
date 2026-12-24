@@ -11,7 +11,9 @@ import { useTheme } from '@/theme';
 
 /**
  * Menu lateral igual ao site de teste: perfil no topo (sem seguidores/
- * seguindo), só os botões do site (sem S9, Ads e Empresas — esses ficam no site), sem seções nem divisórias, botões maiores
+ * seguindo), só os botões do site (sem S9, Ads e Empresas — esses ficam
+ * no site), com Carteira (mesmo ícone do Creator Studio), sem seções nem
+ * divisórias, botões maiores
  * colados à esquerda, sem negrito e sem caixa no item tocado.
  * O resto (Vídeos curtos, Spaces, Oscix, Salvos…) mora em
  * Configurações → Mais.
@@ -69,6 +71,7 @@ export default function Menu(){
         {item(Users,'Comunidades','/comunidades')}
         {item(History,'História','/historia')}
         {item(LayoutDashboard,'Creator Studio','/creator-studio')}
+        {item(LayoutDashboard,'Carteira','/carteira')}
         {item(Settings,'Configurações e privacidade','/configuracoes')}
         {item(LogOut,'Sair')}
       </ScrollView>

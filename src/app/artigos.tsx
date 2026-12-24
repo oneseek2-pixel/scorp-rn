@@ -52,7 +52,7 @@ export default function Artigos() {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.bg }}>
-      <ScreenHeader title="Artigos"
+      <ScreenHeader gradientBlur title="Artigos"
         right={
           <Pressable onPress={write} accessibilityRole="button" accessibilityLabel="Escrever artigo"
             style={({ pressed }) => ({

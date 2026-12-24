@@ -32,7 +32,7 @@ export default function Ajuda(){
     <ScrollView contentContainerStyle={{paddingBottom:110}}>
       <Notice text={notice} onClose={()=>setNotice(null)}/>
       <SectionLabel>STATUS</SectionLabel>
-      <Row icon={<ShieldCheck size={24} color={theme.text}/>} title="Scørp agora" sub={status}/>
+      <Row icon={<ShieldCheck size={24} color={theme.text}/>} title="Scorp agora" sub={status}/>
       <SectionLabel>PERGUNTAS FREQUENTES</SectionLabel>
       {FAQ.map(([q,a])=><View key={q}>
         <Pressable onPress={()=>setOpen(open===q?null:q)}
@@ -58,7 +58,7 @@ export default function Ajuda(){
       <SectionLabel>MAIS</SectionLabel>
       <Row icon={<ShieldCheck size={24} color={theme.text}/>} title="Privacidade e seus dados (LGPD)"
         sub="Exportar dados, consentimentos e solicitações" onPress={()=>router.push('/lgpd' as any)}/>
-      <Row icon={<CircleHelp size={24} color={theme.text}/>} title="Sobre a Scørp" sub="Versão e o que o app faz"
+      <Row icon={<CircleHelp size={24} color={theme.text}/>} title="Sobre a Scorp" sub="Versão e o que o app faz"
         onPress={()=>router.push('/sobre' as any)}/>
     </ScrollView>
   </SafeAreaView>;

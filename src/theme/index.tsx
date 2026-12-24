@@ -1,16 +1,43 @@
 /**
- * Design system centralizado da Scørp.
- * Tokens reais da auditoria em docs/referencia-site/TOKENS.md (lights-out/dim/light).
- * CTA/publicar do site: branco-quase no tema preto, preto no branco. Mude SÓ aqui.
- * Regras do Italo: sem linhas/contornos azuis; botões cinza sem contorno;
- * publicar preto; modais cinza opacos arredondados subindo de baixo;
- * cores só cinza/preto/branco (exceção: selo roxo de humano real).
+ * Design system centralizado da Scorp (regras do Italo, site 51adab1).
+ * Temas SÓ Branco e Escuro: Escuro = preto de verdade (bg #000, superfícies
+ * pretas neutras, sem cinza/azulado), Branco = #FFFFFF. Quem estava em
+ * "preto"/"cinza" migra para Escuro na leitura do AsyncStorage.
+ * Botões padronizados: primário azul #1D9BF0 (publish), secundário branco
+ * no Escuro / claro no Branco (button). Modal cinza opaco #2A2D31 é a
+ * única exceção e continua nos dois temas.
+ * Personalização: cor de destaque grátis (azul/vermelho/roxo/laranja/verde)
+ * exposta como `accent` no contexto E em theme.accent/tabIndicator (linha
+ * das abas já consome tabIndicator); coração do curtir colorido só Premium
+ * (heartColor — quem consome decide pelo state.me.premium, padrão vermelho).
  * Ícones: Lucide como família ÚNICA (lucide-react-native).
  */
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export type ThemeName = 'preto' | 'cinza' | 'branco';
+export type ThemeName = 'escuro' | 'branco';
+export type AccentName = 'azul' | 'vermelho' | 'roxo' | 'laranja' | 'verde';
+export type HeartColorName = 'padrao' | AccentName;
+export type TextSizeName = 'pequeno' | 'padrao' | 'grande';
+
+export const ACCENTS: { key: AccentName; label: string; color: string }[] = [
+  { key: 'azul', label: 'Azul', color: '#1D9BF0' },
+  { key: 'vermelho', label: 'Vermelho', color: '#F4212E' },
+  { key: 'roxo', label: 'Roxo', color: '#7856FF' },
+  { key: 'laranja', label: 'Laranja', color: '#FF7A00' },
+  { key: 'verde', label: 'Verde', color: '#00BA7C' },
+];
+export const accentColor = (n: AccentName) => ACCENTS.find(a => a.key === n)?.color ?? '#1D9BF0';
+/** Coração padrão (sem Premium e opção "Padrão" do Premium). */
+export const HEART_DEFAULT = '#E5484D';
+export const HEART_COLORS: { key: HeartColorName; label: string; color: string }[] = [
+  { key: 'padrao', label: 'Padrão', color: HEART_DEFAULT },
+  ...ACCENTS,
+];
+export const heartColorOf = (n: HeartColorName) =>
+  HEART_COLORS.find(c => c.key === n)?.color ?? HEART_DEFAULT;
+export const TEXT_SCALES: Record<TextSizeName, number> = { pequeno: 0.92, padrao: 1, grande: 1.12 };
+
 export interface Theme {
   name: ThemeName; dark: boolean;
   bg: string; surface: string; surfaceMuted: string; modal: string;
@@ -18,54 +45,97 @@ export interface Theme {
   button: string; buttonText: string; publish: string; publishText: string;
   input: string; skeleton: string; overlay: string; danger: string; human: string;
   tabIndicator: string; logo: string; verifiedBlue: string; bannerEmpty: string;
+  /** Cor de destaque escolhida (grátis). @/#/links/destaques usam esta. */
+  accent: string;
 }
 export const themes: Record<ThemeName, Theme> = {
-  preto: { name:'preto', dark:true, bg:'#0B0C0E', surface:'#17191D', surfaceMuted:'#1F2227', modal:'#2A2D31', text:'#EDEEF0', muted:'#9BA1A8', faint:'#767D86', border:'#26292F', button:'#2B2E34', buttonText:'#EDEEF0', publish:'#F2F3F5', publishText:'#141619', input:'#17191D', skeleton:'#1C1F24', overlay:'rgba(0,0,0,0.62)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#EDEEF0', logo:'#FFF1E7', verifiedBlue:'#1D9BF0', bannerEmpty:'#141619' },
-  cinza: { name:'cinza', dark:true, bg:'#202329', surface:'#282C33', surfaceMuted:'#2F343D', modal:'#2A2D31', text:'#F2F3F5', muted:'#B4BAC3', faint:'#9299A4', border:'rgba(255,255,255,0.10)', button:'#353B45', buttonText:'#F2F3F5', publish:'#F2F3F5', publishText:'#1B1E23', input:'#2F343D', skeleton:'#2F343D', overlay:'rgba(12,14,17,0.58)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#F2F3F5', logo:'#FFF1E7', verifiedBlue:'#1D9BF0', bannerEmpty:'#262A31' },
-  branco:{ name:'branco',dark:false,bg:'#FCFCFD', surface:'#F4F5F7', surfaceMuted:'#ECEEF1', modal:'#2A2D31', text:'#17191D', muted:'#565D66', faint:'#767D86', border:'#E3E6EA', button:'#ECEEF1', buttonText:'#17191D', publish:'#17191D', publishText:'#FFFFFF', input:'#ECEEF1', skeleton:'#ECEEF1', overlay:'rgba(20,22,25,0.40)', danger:'#C62F3B', human:'#9333EA', tabIndicator:'#17191D', logo:'#17191D', verifiedBlue:'#0D6EBD', bannerEmpty:'#ECEEF1' },
+  escuro: { name:'escuro', dark:true, bg:'#000000', surface:'#0A0A0A', surfaceMuted:'#161616', modal:'#2A2D31', text:'#FFFFFF', muted:'#A3A3A3', faint:'#737373', border:'#262626', button:'#FFFFFF', buttonText:'#000000', publish:'#1D9BF0', publishText:'#FFFFFF', input:'#141414', skeleton:'#1A1A1A', overlay:'rgba(0,0,0,0.62)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#1D9BF0', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#141414', accent:'#1D9BF0' },
+  branco: { name:'branco', dark:false, bg:'#FFFFFF', surface:'#F7F7F7', surfaceMuted:'#F0F0F0', modal:'#2A2D31', text:'#111111', muted:'#5C5C5C', faint:'#8A8A8A', border:'#E6E6E6', button:'#F0F0F0', buttonText:'#111111', publish:'#1D9BF0', publishText:'#FFFFFF', input:'#F0F0F0', skeleton:'#EBEBEB', overlay:'rgba(0,0,0,0.40)', danger:'#C62F3B', human:'#9333EA', tabIndicator:'#1D9BF0', logo:'#111111', verifiedBlue:'#1D9BF0', bannerEmpty:'#F0F0F0', accent:'#1D9BF0' },
 };
 /** Escala única de espaçamento (sistema visual do Italo): só 4/8/12/16/24/32. */
 export const spacing = { xs:4, sm:8, md:12, lg:16, xl:24, xxl:32 } as const;
 /** Cantos: botões 10-14, cards 14-20, modais 20-26. Pill é a identidade dos botões do site. */
 export const radius = { sm:10, button:12, md:16, card:16, lg:24, modal:24, pill:999 } as const;
-/** Tipografia: títulos 24-32, subtítulos 16-20, corpo 14-16, secundário 12-13. Uma família só (sistema). */
-export const font = { display:28, title:24, subtitle:18, body:15, small:13, tiny:12 } as const;
-export const lineHeight = { display:34, title:30, subtitle:24, body:21, small:18, tiny:16 } as const;
+/** Tipografia no padrão do site: corpo ~14 (texto menor), secundário 12-13. Uma família só (sistema). */
+export const font = { display:26, title:22, subtitle:17, body:14, small:13, tiny:12 } as const;
+export const lineHeight = { display:32, title:28, subtitle:22, body:20, small:17, tiny:16 } as const;
 
 interface Ctx { theme: Theme; themeName: ThemeName; setThemeName:(n:ThemeName)=>void;
+  accent: string; accentName: AccentName; setAccentName:(n:AccentName)=>void;
+  heartColor: string; heartColorName: HeartColorName; setHeartColorName:(n:HeartColorName)=>void;
+  textSize: TextSizeName; textScale: number; setTextSize:(n:TextSizeName)=>void;
+  reduceAnimations: boolean; setReduceAnimations:(v:boolean)=>void;
   swipeGestures: boolean; setSwipeGestures:(v:boolean)=>void;
   hideFeedMetrics: boolean; setHideFeedMetrics:(v:boolean)=>void;
   liquidGlass: boolean; setLiquidGlass:(v:boolean)=>void; ready:boolean; }
-export const ThemeCtx = createContext<Ctx>({ theme:themes.preto, themeName:'preto', setThemeName:()=>{}, swipeGestures:true, setSwipeGestures:()=>{}, hideFeedMetrics:false, setHideFeedMetrics:()=>{}, liquidGlass:false, setLiquidGlass:()=>{}, ready:false });
+export const ThemeCtx = createContext<Ctx>({ theme:themes.escuro, themeName:'escuro', setThemeName:()=>{},
+  accent:'#1D9BF0', accentName:'azul', setAccentName:()=>{},
+  heartColor:HEART_DEFAULT, heartColorName:'padrao', setHeartColorName:()=>{},
+  textSize:'padrao', textScale:1, setTextSize:()=>{},
+  reduceAnimations:false, setReduceAnimations:()=>{},
+  swipeGestures:true, setSwipeGestures:()=>{}, hideFeedMetrics:false, setHideFeedMetrics:()=>{},
+  liquidGlass:false, setLiquidGlass:()=>{}, ready:false });
 export const useTheme = () => useContext(ThemeCtx);
-/** Modal/sheet: cinza opaco #2A2D31 nos TRÊS temas (regra do Italo).
- *  Dentro do sheet o texto é sempre claro, mesmo no tema branco. */
+/** Modal/sheet: cinza opaco #2A2D31 nos DOIS temas (exceção do Italo).
+ *  Dentro do sheet o texto é sempre claro, mesmo no tema branco.
+ *  Primário dentro do sheet também é o azul padronizado. */
 export const sheetColors = { bg:'#2A2D31', text:'#F2F3F5', muted:'#B9BFC7', faint:'#9BA1A8',
   button:'#3A3E45', buttonText:'#F2F3F5', surface:'#34383F', surfaceMuted:'#3A3E45',
   input:'#34383F', skeleton:'#3A3E45', border:'rgba(255,255,255,0.12)',
-  publish:'#F2F3F5', publishText:'#17191D' } as const;
+  publish:'#1D9BF0', publishText:'#FFFFFF' } as const;
+
+const isAccent = (v:string|null): v is AccentName => ACCENTS.some(a=>a.key===v);
+const isHeart = (v:string|null): v is HeartColorName => HEART_COLORS.some(c=>c.key===v);
+const isTextSize = (v:string|null): v is TextSizeName => v==='pequeno'||v==='padrao'||v==='grande';
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [themeName, setName] = useState<ThemeName>('preto');
+  const [themeName, setName] = useState<ThemeName>('escuro');
+  const [accentName, setAccent] = useState<AccentName>('azul');
+  const [heartColorName, setHeart] = useState<HeartColorName>('padrao');
+  const [textSize, setText] = useState<TextSizeName>('padrao');
+  const [reduceAnimations, setReduce] = useState(false);
   const [swipeGestures, setSwipe] = useState(true);
   const [hideFeedMetrics, setHideMetrics] = useState(false); // padrao: desativado (metricas visiveis)
   const [liquidGlass, setGlass] = useState(false); // padrao: DESATIVADO, usuario ativa nas Configuracoes
   const [ready, setReady] = useState(false);
   useEffect(() => { (async () => {
     try {
-      const [t,g,m,lg] = await Promise.all([AsyncStorage.getItem('scorp.theme'), AsyncStorage.getItem('scorp.swipeGestures'), AsyncStorage.getItem('scorp.hideFeedMetrics'), AsyncStorage.getItem('scorp.liquidGlass')]);
-      if (t==='preto'||t==='cinza'||t==='branco') setName(t);
+      const [t,ac,hc,ts,ra,g,m,lg] = await Promise.all([
+        AsyncStorage.getItem('scorp.theme'), AsyncStorage.getItem('scorp.accent'),
+        AsyncStorage.getItem('scorp.heartColor'), AsyncStorage.getItem('scorp.textSize'),
+        AsyncStorage.getItem('scorp.reduceAnimations'), AsyncStorage.getItem('scorp.swipeGestures'),
+        AsyncStorage.getItem('scorp.hideFeedMetrics'), AsyncStorage.getItem('scorp.liquidGlass')]);
+      // Migração: temas antigos preto/cinza viram Escuro (e grava o novo nome).
+      if (t==='branco'||t==='escuro') setName(t);
+      else if (t==='preto'||t==='cinza') { setName('escuro'); AsyncStorage.setItem('scorp.theme','escuro').catch(()=>{}); }
+      if (isAccent(ac)) setAccent(ac);
+      if (isHeart(hc)) setHeart(hc);
+      if (isTextSize(ts)) setText(ts);
+      if (ra!==null) setReduce(ra==='1');
       if (g!==null) setSwipe(g==='1');
       if (m!==null) setHideMetrics(m==='1');
       if (lg!==null) setGlass(lg==='1');
     } catch {} finally { setReady(true); }
   })(); }, []);
-  const value = useMemo<Ctx>(() => ({
-    theme: themes[themeName], themeName, ready, swipeGestures, hideFeedMetrics, liquidGlass,
-    setThemeName:(n)=>{ setName(n); AsyncStorage.setItem('scorp.theme',n).catch(()=>{}); },
-    setSwipeGestures:(v)=>{ setSwipe(v); AsyncStorage.setItem('scorp.swipeGestures',v?'1':'0').catch(()=>{}); },
-    setHideFeedMetrics:(v)=>{ setHideMetrics(v); AsyncStorage.setItem('scorp.hideFeedMetrics',v?'1':'0').catch(()=>{}); },
-    setLiquidGlass:(v)=>{ setGlass(v); AsyncStorage.setItem('scorp.liquidGlass',v?'1':'0').catch(()=>{}); },
-  }), [themeName, swipeGestures, hideFeedMetrics, liquidGlass, ready]);
+  const value = useMemo<Ctx>(() => {
+    const accent = accentColor(accentName);
+    return {
+      // accent embutido no tema: tabIndicator (linha das abas) e theme.accent
+      // (@/#/links/destaques) seguem a cor escolhida sem mudar quem consome.
+      theme: { ...themes[themeName], accent, tabIndicator: accent },
+      themeName, ready, accent, accentName,
+      heartColor: heartColorOf(heartColorName), heartColorName,
+      textSize, textScale: TEXT_SCALES[textSize], reduceAnimations,
+      swipeGestures, hideFeedMetrics, liquidGlass,
+      setThemeName:(n)=>{ setName(n); AsyncStorage.setItem('scorp.theme',n).catch(()=>{}); },
+      setAccentName:(n)=>{ setAccent(n); AsyncStorage.setItem('scorp.accent',n).catch(()=>{}); },
+      setHeartColorName:(n)=>{ setHeart(n); AsyncStorage.setItem('scorp.heartColor',n).catch(()=>{}); },
+      setTextSize:(n)=>{ setText(n); AsyncStorage.setItem('scorp.textSize',n).catch(()=>{}); },
+      setReduceAnimations:(v)=>{ setReduce(v); AsyncStorage.setItem('scorp.reduceAnimations',v?'1':'0').catch(()=>{}); },
+      setSwipeGestures:(v)=>{ setSwipe(v); AsyncStorage.setItem('scorp.swipeGestures',v?'1':'0').catch(()=>{}); },
+      setHideFeedMetrics:(v)=>{ setHideMetrics(v); AsyncStorage.setItem('scorp.hideFeedMetrics',v?'1':'0').catch(()=>{}); },
+      setLiquidGlass:(v)=>{ setGlass(v); AsyncStorage.setItem('scorp.liquidGlass',v?'1':'0').catch(()=>{}); },
+    };
+  }, [themeName, accentName, heartColorName, textSize, reduceAnimations, swipeGestures, hideFeedMetrics, liquidGlass, ready]);
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
 }

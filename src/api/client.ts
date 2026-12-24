@@ -1,5 +1,5 @@
 /**
- * Cliente HTTP da Scørp — modelo do site (docs/referencia-site/API.md):
+ * Cliente HTTP da Scorp — modelo do site (docs/referencia-site/API.md):
  * estado global sincronizado (GET /api/state?compact=1 + /api/auth/me +
  * /api/users/directory) e mutações via POST /api/sync / POST /api/posts.
  * Validado contra o servidor de teste em 2026-12-21 (contas/posts reais).
@@ -42,11 +42,11 @@ export async function apiFetch<T=any>(path:string, init:RequestInit={}):Promise<
     const res=await fetch(`${API_BASE}${path}`,{...init,signal:ctrl.signal,
       headers:{'Content-Type':'application/json','Cache-Control':'no-cache',...(token?{Authorization:`Bearer ${token}`}:{}),...(init.headers??{})}});
     const text=await res.text(); let data:any=null; try{data=text?JSON.parse(text):null;}catch{data=text;}
-    if(!res.ok) throw new ApiError((data&&data.error)||`A Scørp respondeu ${res.status}. Tente de novo em instantes.`,res.status);
+    if(!res.ok) throw new ApiError((data&&data.error)||`A Scorp respondeu ${res.status}. Tente de novo em instantes.`,res.status);
     return data as T;
   }catch(e:any){
     if(e instanceof ApiError) throw e;
-    throw new ApiError('Não foi possível falar com a Scørp agora. Verifique a conexão e tente de novo.');
+    throw new ApiError('Não foi possível falar com a Scorp agora. Verifique a conexão e tente de novo.');
   }finally{ clearTimeout(timer); }
 }
 

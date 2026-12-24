@@ -81,7 +81,7 @@ export default function Home(){
     </ScrollView>:null}
     {notice?<Pressable onPress={()=>setNotice(null)} style={{backgroundColor:theme.surface,padding:12}}>
       <Text style={{color:theme.text,textAlign:'center'}}>{notice}</Text></Pressable>:null}
-    {fromCache?<Text style={{color:theme.faint,textAlign:'center',padding:8,fontSize:12}}>Mostrando a última leitura salva — a Scørp não respondeu agora.</Text>:null}
+    {fromCache?<Text style={{color:theme.faint,textAlign:'center',padding:8,fontSize:12}}>Mostrando a última leitura salva — a Scorp não respondeu agora.</Text>:null}
     {(loading||error)&&posts.length===0?<><SkeletonPosts/>
       {error&&!loading?<Pressable onPress={()=>refresh()} style={{padding:16}}><Text style={{color:theme.muted,textAlign:'center',fontSize:13}}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable>:null}</>
     : <FlatList data={posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:110}}

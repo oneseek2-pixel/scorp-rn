@@ -19,7 +19,7 @@ const MORE:{label:string;sub:string;href:string;Icon?:any;oscix?:boolean}[]=[
   {label:'Vídeos curtos',sub:'Só vídeos curtos, em tela cheia',href:'/shorts',Icon:Clapperboard},
   {label:'Spaces',sub:'Salas de áudio ao vivo',href:'/spaces',Icon:AudioLines},
   {label:'Ao vivo',sub:'Lives e estúdio ao vivo',href:'/ao-vivo',Icon:Radio},
-  {label:'Oscix',sub:'A IA da Scørp, que pesquisa na internet',href:'/oscix',oscix:true},
+  {label:'Oscix',sub:'A IA da Scorp, que pesquisa na internet',href:'/oscix',oscix:true},
   {label:'Salvos',sub:'Posts que você guardou',href:'/salvos',Icon:Bookmark},
   {label:'Rascunhos',sub:'Textos guardados para depois',href:'/rascunhos',Icon:FileText},
   {label:'Conectar',sub:'Encontre pessoas para seguir',href:'/conectar',Icon:UserPlus},
@@ -29,13 +29,14 @@ const MORE:{label:string;sub:string;href:string;Icon?:any;oscix?:boolean}[]=[
   {label:'Central de Ajuda',sub:'FAQ, status e chamados',href:'/ajuda',Icon:CircleHelp},
   {label:'Contas',sub:'Conta atual, secundária e sair',href:'/contas',Icon:UsersRound},
   {label:'Informações',sub:'Legal, transparência e confiança',href:'/informacoes',Icon:Info},
-  {label:'Sobre',sub:'O que é a Scørp e a versão do app',href:'/sobre',Icon:Info},
+  {label:'Sobre',sub:'O que é a Scorp e a versão do app',href:'/sobre',Icon:Info},
   {label:'Timelines',sub:'Suas linhas do tempo',href:'/timelines',Icon:Rows3},
-  {label:'Baixar o app',sub:'Scørp no seu aparelho',href:'/sobre',Icon:Download},
+  {label:'Baixar o app',sub:'Scorp no seu aparelho',href:'/sobre',Icon:Download},
 ];
 
 export default function Configuracoes(){
-  const {theme}=useTheme(); const {state,setSignedIn}=useAppState();
+  const {theme,textScale}=useTheme(); const {state,setSignedIn}=useAppState();
+  const fs=(n:number)=>Math.round(n*textScale*2)/2;
   const [q,setQ]=useState('');
   const me=state.me;
   const query=q.trim().toLowerCase();
@@ -52,8 +53,8 @@ export default function Configuracoes(){
         paddingHorizontal:spacing.lg,paddingVertical:14,opacity:pressed?0.55:1})}>
       <View style={{width:26,alignItems:'center'}}>{icon}</View>
       <View style={{flex:1,gap:2}}>
-        <Text style={{color:theme.text,fontWeight:'500',fontSize:15.5}}>{title}</Text>
-        <Text style={{color:theme.muted,fontSize:13.5,lineHeight:18}}>{sub}</Text>
+        <Text style={{color:theme.text,fontWeight:'500',fontSize:fs(14.5)}}>{title}</Text>
+        <Text style={{color:theme.muted,fontSize:fs(13),lineHeight:fs(17)}}>{sub}</Text>
       </View>
       <ChevronRight size={19} strokeWidth={1.8} color={theme.faint}/>
     </Pressable>);
@@ -65,7 +66,7 @@ export default function Configuracoes(){
         <View style={{flexDirection:'row',alignItems:'center',gap:8,backgroundColor:theme.input,borderRadius:radius.pill,paddingHorizontal:16}}>
           <Search size={17} strokeWidth={1.8} color={theme.muted}/>
           <TextInput value={q} onChangeText={setQ} placeholder="Buscar configurações…" placeholderTextColor={theme.faint}
-            style={{flex:1,color:theme.text,paddingVertical:12,fontSize:14.5}}/>
+            style={{flex:1,color:theme.text,paddingVertical:12,fontSize:fs(14)}}/>
         </View>
       </View>
       <Pressable onPress={()=>router.push('/(tabs)/perfil' as any)} accessibilityRole="button"
@@ -73,7 +74,7 @@ export default function Configuracoes(){
           paddingHorizontal:spacing.lg,paddingVertical:12,opacity:pressed?0.55:1})}>
         <Avatar user={me} size={40}/>
         <View style={{flex:1,gap:2}}>
-          <Text style={{color:theme.text,fontWeight:'500',fontSize:15}}>{me?.name??'Visitante Scørp'}</Text>
+          <Text style={{color:theme.text,fontWeight:'500',fontSize:fs(14.5)}}>{me?.name??'Visitante Scorp'}</Text>
           <Text style={{color:theme.muted,fontSize:13}}>{me?`@${me.username}`:'@visitante'} · {me?.premium?'Premium':'Plano gratuito'}</Text>
         </View>
         <ChevronRight size={19} strokeWidth={1.8} color={theme.faint}/>
@@ -104,9 +105,9 @@ export default function Configuracoes(){
           accessibilityRole="button" accessibilityLabel="Sair da conta"
           style={({pressed})=>({flexDirection:'row',gap:12,alignItems:'center',paddingVertical:8,opacity:pressed?0.55:1})}>
           <LogOut size={20} strokeWidth={1.8} color={theme.danger}/>
-          <Text style={{color:theme.danger,fontWeight:'500',fontSize:15}}>Sair da conta</Text>
+          <Text style={{color:theme.danger,fontWeight:'500',fontSize:fs(14.5)}}>Sair da conta</Text>
         </Pressable>
-        <Text style={{color:theme.faint,fontSize:12}}>SCØRP · app React Native (sem WebView)</Text>
+        <Text style={{color:theme.faint,fontSize:12}}>SCORP · app React Native (sem WebView)</Text>
       </View>
     </ScrollView>
   </SafeAreaView>;

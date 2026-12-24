@@ -23,7 +23,7 @@ export function AppStateProvider({children}:{children:React.ReactNode}){
       setSignedIn(!!s.me||!!(await getToken())); }
     catch(e:any){
       // falha silenciosa com tela vazia vira erro visível (nada de página em branco)
-      if(!silent||!hasData.current){ setError(e?.message??'Não foi possível carregar a Scørp.');
+      if(!silent||!hasData.current){ setError(e?.message??'Não foi possível carregar a Scorp.');
         const cached=await loadCachedState(); if(cached){ setState(cached); setFromCache(true); hasData.current=true; } } }
     finally{ busy.current=false; if(!silent) setLoading(false);
       if(pending.current){ pending.current=false; refresh(true); } }

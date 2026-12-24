@@ -22,18 +22,19 @@ export const SETTINGS_META:SettingsMeta[]=[
   {key:'privacidade2',Icon:Lock,title:'Privacidade e chat',sub:'Conta privada, DMs e status'},
   {key:'seguranca2',Icon:ShieldCheck,title:'Segurança e criptografia',sub:'2FA, confirmação extra e sessões'},
   {key:'idioma',Icon:Globe,title:'Idioma e região',sub:'Português (Brasil)'},
-  {key:'exibicao',Icon:Palette,title:'Exibição e acessibilidade',sub:'Tema, gestos nos posts e métricas do feed'},
+  {key:'exibicao',Icon:Palette,title:'Exibição e acessibilidade',sub:'Tema Branco ou Escuro, gestos nos posts e métricas do feed'},
+  {key:'personalizacao',Icon:Palette,title:'Personalização',sub:'Tema, cor de destaque, coração Premium e tamanho do texto',href:'/personalizacao'},
   {key:'liquid-glass',Icon:Droplets,title:'Liquid Glass',sub:'Barra arredondada e botões de vidro — desativado por padrão'},
   {key:'lgpd',Icon:FileLock2,title:'Privacidade e seus dados (LGPD)',sub:'Exportar dados e consentimentos',href:'/lgpd'},
   {key:'ajuda',Icon:CircleHelp,title:'Central de Ajuda',sub:'FAQ, status e chamados',href:'/ajuda'},
 ];
 export const settingsMeta=(key:string)=>SETTINGS_META.find(s=>s.key===key);
 
-const THEME_LABELS:{key:ThemeName;label:string}[]=[{key:'preto',label:'Preto'},{key:'cinza',label:'Cinza'},{key:'branco',label:'Branco'}];
+const THEME_LABELS:{key:ThemeName;label:string}[]=[{key:'branco',label:'Branco'},{key:'escuro',label:'Escuro'}];
 
 /** Corpo de cada página de Configurações (cada opção abre a página dela). */
 export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
-  const {theme,themeName,setThemeName,swipeGestures,setSwipeGestures,hideFeedMetrics,setHideFeedMetrics,liquidGlass,setLiquidGlass}=useTheme();
+  const {theme,themeName,setThemeName,accent,swipeGestures,setSwipeGestures,hideFeedMetrics,setHideFeedMetrics,liquidGlass,setLiquidGlass}=useTheme();
   const {state,setSignedIn,refresh}=useAppState();
   const [notice,setNotice]=useState<string|null>(null);
   const [busy,setBusy]=useState(false);
@@ -53,7 +54,7 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
       <View style={{flex:1,gap:4}}><Text style={{color:theme.text,fontWeight:'700'}}>{title}</Text>
         <Text style={{color:theme.muted,fontSize:13,lineHeight:17}}>{sub}</Text></View>
       <Switch value={!!prefs[key]} onValueChange={v=>setPref(key,v)}
-        trackColor={{false:theme.button,true:theme.text}} thumbColor={prefs[key]?theme.bg:'#fff'}/></View>);
+        trackColor={{false:theme.surfaceMuted,true:accent}} thumbColor={'#fff'}/></View>);
   const pickProfileImage=async(kind:'avatar'|'banner')=>{
     if(!me){ router.push('/login' as any); return; }
     const perm=await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -116,7 +117,7 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
           <Switch key={u.id} value={closeIds.includes(u.id)}
             onValueChange={v=>{ const next=v?[...closeIds,u.id]:closeIds.filter(i=>i!==u.id);
               setCloseIds(next); run(async()=>{ await setCloseFriends(next); return 'Amigos próximos atualizados.'; }); }}
-            trackColor={{false:theme.button,true:theme.text}} thumbColor={closeIds.includes(u.id)?theme.bg:'#fff'}/>))}
+            trackColor={{false:theme.surfaceMuted,true:accent}} thumbColor={'#fff'}/>))}
       </View>;
       case 'seguranca': return <View style={{gap:12}}>
         <Text style={{color:theme.muted,lineHeight:20}}>Sua sessão fica guardada neste aparelho. Encerrar em todos os lugares pede login de novo em cada um.</Text>
@@ -153,42 +154,52 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
       case 'exibicao': return <View style={{gap:16}}>
         <View style={{gap:12}}>
           <View style={{flexDirection:'row',gap:12,alignItems:'center'}}><Palette size={20} color={theme.text}/>
-            <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>Tema</Text></View>
+            <Text style={{color:theme.text,fontWeight:'700',fontSize:14.5}}>Tema</Text></View>
           <View style={{flexDirection:'row',gap:8}}>{THEME_LABELS.map(t=>(
             <Pressable key={t.key} onPress={()=>setThemeName(t.key)}
               style={{backgroundColor:themeName===t.key?theme.publish:theme.button,borderRadius:radius.pill,height:38,paddingHorizontal:16,justifyContent:'center'}}>
               <Text style={{color:themeName===t.key?theme.publishText:theme.buttonText,fontWeight:'700'}}>{t.label}</Text></Pressable>))}</View>
         </View>
+        <Pressable onPress={()=>router.push('/personalizacao' as any)} accessibilityRole="button"
+          accessibilityLabel="Personalização"
+          style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:12,opacity:pressed?0.6:1})}>
+          <Palette size={20} color={accent}/>
+          <View style={{flex:1,gap:4}}>
+            <Text style={{color:theme.text,fontWeight:'700',fontSize:14.5}}>Personalização</Text>
+            <Text style={{color:theme.muted,fontSize:13,lineHeight:17}}>Cor de destaque grátis, coração Premium, tamanho do texto e animações.</Text>
+          </View>
+          <View style={{width:22,height:22,borderRadius:11,backgroundColor:accent}}/>
+        </Pressable>
         <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
           <Hand size={20} color={theme.text}/>
           <View style={{flex:1,gap:4}}>
-            <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>Gestos nos posts</Text>
+            <Text style={{color:theme.text,fontWeight:'700',fontSize:14.5}}>Gestos nos posts</Text>
             <Text style={{color:theme.muted,fontSize:13.5,lineHeight:18}}>Deslizar um post para curtir (direita) ou repostar (esquerda). Só no app.</Text>
           </View>
           <Switch value={swipeGestures} onValueChange={setSwipeGestures}
-            trackColor={{false:theme.button,true:theme.text}} thumbColor={swipeGestures?theme.bg:'#fff'}/>
+            trackColor={{false:theme.surfaceMuted,true:accent}} thumbColor={'#fff'}/>
         </View>
         <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
           <EyeOff size={20} color={theme.text}/>
           <View style={{flex:1,gap:4}}>
-            <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>Ocultar métricas no feed</Text>
+            <Text style={{color:theme.text,fontWeight:'700',fontSize:14.5}}>Ocultar métricas no feed</Text>
             <Text style={{color:theme.muted,fontSize:13.5,lineHeight:18}}>Esconde curtir, repostar, comentar e os contadores embaixo dos posts do feed. Ao abrir um post, tudo continua lá.</Text>
           </View>
           <Switch value={hideFeedMetrics} onValueChange={setHideFeedMetrics}
-            trackColor={{false:theme.button,true:theme.text}} thumbColor={hideFeedMetrics?theme.bg:'#fff'}/>
+            trackColor={{false:theme.surfaceMuted,true:accent}} thumbColor={'#fff'}/>
         </View>
       </View>;
       case 'liquid-glass': return <View style={{gap:16}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
           <Droplets size={20} color={theme.text}/>
           <View style={{flex:1,gap:4}}>
-            <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>Liquid Glass</Text>
+            <Text style={{color:theme.text,fontWeight:'700',fontSize:14.5}}>Liquid Glass</Text>
             <Text style={{color:theme.muted,fontSize:13.5,lineHeight:18}}>
               Barra de navegação arredondada flutuante e botões de vidro translúcido com blur.
               Desativado por padrão: só liga se você ativar aqui.</Text>
           </View>
           <Switch value={liquidGlass} onValueChange={setLiquidGlass}
-            trackColor={{false:theme.button,true:theme.text}} thumbColor={liquidGlass?theme.bg:'#fff'}/>
+            trackColor={{false:theme.surfaceMuted,true:accent}} thumbColor={'#fff'}/>
         </View>
         <Text style={{color:theme.muted,fontWeight:'700',fontSize:12,letterSpacing:0.8}}>PRÉVIA</Text>
         <View style={{backgroundColor:theme.surface,borderRadius:24,padding:16,gap:16}}>
@@ -203,8 +214,7 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
             ?<GlassSurface style={{height:58,flexDirection:'row',alignItems:'center',justifyContent:'space-around'}}>
               <Home size={25} color={theme.text}/><Search size={25} color={theme.muted}/>
               <Mail size={25} color={theme.muted}/><UserRound size={25} color={theme.muted}/></GlassSurface>
-            :<View style={{height:58,flexDirection:'row',alignItems:'center',justifyContent:'space-around',
-                borderTopWidth:0.5,borderTopColor:theme.border}}>
+            :<View style={{height:58,flexDirection:'row',alignItems:'center',justifyContent:'space-around'}}>
               <Home size={25} color={theme.text}/><Search size={25} color={theme.muted}/>
               <Mail size={25} color={theme.muted}/><UserRound size={25} color={theme.muted}/></View>}
           <Text style={{color:theme.muted,fontSize:13,textAlign:'center',lineHeight:18}}>

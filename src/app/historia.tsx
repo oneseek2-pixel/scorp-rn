@@ -9,14 +9,14 @@ import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 
 /**
- * História da Scørp: texto curto e linha do tempo simples, sem datas
+ * História da Scorp: texto curto e linha do tempo simples, sem datas
  * inventadas — as fases que a rede já viveu e o que ela defende.
  */
 const PHASES=[
   {Icon:Users,title:'O começo',
-   body:'A Scørp nasceu no Brasil com uma ideia simples: uma rede social enxuta, rápida no celular e feita para pessoas reais postarem todos os dias — sem encher a tela de função que ninguém pediu.'},
+   body:'A Scorp nasceu no Brasil com uma ideia simples: uma rede social enxuta, rápida no celular e feita para pessoas reais postarem todos os dias — sem encher a tela de função que ninguém pediu.'},
   {Icon:Clapperboard,title:'Só vídeos curtos',
-   body:'Em vez de tentar ser tudo, a Scørp escolheu um formato de vídeo: o curto. Post, vídeo curto, mensagem e Space ao vivo — cada coisa no seu lugar, com o mesmo design limpo em preto, cinza e branco.'},
+   body:'Em vez de tentar ser tudo, a Scorp escolheu um formato de vídeo: o curto. Post, vídeo curto, mensagem e Space ao vivo — cada coisa no seu lugar, com o mesmo design limpo em preto, cinza e branco.'},
   {Icon:ShieldCheck,title:'Humano real, sem porcentagem',
    body:'Nada de robô fingindo ser gente. O selo roxo simples marca contas de humano real, ao lado dos selos azul (pessoal), dourado (oficial e empresas) e cinza (governo e organizações).'},
   {Icon:Sparkles,title:'Oscix, a IA da casa',
@@ -34,14 +34,14 @@ export default function Historia(){
     </View>);
 
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
-    <ScreenHeader title="História" subtitle="Como a Scørp chegou até aqui"/>
+    <ScreenHeader title="História" subtitle="Como a Scorp chegou até aqui"/>
     <ScrollView contentContainerStyle={{padding:spacing.lg,gap:20,paddingBottom:48,maxWidth:560,width:'100%',alignSelf:'center'}}>
       <View style={{gap:10,paddingTop:4}}>
         <Logo size={40}/>
         <Text style={{color:theme.text,fontWeight:'600',fontSize:24,lineHeight:30}}>
           Uma rede brasileira, feita no celular</Text>
         <Text style={{color:theme.muted,lineHeight:21}}>
-          A Scørp é construída em público, correção por correção, ouvindo quem usa.
+          A Scorp é construída em público, correção por correção, ouvindo quem usa.
           O design é minimalista de propósito: o conteúdo das pessoas é que tem que aparecer.</Text>
       </View>
 
@@ -73,7 +73,7 @@ export default function Historia(){
       <View style={{backgroundColor:theme.surface,borderRadius:20,padding:spacing.lg,gap:8}}>
         <Text style={{color:theme.text,fontWeight:'600',fontSize:16}}>E agora?</Text>
         <Text style={{color:theme.muted,lineHeight:20}}>
-          A Scørp segue em construção: app nativo, Oscix mais inteligente e mais
+          A Scorp segue em construção: app nativo, Oscix mais inteligente e mais
           criadores postando todo dia. Se você cria conteúdo, seu lugar é aqui.</Text>
         <View style={{flexDirection:'row',gap:10,paddingTop:4}}>
           <View style={{flex:1}}><GrayButton label="Criar conta" primary

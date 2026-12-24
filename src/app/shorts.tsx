@@ -78,6 +78,7 @@ function ShortItem({ item, height, active, near, onComments }: {
 }) {
   const { state, refresh, signedIn } = useAppState();
   const insets = useSafeAreaInsets();
+  const {state: appState} = useAppState(); const {heartColor} = useTheme(); const likeColor = appState.me?.premium ? heartColor : '#E5484D';
   const [liked, setLiked] = useState(!!item.liked);
   const [likes, setLikes] = useState(item.likes);
   const [reposted, setReposted] = useState(!!item.reposted);
@@ -186,7 +187,7 @@ function ShortItem({ item, height, active, near, onComments }: {
               position: 'absolute', left: heartAt.x - 44, top: heartAt.y - 44,
               width: 88, height: 88, alignItems: 'center', justifyContent: 'center',
             }, heartAnim]}>
-            <Heart size={84} color="#E5484D" fill="#E5484D" strokeWidth={1.4} />
+            <Heart size={84} color={likeColor} fill={likeColor} strokeWidth={1.4} />
           </Animated.View>
         : null}
       {/* tudo embaixo, igual ao site: usuário, nome, seguir, legenda e botões */}
@@ -240,7 +241,7 @@ function ShortItem({ item, height, active, near, onComments }: {
               try { await repostPost(item.id); }
               catch { setReposted(!next); setReposts((v) => v + (next ? -1 : 1)); }
             }, 'Repostar')}
-          {btn(<Heart size={26} color={liked ? '#E5484D' : '#fff'} fill={liked ? '#E5484D' : 'transparent'} />,
+          {btn(<Heart size={26} color={liked ? likeColor : '#fff'} fill={liked ? likeColor : 'transparent'} />,
             String(likes || ''), () => doLike(), liked ? 'Descurtir' : 'Curtir')}
           {btn(<Bookmark size={25} color="#fff" fill={saved ? '#fff' : 'transparent'} />,
             saved ? 'Salvo' : 'Salvar', async () => {
