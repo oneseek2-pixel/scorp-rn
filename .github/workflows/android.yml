@@ -32,7 +32,7 @@ env:
   CI: "true"
   # Temporario: app aponta para hospedagem de teste enquanto Vercel pausada.
   # Voltar p/ producao = remover esta linha (fallback no codigo) e rebuildar.
-  EXPO_PUBLIC_API_BASE: "https://scorp-teste-api.onrender.com"
+  EXPO_PUBLIC_API_BASE: "https://scorp-teste-api.sunset-hip.workers.dev"
   GRADLE_OPTS: "-Xmx4g -Dorg.gradle.daemon=false -Dkotlin.incremental=true"
 
 jobs:
