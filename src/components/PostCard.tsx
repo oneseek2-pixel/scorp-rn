@@ -200,7 +200,6 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
             {action(<MessageCircle size={19} color={theme.muted}/>,post.comments,openPost,'Comentar')}
             {action(<Repeat2 size={20} color={reposted?'#1FA37A':theme.muted}/>,reposts,()=>setRepostSheet(true),'Repostar')}
             {action(<Animated.View style={heartAnim}><Heart size={19} color={liked?likeColor:theme.muted} fill={liked?likeColor:'transparent'}/></Animated.View>,likes,doLike,liked?'Descurtir':'Curtir')}
-            {action(<ChartNoAxesColumn size={19} color={theme.muted} strokeWidth={1.9}/>,post.views,openPost,'Visualizações')}
             {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,null,doSave,saved?'Remover dos salvos':'Salvar')}
             {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>setShare(true),'Compartilhar')}
           </View>:null}

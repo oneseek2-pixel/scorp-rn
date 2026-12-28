@@ -2,25 +2,37 @@ import React from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BadgeCheck, Check, ChevronRight, Heart, Lock } from 'lucide-react-native';
-import { ScreenHeader } from '@/components/ScreenHeader';
+import { BadgeCheck, Check, ChevronLeft, ChevronRight, Heart, Lock } from 'lucide-react-native';
 import { useAppState } from '@/state/AppState';
+import { safeBack } from '@/state/nav';
 import { ACCENTS, HEART_COLORS, radius, spacing, themes, useTheme,
   type TextSizeName, type ThemeName } from '@/theme';
 
 /**
- * Personalização (regras do Italo): tema só Branco/Escuro, cor de destaque
- * grátis (@/#/links/linha das abas), coração colorido só Premium, tamanho
- * do texto e reduzir animações. Sem divisórias.
+ * Personalização no Design A (28/12): Preto de verdade com botão branco,
+ * independente do tema do app — fundo #000, texto branco, campos/linhas
+ * #1C1C1C sem contorno/linha divisória, primário branco texto preto,
+ * sem azul no chrome, sem confete. A cor de destaque/coração escolhida
+ * continua valendo onde ela é a função (prévia @/# e amostras).
+ * Temas do app: Cinza escuro, Preto, Branco. Coração colorido só
+ * Premium, tamanho do texto e reduzir animações.
  */
+const A = { bg: '#000000', field: '#1C1C1C', chip: '#2A2A2A', text: '#FFFFFF',
+  muted: '#A3A3A3', faint: '#737373', btn: '#FFFFFF', btnText: '#000000' };
+
 const TEXT_SIZES: { key: TextSizeName; label: string }[] = [
   { key: 'pequeno', label: 'Pequeno' },
   { key: 'padrao', label: 'Padrão' },
   { key: 'grande', label: 'Grande' },
 ];
+const THEME_OPTIONS: { key: ThemeName; label: string }[] = [
+  { key: 'cinza', label: 'Cinza escuro' },
+  { key: 'preto', label: 'Preto' },
+  { key: 'branco', label: 'Branco' },
+];
 
 export default function Personalizacao() {
-  const { theme, themeName, setThemeName, accent, accentName, setAccentName,
+  const { themeName, setThemeName, accent, accentName, setAccentName,
     heartColorName, setHeartColorName, textSize, textScale, setTextSize,
     reduceAnimations, setReduceAnimations } = useTheme();
   const { state } = useAppState();
@@ -28,7 +40,7 @@ export default function Personalizacao() {
   const fs = (n: number) => Math.round(n * textScale * 2) / 2;
 
   const label = (t: string) => (
-    <Text style={{ color: theme.muted, fontWeight: '500', fontSize: 12, letterSpacing: 0.8 }}>{t}</Text>);
+    <Text style={{ color: A.muted, fontWeight: '500', fontSize: 12, letterSpacing: 0.8 }}>{t}</Text>);
   const swatch = (color: string, selected: boolean, onPress: () => void, name: string) => (
     <Pressable key={name} onPress={onPress} accessibilityRole="button"
       accessibilityLabel={name} accessibilityState={{ selected }}
@@ -39,23 +51,23 @@ export default function Personalizacao() {
   const pill = (selected: boolean, text: string, onPress: () => void) => (
     <Pressable key={text} onPress={onPress} accessibilityRole="button"
       accessibilityLabel={text} accessibilityState={{ selected }}
-      style={({ pressed }) => ({ backgroundColor: selected ? theme.publish : theme.button,
-        borderRadius: radius.pill, height: 38, paddingHorizontal: 16, justifyContent: 'center',
-        opacity: pressed ? 0.7 : 1 })}>
-      <Text style={{ color: selected ? theme.publishText : theme.buttonText,
+      style={({ pressed }) => ({ backgroundColor: selected ? A.btn : A.field,
+        borderRadius: radius.pill, borderWidth: 0, height: 38, paddingHorizontal: 16,
+        justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+      <Text style={{ color: selected ? A.btnText : A.text,
         fontWeight: '700', fontSize: 13.5 }}>{text}</Text>
     </Pressable>);
   const themeCard = (key: ThemeName, name: string) => {
-    const t = themes[key]; const selected = themeName === key;
+    const t = themes[key];
+    const selected = themeName === key || (key === 'cinza' && themeName === 'escuro');
     return (
       <Pressable key={key} onPress={() => setThemeName(key)} accessibilityRole="button"
         accessibilityLabel={`Tema ${name}`} accessibilityState={{ selected }}
-        style={({ pressed }) => ({ flex: 1, backgroundColor: t.bg, borderRadius: 16, padding: 14,
-          gap: 10, opacity: pressed ? 0.8 : 1,
-          borderWidth: selected ? 2 : 1, borderColor: selected ? accent : theme.border })}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ color: t.text, fontWeight: '700', fontSize: 14 }}>{name}</Text>
-          {selected ? <Check size={18} strokeWidth={3} color={accent} /> : null}
+        style={({ pressed }) => ({ flex: 1, backgroundColor: t.bg, borderRadius: 16, padding: 12,
+          gap: 10, borderWidth: 0, opacity: pressed ? 0.8 : 1 })}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
+          <Text style={{ color: t.text, fontWeight: '700', fontSize: 13, flex: 1 }}>{name}</Text>
+          {selected ? <Check size={18} strokeWidth={3} color={t.text} /> : null}
         </View>
         <View style={{ gap: 6 }}>
           <View style={{ height: 8, borderRadius: 4, width: '85%', backgroundColor: t.surfaceMuted }} />
@@ -69,31 +81,39 @@ export default function Personalizacao() {
   };
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.bg }}>
-      <ScreenHeader title="Personalização" subtitle="Tema, cores e texto do seu jeito" />
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: A.bg }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, height: 52, paddingHorizontal: spacing.lg }}>
+        <Pressable onPress={() => safeBack()} hitSlop={10} accessibilityLabel="Voltar">
+          <ChevronLeft size={24} color={A.text} />
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: A.text, fontWeight: '800', fontSize: 17 }}>Personalização</Text>
+          <Text style={{ color: A.muted, fontSize: 13 }}>Tema, cores e texto do seu jeito</Text>
+        </View>
+      </View>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 60, gap: 28 }}>
 
         {/* Prévia viva: @/#/linha das abas na cor de destaque, corpo ~14 */}
-        <View style={{ backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 8 }}>
-          <Text style={{ color: theme.text, fontSize: fs(14), lineHeight: fs(20) }}>
+        <View style={{ backgroundColor: A.field, borderRadius: 16, borderWidth: 0, padding: 14, gap: 8 }}>
+          <Text style={{ color: A.text, fontSize: fs(14), lineHeight: fs(20) }}>
             Assim fica seu feed, <Text style={{ color: accent, fontWeight: '700' }}>@voce</Text>
             {' '}<Text style={{ color: accent, fontWeight: '700' }}>#scorp</Text>
           </Text>
           <View style={{ flexDirection: 'row', gap: 20 }}>
             <View style={{ alignItems: 'center', gap: 5 }}>
-              <Text style={{ color: theme.text, fontWeight: '700', fontSize: fs(13.5) }}>Seu feed</Text>
+              <Text style={{ color: A.text, fontWeight: '700', fontSize: fs(13.5) }}>Seu feed</Text>
               <View style={{ height: 3, width: 56, borderRadius: 2, backgroundColor: accent }} />
             </View>
-            <Text style={{ color: theme.muted, fontSize: fs(13.5) }}>Seguindo</Text>
+            <Text style={{ color: A.muted, fontSize: fs(13.5) }}>Seguindo</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 8, paddingTop: 2 }}>
-            <View style={{ backgroundColor: theme.publish, borderRadius: radius.pill,
+            <View style={{ backgroundColor: A.btn, borderRadius: radius.pill,
               paddingHorizontal: 16, height: 34, justifyContent: 'center' }}>
-              <Text style={{ color: theme.publishText, fontWeight: '700', fontSize: 13 }}>Seguir</Text>
+              <Text style={{ color: A.btnText, fontWeight: '700', fontSize: 13 }}>Seguir</Text>
             </View>
-            <View style={{ backgroundColor: theme.button, borderRadius: radius.pill,
+            <View style={{ backgroundColor: A.chip, borderRadius: radius.pill,
               paddingHorizontal: 16, height: 34, justifyContent: 'center' }}>
-              <Text style={{ color: theme.buttonText, fontWeight: '700', fontSize: 13 }}>Mensagem</Text>
+              <Text style={{ color: A.text, fontWeight: '700', fontSize: 13 }}>Mensagem</Text>
             </View>
           </View>
         </View>
@@ -101,14 +121,13 @@ export default function Personalizacao() {
         <View style={{ gap: 12 }}>
           {label('TEMA')}
           <View style={{ flexDirection: 'row', gap: 12 }}>
-            {themeCard('branco', 'Branco')}
-            {themeCard('escuro', 'Escuro')}
+            {THEME_OPTIONS.map(t => themeCard(t.key, t.label))}
           </View>
         </View>
 
         <View style={{ gap: 12 }}>
           {label('COR DE DESTAQUE · GRÁTIS')}
-          <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 18 }}>
+          <Text style={{ color: A.muted, fontSize: 13, lineHeight: 18 }}>
             Vale para @, #, links e a linha das abas.</Text>
           <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
             {ACCENTS.map(a => swatch(a.color, accentName === a.key,
@@ -120,7 +139,7 @@ export default function Personalizacao() {
           {label('CORAÇÃO DO CURTIR · PREMIUM')}
           {premium ? (
             <>
-              <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 18 }}>
+              <Text style={{ color: A.muted, fontSize: 13, lineHeight: 18 }}>
                 Premium ativo: escolha a cor do coração ao curtir.</Text>
               <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
                 {HEART_COLORS.map(c => (
@@ -128,10 +147,9 @@ export default function Personalizacao() {
                     accessibilityRole="button" accessibilityLabel={`Coração ${c.label}`}
                     accessibilityState={{ selected: heartColorName === c.key }}
                     style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22,
-                      backgroundColor: theme.surface, alignItems: 'center',
-                      justifyContent: 'center', opacity: pressed ? 0.7 : 1,
-                      borderWidth: heartColorName === c.key ? 2 : 0,
-                      borderColor: c.color })}>
+                      backgroundColor: heartColorName === c.key ? A.chip : A.field,
+                      borderWidth: 0, alignItems: 'center',
+                      justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
                     <Heart size={21} color={c.color} fill={c.color} />
                   </Pressable>))}
               </View>
@@ -140,17 +158,17 @@ export default function Personalizacao() {
             <Pressable onPress={() => router.push('/premium' as any)} accessibilityRole="button"
               accessibilityLabel="Coração colorido é Premium, ver planos"
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12,
-                backgroundColor: theme.surface, borderRadius: 16, padding: 14,
+                backgroundColor: A.field, borderRadius: 16, borderWidth: 0, padding: 14,
                 opacity: pressed ? 0.7 : 1 })}>
               <Heart size={22} color="#E5484D" fill="#E5484D" />
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ color: theme.text, fontWeight: '600', fontSize: 14 }}>
+                <Text style={{ color: A.text, fontWeight: '600', fontSize: 14 }}>
                   Coração colorido é Premium</Text>
-                <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 17 }}>
+                <Text style={{ color: A.muted, fontSize: 13, lineHeight: 17 }}>
                   Sem Premium o coração fica no padrão. Toque para conhecer.</Text>
               </View>
-              <Lock size={17} color={theme.faint} />
-              <ChevronRight size={18} color={theme.faint} />
+              <Lock size={17} color={A.faint} />
+              <ChevronRight size={18} color={A.faint} />
             </Pressable>
           )}
         </View>
@@ -162,21 +180,23 @@ export default function Personalizacao() {
           </View>
         </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: A.field,
+          borderRadius: 14, borderWidth: 0, padding: 14 }}>
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={{ color: theme.text, fontWeight: '600', fontSize: 14 }}>
+            <Text style={{ color: A.text, fontWeight: '600', fontSize: 14 }}>
               Reduzir animações</Text>
-            <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 17 }}>
+            <Text style={{ color: A.muted, fontSize: 13, lineHeight: 17 }}>
               Menos movimento nas transições e interações do app.</Text>
           </View>
           <Switch value={reduceAnimations} onValueChange={setReduceAnimations}
-            trackColor={{ false: theme.surfaceMuted, true: accent }} thumbColor="#FFFFFF" />
+            trackColor={{ false: A.chip, true: A.btn }}
+            thumbColor={reduceAnimations ? A.btnText : A.text} />
         </View>
 
         {premium ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <BadgeCheck size={17} color={accent} />
-            <Text style={{ color: theme.muted, fontSize: 13 }}>Premium ativo nesta conta.</Text>
+            <BadgeCheck size={17} color={A.text} />
+            <Text style={{ color: A.muted, fontSize: 13 }}>Premium ativo nesta conta.</Text>
           </View>
         ) : null}
       </ScrollView>

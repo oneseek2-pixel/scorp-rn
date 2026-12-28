@@ -20,12 +20,27 @@ export function Logo({size=30,color}:{size?:number;color?:string}){
     <Path fill="none" stroke={cut} strokeWidth={9} strokeLinecap="square" d="M 181 257 L 181 328"/>
   </Svg>;
 }
+export const TEAM_GOLD=['scorp','scorpe','scorpsteps','oscix','muforce','italo','italoyy'];
+export const sealKind=(user?:User|null):'gold'|'gray'|'blue'|null=>{
+  if(!user) return null;
+  const u=(user.username??'').replace(/^@/,'').toLowerCase();
+  if(TEAM_GOLD.includes(u)) return 'gold';
+  if(u==='italoo'||user.verified==='gray') return 'gray';
+  if(user.verified==='blue'||user.verified===true||user.premium) return 'blue';
+  return null; };
+export const sealTag=(user?:User|null):string|null=>{
+  const k=sealKind(user);
+  if(k==='gold') return 'Empresa verificada';
+  if(k==='gray') return 'Organização';
+  return null; };
 export function Avatar({user,size=42,onPress}:{user?:User|null;size?:number;onPress?:()=>void}){
   const {theme}=useTheme(); const [failed,setFailed]=useState(false);
   useEffect(()=>setFailed(false),[user?.avatarUrl]);
+  // dourado: quadrado bordas arredondadas (28%); demais bolota redonda
+  const rad=sealKind(user)==='gold'?size*0.28:size/2;
   const inner=user?.avatarUrl&&!failed
-    ? <Image source={{uri:user.avatarUrl}} onError={()=>setFailed(true)} style={{width:size,height:size,borderRadius:size/2,backgroundColor:theme.surfaceMuted}} contentFit="cover"/>
-    : <View style={{width:size,height:size,borderRadius:size/2,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
+    ? <Image source={{uri:user.avatarUrl}} onError={()=>setFailed(true)} style={{width:size,height:size,borderRadius:rad,backgroundColor:theme.surfaceMuted}} contentFit="cover"/>
+    : <View style={{width:size,height:size,borderRadius:rad,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
         <CircleUserRound size={size*0.72} color={theme.muted}/></View>;
   return onPress?<Pressable onPress={onPress} hitSlop={6}>{inner}</Pressable>:inner;
 }
@@ -46,13 +61,10 @@ export function SealIcon({color,size=16}:{color:string;size?:number}){
  */
 export function Seals({user}:{user:User;size?:number}){
   const {theme}=useTheme();
-  const uname=(user.username??'').replace(/^@/,'').toLowerCase();
-  const official=uname==='scorp'||uname==='oscix';
-  if(official) return <SealIcon size={16} color="#E2B719"/>;
-  if(user.verified){
-    const color=user.verified==='gray'?'#829AAB':theme.verifiedBlue;
-    return <SealIcon size={16} color={color}/>;
-  }
+  const kind=sealKind(user);
+  if(kind==='gold') return <SealIcon size={16} color="#E2B719"/>;
+  if(kind==='gray') return <SealIcon size={16} color="#829AAB"/>;
+  if(kind==='blue') return <SealIcon size={16} color={theme.verifiedBlue}/>;
   if(user.humanReal) return <SealIcon size={16} color={theme.human}/>;
   return null;
 }

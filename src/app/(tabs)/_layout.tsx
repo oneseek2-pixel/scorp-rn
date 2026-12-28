@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { Tabs, router, usePathname } from 'expo-router';
-import { CircleUserRound, Home, Mail, Plus, Search } from 'lucide-react-native';
+import { CircleUserRound, Home, Mail, Plus, Search, Users } from 'lucide-react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { BlurView } from 'expo-blur';
 import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated';
@@ -35,7 +35,7 @@ function OscixMark({size=27,color,strokeWidth=1.9}:{size?:number;color:string;st
  */
 export default function TabsLayout(){
   const {theme,liquidGlass}=useTheme(); const insets=useSafeAreaInsets(); const {state,signedIn}=useAppState();
-  const pathname=usePathname(); const onOscix=pathname==='/oscix';
+  const pathname=usePathname(); const onOscix=false;
   const oscixBg=theme.dark?'#020203':'#FFFFFF';
   const {width:winW}=useWindowDimensions();
   // ativo = traço mais forte e cor cheia, sem preencher o desenho (preenchido borra o ícone)
@@ -94,8 +94,7 @@ export default function TabsLayout(){
       tabBarActiveTintColor:theme.text,tabBarInactiveTintColor:theme.muted}}>
       <Tabs.Screen name="index" options={{title:'Página Inicial',tabBarIcon:icon(Home)}}/>
       <Tabs.Screen name="buscar" options={{title:'Explorar',tabBarIcon:icon(Search)}}/>
-      <Tabs.Screen name="oscix" options={{title:'Oscix',tabBarIcon:({focused})=>(
-        <OscixMark size={27} color={focused?theme.text:theme.muted} strokeWidth={focused?2.5:1.9}/>)}}/>
+      <Tabs.Screen name="amigos" options={{title:'Amigos',tabBarIcon:icon(Users)}}/>
       <Tabs.Screen name="mensagens" options={{title:'Mensagens',tabBarIcon:icon(Mail)}}/>
       <Tabs.Screen name="perfil" options={{title:'Perfil',tabBarIcon:({focused})=>state.me
         ? <View style={{borderWidth:focused?2:0,borderColor:theme.text,borderRadius:16}}><Avatar user={state.me} size={28}/></View>

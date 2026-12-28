@@ -11,7 +11,7 @@ import { emptyState, type Conversation, type Post, type PostMedia, type ScorpSta
 
 // Base configurável por env (build de teste aponta ao servidor de teste);
 // sem env, produção na Vercel. Trocar a env exige novo build.
-export const API_BASE = (process.env.EXPO_PUBLIC_API_BASE ?? 'https://scorp-social.vercel.app').replace(/\/$/, '');
+export const API_BASE = (process.env.EXPO_PUBLIC_API_BASE ?? 'https://scorp-teste-api.oneseek2.workers.dev').replace(/\/$/, '');
 export const ENDPOINTS = {
   health: '/api/health', state: '/api/state?compact=1', me: '/api/auth/me',
   directory: '/api/users/directory', byHandle: (h:string)=>`/api/users/by-handle/${encodeURIComponent(h)}`,
@@ -85,7 +85,9 @@ export function normalizeUser(raw:any,edges?:Record<string,string[]>):User{
       // selo dourado SÓ @scorp e @oscix; gold vindo do servidor em outra
       // conta vira azul; cinza só quando o dado vem gray (governo/org.)
       const uname=(str(raw.username)??str(raw.handle)??'').replace(/^@/,'').toLowerCase();
-      if(uname==='scorp'||uname==='oscix') return 'gold';
+      // time Scorp dourado (27/12); @italoo cinza (28/12)
+      if(['scorp','scorpe','scorpsteps','oscix','muforce','italo','italoyy'].includes(uname)) return 'gold';
+      if(uname==='italoo') return 'gray';
       if(v==='gray') return v;
       if(v==='gold') return 'blue';
       if(raw.hideVerifiedBadge) return undefined;
@@ -94,7 +96,10 @@ export function normalizeUser(raw:any,edges?:Record<string,string[]>):User{
       return undefined; })(),
     humanReal:!!(raw.humanReal??raw.realHuman??raw.humanVerified??raw.isHumanReal),
     premium:!!raw.premium||(!!raw.premiumTier&&raw.premiumTier!=='none'),
-    premiumExpiresAt:raw.premiumExpiresAt??null };
+    premiumExpiresAt:raw.premiumExpiresAt??null,
+    profileSticker:(raw.profileSticker&&['logo','star','affiliate'].includes(raw.profileSticker.type))
+      ?{type:raw.profileSticker.type,handle:str(raw.profileSticker.handle)}:null,
+    fanTeam:(raw.fanTeam&&raw.fanTeam.name)?{name:String(raw.fanTeam.name),color:String(raw.fanTeam.color??'blue')}:null };
 }
 function mediaOf(raw:any):PostMedia[]{
   const out:PostMedia[]=[];
@@ -326,8 +331,8 @@ export async function login(identifier:string,password:string){
   const data:any=await apiFetch(ENDPOINTS.login,{method:'POST',body:JSON.stringify({identifier,email:identifier,username:identifier,password})});
   const token=data?.token??data?.sessionToken; if(token) await setToken(String(token)); return data;
 }
-export async function register(name:string,username:string,email:string,password:string){
-  const data:any=await apiFetch(ENDPOINTS.register,{method:'POST',body:JSON.stringify({name,username,email,password,avatar:'./assets/default_avatar.svg'})});
+export async function register(name:string,username:string,email:string,password:string,birthDate:string){
+  const data:any=await apiFetch(ENDPOINTS.register,{method:'POST',body:JSON.stringify({name,username,email,password,birthDate,avatar:'./assets/default_avatar.svg'})});
   const token=data?.token??data?.sessionToken; if(token) await setToken(String(token)); return data;
 }
 export async function logout(all=false){
@@ -677,3 +682,18 @@ export async function saveRecentSearch(q:string){
   const cur=arr(lastRawState?.recentSearches).map(String).filter(x=>x!==q);
   await syncCollections({recentSearches:[q,...cur].slice(0,8)}).catch(()=>{});
 }
+
+/* ---- figurinha do perfil + grupos/canais (rooms) ---- */
+export const setProfileSticker=(type:'logo'|'star'|'affiliate'|null,handle?:string)=>
+  type?apiFetch('/api/profile/sticker',{method:'POST',body:JSON.stringify({type,handle})})
+      :apiFetch('/api/profile/sticker',{method:'DELETE',body:'{}'});
+export async function fetchRooms():Promise<any[]>{
+  const r:any=await apiFetch('/api/rooms'); return Array.isArray(r?.rooms)?r.rooms:[]; }
+export async function fetchRoom(id:string):Promise<any>{
+  const r:any=await apiFetch(`/api/rooms/${encodeURIComponent(id)}`); return r?.room??r; }
+export const createRoom=(kind:'group'|'channel',name:string,description='')=>
+  apiFetch('/api/rooms',{method:'POST',body:JSON.stringify({kind,name,description})});
+export const joinRoom=(id:string)=>apiFetch(`/api/rooms/${encodeURIComponent(id)}/join`,{method:'POST',body:'{}'});
+export const leaveRoom=(id:string)=>apiFetch(`/api/rooms/${encodeURIComponent(id)}/leave`,{method:'POST',body:'{}'});
+export const sendRoomMessage=(id:string,text:string,opts:{mediaUrl?:string;mediaType?:string}={})=>
+  apiFetch(`/api/rooms/${encodeURIComponent(id)}/messages`,{method:'POST',body:JSON.stringify({text,...opts})});

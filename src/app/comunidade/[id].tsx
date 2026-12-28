@@ -44,7 +44,7 @@ export default function ComunidadeDetalhe(){
         <PenLine size={16} color={theme.publishText}/><Text style={{color:theme.publishText,fontWeight:'800'}}>Postar aqui</Text></Pressable>:null}
     </View>
     <Notice text={notice} onClose={()=>setNotice(null)}/>
-    <Tabs items={['Posts','Membros']} value={tab} set={setTab}/>
+    <View style={{marginHorizontal:-spacing.lg}}><Tabs items={['Posts','Membros']} value={tab} set={setTab}/></View>
   </View>;
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title={c.name}/>

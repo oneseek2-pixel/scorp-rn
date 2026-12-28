@@ -62,9 +62,12 @@ export function UserRow({user,sub,right}:{user:User;sub?:string;right?:React.Rea
 }
 export function Tabs({items,value,set}:{items:string[];value:string;set:(v:string)=>void}){
   const {theme}=useTheme();
-  return <View style={{flexDirection:'row',borderBottomWidth:0.5,borderBottomColor:theme.border}}>
-    {items.map(t=><Pressable key={t} onPress={()=>set(t)} style={{flex:1,alignItems:'center',justifyContent:'center',height:50}}>
-      <Text style={{color:value===t?theme.text:theme.muted,fontWeight:value===t?'800':'500',fontSize:15}}>{t}</Text>
-      {value===t?<View style={{position:'absolute',bottom:0,height:3,width:64,borderRadius:2,backgroundColor:theme.tabIndicator}}/>:null}
-    </Pressable>)}</View>;
+  // Sem linha indicadora nem divisória: ativa em pílula suave + texto forte.
+  return <View style={{flexDirection:'row',gap:8,paddingHorizontal:spacing.lg,paddingVertical:8}}>
+    {items.map(t=>{ const active=value===t; return <Pressable key={t} onPress={()=>set(t)}
+      accessibilityRole="tab" accessibilityState={{selected:active}}
+      style={{flex:1,alignItems:'center',justifyContent:'center',height:40,borderRadius:radius.pill,
+        backgroundColor:active?theme.surfaceMuted:'transparent'}}>
+      <Text style={{color:active?theme.text:theme.muted,fontWeight:active?'800':'500',fontSize:15}}>{t}</Text>
+    </Pressable>; })}</View>;
 }

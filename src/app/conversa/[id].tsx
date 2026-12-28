@@ -1,32 +1,47 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Ban, Copy, CornerUpLeft, MoreHorizontal, Plus, Send, Trash2, UserRound, Volume2, VolumeX, X } from 'lucide-react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ArrowUp, Ban, ChevronLeft, Copy, CornerUpLeft, ImagePlus, Mic, MoreHorizontal, Phone, Plus, Trash2, UserRound, Video, Volume2, VolumeX, X } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
+import { BlurView } from 'expo-blur';
 import { deleteMessage, markConversationRead, reactMessage, sendMessage, toggleBlockUser, toggleMuteConversation, toggleMuteUser, uploadMedia } from '@/api/client';
 import type { Message } from '@/api/types';
-import { ScreenHeader } from '@/components/ScreenHeader';
-import { Avatar, ConfirmSheet, EmptyState, Sheet } from '@/components/ui';
+import { Avatar, EmptyState, Seals, Sheet } from '@/components/ui';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
 import { useAppState } from '@/state/AppState';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { radius, spacing, useTheme } from '@/theme';
 
 const REACTIONS=['❤️','😂','😮','😢','👍','🔥'];
+type ModalKind=null|'message'|'options'|'details'|'plus'|'call'|'confirmBlock';
 
-/** DM com opções: reagir, responder, copiar, apagar, foto/vídeo, perfil, silenciar e bloquear. */
+/** Pílula de vidro flutuante: transparente, desfoque leve, SEM contorno. */
+function Glass({children,style}:{children:React.ReactNode;style?:any}){
+  const {theme}=useTheme();
+  return <BlurView intensity={22} tint={theme.dark?'dark':'light'}
+    style={[{borderRadius:radius.pill,overflow:'hidden',
+      backgroundColor:theme.dark?'rgba(255,255,255,0.10)':'rgba(255,255,255,0.45)'},style]}>
+    {children}</BlurView>;
+}
+
+/**
+ * DM flutuante sem barra preta: fundo contínuo, topo e composer em pílulas
+ * de vidro sobre as mensagens. Sem gesto de deslizar, sem figurinha,
+ * um modal por vez (estado único `modal`).
+ */
 export default function Conversa(){
   const {id}=useLocalSearchParams<{id:string}>(); const {theme}=useTheme();
+  const insets=useSafeAreaInsets();
   const {state,refresh}=useAppState();
   const conv=state.conversations.find(c=>c.id===id);
   const [text,setText]=useState(''); const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState<string|null>(null);
   const [selected,setSelected]=useState<Message|null>(null);
   const [replyTo,setReplyTo]=useState<Message|null>(null);
-  const [options,setOptions]=useState(false);
-  const [confirmBlock,setConfirmBlock]=useState(false);
+  const [modal,setModal]=useState<ModalKind>(null);
+  const [callKind,setCallKind]=useState<'video'|'audio'>('video');
   const [full,setFull]=useState<string|null>(null);
   const [pending,setPending]=useState<Message[]>([]);
   const listRef=useRef<FlatList>(null);
@@ -35,13 +50,11 @@ export default function Conversa(){
   const mutedUser=!!conv&&state.mutedUserIds.includes(conv.user.id);
   const blockedUser=!!conv&&state.blockedUserIds.includes(conv.user.id);
   const run=async(fn:()=>Promise<string>)=>{ setBusy(true);
-    try{ setNotice(await fn()); await refresh(true); }
+    try{ const n=await fn(); if(n) setNotice(n); await refresh(true); }
     catch(e:any){ setNotice(e?.message??'Não foi possível agora.'); }
     finally{ setBusy(false); } };
   const send=async()=>{
     if(!text.trim()||!id) return; const body=text.trim(); const replyId=replyTo?.id;
-    // entra na tela na hora, com animação e "Enviando" embaixo; o envio
-    // real continua o mesmo (sendMessage) e a pendente sai quando ele volta
     const optimistic:Message={id:`pending-${Date.now()}`,text:body,mine:true,
       createdAt:new Date().toISOString(),reactions:[],replyToId:replyId};
     setPending(prev=>[...prev,optimistic]);
@@ -67,24 +80,22 @@ export default function Conversa(){
     }catch(e:any){ setNotice(e?.message??'Não foi possível enviar a mídia agora.'); }
     finally{ setBusy(false); }
   };
+  const openCall=(k:'video'|'audio')=>{ setCallKind(k); setModal('call'); };
   const quoted=(m:Message)=>m.replyToId?conv?.messages.find(x=>x.id===m.replyToId):undefined;
-  const opt=(icon:React.ReactNode,label:string,fn:()=>Promise<string>,danger=false)=>(
-    <Pressable key={label} onPress={async()=>{ setOptions(false); setSelected(null); await run(fn); }}
+  const row=(icon:React.ReactNode,label:string,fn:()=>void|Promise<void>,danger=false,sub?:string)=>(
+    <Pressable key={label} onPress={fn}
       style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:12,opacity:pressed?0.6:1})}>
-      {icon}<Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text></Pressable>);
-  return <SafeAreaView edges={['top','bottom']} style={{flex:1,backgroundColor:theme.bg}}>
-    <ScreenHeader title={conv?conv.user.name:'Conversa'} subtitle={conv?`@${conv.user.username}`:undefined}
-      right={conv?<View style={{flexDirection:'row',alignItems:'center',gap:16}}>
-        <Avatar user={conv.user} size={34} onPress={()=>router.push(`/perfil/${conv.user.username}` as any)}/>
-        <Pressable onPress={()=>setOptions(true)} hitSlop={10} accessibilityLabel="Opções da conversa">
-          <MoreHorizontal size={23} color={theme.text}/></Pressable>
-      </View>:undefined}/>
-    {notice?<Pressable onPress={()=>setNotice(null)}>
-      <Text style={{color:theme.muted,paddingHorizontal:spacing.xl,paddingBottom:8,lineHeight:19}}>{notice}</Text></Pressable>:null}
+      {icon}<View style={{flex:1}}>
+        <Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text>
+        {sub?<Text style={{color:theme.muted,fontSize:13,paddingTop:2}}>{sub}</Text>:null}</View></Pressable>);
+  const circleBtn=(label:string,icon:React.ReactNode,fn:()=>void)=>(
+    <Glass><Pressable onPress={fn} accessibilityLabel={label}
+      style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}>{icon}</Pressable></Glass>);
+  return <View style={{flex:1,backgroundColor:theme.bg}}>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={{flex:1}}>
     <FlatList ref={listRef} data={[...(conv?.messages??[]),...pending]} keyExtractor={m=>m.id}
       onContentSizeChange={()=>listRef.current?.scrollToEnd({animated:true})}
-      contentContainerStyle={{padding:spacing.lg,gap:12,flexGrow:1}}
+      contentContainerStyle={{paddingHorizontal:spacing.lg,paddingTop:insets.top+72,paddingBottom:16,gap:12,flexGrow:1}}
       renderItem={({item})=>{ const q=quoted(item);
         const grouped:Record<string,number>={};
         for(const r of item.reactions) grouped[r.emoji]=(grouped[r.emoji]??0)+1;
@@ -92,10 +103,10 @@ export default function Conversa(){
         return <Animated.View
           entering={isPending?FadeInDown.duration(280).springify().damping(20):undefined}
           style={{alignSelf:item.mine?'flex-end':'flex-start',maxWidth:'82%'}}>
-          <Pressable onLongPress={()=>!item.deleted&&!isPending&&setSelected(item)} delayLongPress={280}
+          <Pressable onLongPress={()=>{ if(!item.deleted&&!isPending){ setSelected(item); setModal('message'); } }} delayLongPress={280}
             style={{backgroundColor:item.deleted?theme.surface:item.mine?theme.text:theme.surface,
               borderRadius:20,paddingVertical:12,paddingHorizontal:16,gap:8}}>
-            {q?<View style={{borderLeftWidth:3,borderLeftColor:item.mine?theme.bg:theme.muted,paddingLeft:8,opacity:0.85}}>
+            {q?<View style={{paddingLeft:2,opacity:0.85}}>
               <Text numberOfLines={2} style={{color:item.mine?theme.bg:theme.muted,fontSize:13,lineHeight:17}}>
                 {q.deleted?'Mensagem apagada':q.text||(q.mediaType==='video'?'Vídeo':'Foto')}</Text></View>:null}
             {item.deleted
@@ -120,78 +131,143 @@ export default function Conversa(){
                 <Text style={{fontSize:13}}>{emoji}{n>1?` ${n}`:''}</Text></View>))}
           </View>:null}
         </Animated.View>; }}
-      ListEmptyComponent={<EmptyState title={conv?'Nenhuma mensagem ainda':'Conversa não encontrada'}
-        body={conv?`Mande a primeira mensagem para @${conv.user.username}. Segure uma mensagem para reagir, responder ou apagar.`:'Volte e abra a conversa de novo.'}/>}/>
-    {replyTo?<View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingTop:8}}>
+      ListEmptyComponent={<View style={{paddingTop:40}}>
+        <EmptyState title={conv?'Nenhuma mensagem ainda':'Conversa não encontrada'}
+          body={conv?`Mande a primeira mensagem para @${conv.user.username}. Segure uma mensagem para reagir, responder ou apagar.`:'Volte e abra a conversa de novo.'}/></View>}/>
+    {notice?<Pressable onPress={()=>setNotice(null)}>
+      <Text style={{color:theme.muted,paddingHorizontal:spacing.xl,paddingBottom:8,lineHeight:19}}>{notice}</Text></Pressable>:null}
+    {replyTo?<View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingTop:4}}>
       <CornerUpLeft size={17} color={theme.muted}/>
       <Text numberOfLines={1} style={{flex:1,color:theme.muted,fontSize:13.5}}>
         Respondendo: {replyTo.text||(replyTo.mediaType==='video'?'Vídeo':'Foto')}</Text>
       <Pressable onPress={()=>setReplyTo(null)} hitSlop={8} accessibilityLabel="Cancelar resposta">
         <X size={18} color={theme.muted}/></Pressable>
     </View>:null}
-    <View style={{paddingHorizontal:spacing.md,paddingVertical:10}}>
-      <View style={{flexDirection:'row',alignItems:'center',gap:4,
-        backgroundColor:theme.input,borderRadius:radius.pill,
-        paddingLeft:6,paddingRight:6,paddingVertical:5}}>
-        <Pressable onPress={pickMedia} disabled={busy||!conv} hitSlop={6}
-          accessibilityLabel="Enviar foto ou vídeo"
-          style={{width:36,height:36,borderRadius:999,alignItems:'center',justifyContent:'center',
-            opacity:!conv?0.45:1}}>
-          <Plus size={21} color={theme.muted}/></Pressable>
-        <TextInput value={text} onChangeText={setText} placeholder="Mensagem" placeholderTextColor={theme.faint}
-          onSubmitEditing={send} returnKeyType="send" multiline
-          style={{flex:1,color:theme.text,paddingHorizontal:6,paddingVertical:8,fontSize:15,maxHeight:110}}/>
-        <Pressable onPress={send} disabled={!text.trim()} hitSlop={6} accessibilityLabel="Enviar"
-          style={{width:38,height:38,borderRadius:999,backgroundColor:theme.text,
-            alignItems:'center',justifyContent:'center',opacity:!text.trim()?0.35:1}}>
-          <Send size={17} color={theme.bg}/></Pressable>
-      </View>
+    <View style={{paddingHorizontal:spacing.md,paddingTop:8,paddingBottom:insets.bottom+10}}>
+      <Glass>
+        <View style={{flexDirection:'row',alignItems:'center',gap:2,paddingHorizontal:6,paddingVertical:5}}>
+          <Pressable onPress={()=>setModal('plus')} disabled={!conv} hitSlop={6} accessibilityLabel="Mais opções de envio"
+            style={{width:40,height:40,borderRadius:999,alignItems:'center',justifyContent:'center',opacity:!conv?0.45:1}}>
+            <Plus size={22} color={theme.text}/></Pressable>
+          <TextInput value={text} onChangeText={setText} placeholder="Mensagem" placeholderTextColor={theme.faint}
+            onSubmitEditing={send} returnKeyType="send" multiline
+            style={{flex:1,color:theme.text,paddingHorizontal:6,paddingVertical:8,fontSize:15,maxHeight:110}}/>
+          {text.trim()
+            ?<Pressable onPress={send} hitSlop={6} accessibilityLabel="Enviar"
+              style={{width:40,height:40,borderRadius:999,backgroundColor:theme.publish,alignItems:'center',justifyContent:'center'}}>
+              <ArrowUp size={19} color={theme.publishText}/></Pressable>
+            :<Pressable onPress={()=>setNotice('Mensagem de voz ainda não está disponível neste app.')} hitSlop={6}
+              accessibilityLabel="Mensagem de voz"
+              style={{width:40,height:40,borderRadius:999,alignItems:'center',justifyContent:'center'}}>
+              <Mic size={20} color={theme.text}/></Pressable>}
+        </View>
+      </Glass>
     </View>
     </KeyboardAvoidingView>
-    <Sheet visible={!!selected} onClose={()=>setSelected(null)}>
-      <View style={{gap:4}}>
+    {/* topo flutuante sobre o fundo contínuo — sem barra */}
+    <View style={{position:'absolute',top:insets.top+8,left:spacing.md,right:spacing.md,
+      flexDirection:'row',alignItems:'center',gap:8}}>
+      {circleBtn('Voltar',<ChevronLeft size={22} color={theme.text}/>,()=>router.back())}
+      <Glass style={{flex:1}}>
+        <Pressable onPress={()=>conv&&setModal('details')} accessibilityLabel="Detalhes da conversa"
+          style={{flexDirection:'row',alignItems:'center',gap:10,paddingLeft:6,paddingRight:14,height:44}}>
+          <Avatar user={conv?.user} size={32}/>
+          <View style={{flex:1}}>
+            <View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
+              <Text numberOfLines={1} style={{color:theme.text,fontWeight:'800',fontSize:15}}>{conv?.user.name??'Conversa'}</Text>
+              {conv?<Seals user={conv.user}/>:null}</View>
+            {conv?<Text numberOfLines={1} style={{color:theme.muted,fontSize:12}}>@{conv.user.username}</Text>:null}
+          </View>
+        </Pressable>
+      </Glass>
+      <Glass>
+        <View style={{flexDirection:'row',alignItems:'center',height:44,paddingHorizontal:6}}>
+          <Pressable onPress={()=>openCall('video')} hitSlop={6} accessibilityLabel="Reunião por vídeo"
+            style={{width:40,height:44,alignItems:'center',justifyContent:'center'}}>
+            <Video size={21} color={theme.text}/></Pressable>
+          <Pressable onPress={()=>openCall('audio')} hitSlop={6} accessibilityLabel="Reunião por voz"
+            style={{width:40,height:44,alignItems:'center',justifyContent:'center'}}>
+            <Phone size={20} color={theme.text}/></Pressable>
+        </View>
+      </Glass>
+      {circleBtn('Opções da conversa',<MoreHorizontal size={22} color={theme.text}/>,()=>conv&&setModal('options'))}
+    </View>
+    {/* UM modal por vez */}
+    <Sheet visible={!!modal} onClose={()=>setModal(null)}>
+      {modal==='message'?<View style={{gap:4}}>
         <View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:12,paddingHorizontal:4}}>
           {REACTIONS.map(emoji=>(
             <Pressable key={emoji} hitSlop={6} accessibilityLabel={`Reagir com ${emoji}`}
-              onPress={async()=>{ const m=selected; setSelected(null); if(!m||!id) return;
+              onPress={async()=>{ const m=selected; setModal(null); if(!m||!id) return;
                 await run(async()=>{ await reactMessage(id,m.id,emoji); return ''; }); }}
               style={{backgroundColor:selected?.reactions.some(r=>r.userId===state.me?.id&&r.emoji===emoji)
                 ?theme.surfaceMuted:theme.button,borderRadius:999,width:46,height:46,alignItems:'center',justifyContent:'center'}}>
               <Text style={{fontSize:20}}>{emoji}</Text></Pressable>))}
         </View>
-        {opt(<CornerUpLeft size={21} color={theme.text}/>,'Responder',async()=>{
-          if(selected) setReplyTo(selected); return ''; })}
-        {selected?.text?opt(<Copy size={21} color={theme.text}/>,'Copiar texto',async()=>{
-          await Share.share({message:selected.text}).catch(()=>{}); return 'Texto pronto para compartilhar.'; }):null}
-        {selected?.mine?opt(<Trash2 size={21} color={theme.danger}/>,'Apagar mensagem',async()=>{
-          if(!id||!selected) return '';
-          await deleteMessage(id,selected.id); return 'Mensagem apagada.'; },true):null}
+        {row(<CornerUpLeft size={21} color={theme.text}/>,'Responder',()=>{ if(selected) setReplyTo(selected); setModal(null); })}
+        {selected?.text?row(<Copy size={21} color={theme.text}/>,'Copiar texto',async()=>{
+          setModal(null); await Share.share({message:selected.text}).catch(()=>{}); }):null}
+        {selected?.mine?row(<Trash2 size={21} color={theme.danger}/>,'Apagar mensagem',async()=>{
+          setModal(null); if(!id||!selected) return;
+          await run(async()=>{ await deleteMessage(id,selected.id); return 'Mensagem apagada.'; }); },true):null}
       </View>
-    </Sheet>
-    <Sheet visible={options} onClose={()=>setOptions(false)}>
-      <View style={{gap:4}}>
+      :modal==='plus'?<View>
+        <Text style={{color:theme.text,fontWeight:'800',fontSize:18,paddingBottom:6}}>Enviar</Text>
+        {row(<Video size={21} color={theme.text}/>,'Reunião',()=>openCall('video'),false,'Chamada de vídeo ou voz nesta conversa')}
+        {row(<ImagePlus size={21} color={theme.text}/>,'Carregar',async()=>{ setModal(null); await pickMedia(); },false,'Foto ou vídeo da galeria')}
+      </View>
+      :modal==='call'?<View style={{alignItems:'center',gap:10,paddingVertical:8}}>
+        <Avatar user={conv?.user} size={76}/>
+        <View style={{flexDirection:'row',gap:5,alignItems:'center'}}>
+          <Text style={{color:theme.text,fontWeight:'800',fontSize:19}}>{conv?.user.name}</Text>
+          {conv?<Seals user={conv.user}/>:null}</View>
+        <Text style={{color:theme.muted,textAlign:'center',lineHeight:20,paddingHorizontal:12}}>
+          Reunião por {callKind==='video'?'vídeo':'voz'}: a chamada real ainda não está ligada neste app —
+          nada de áudio ou câmera é aberto por aqui por enquanto.</Text>
+        <Pressable onPress={()=>setModal(null)}
+          style={{backgroundColor:theme.publish,borderRadius:radius.pill,height:48,paddingHorizontal:32,justifyContent:'center',marginTop:6}}>
+          <Text style={{color:theme.publishText,fontWeight:'700',fontSize:15}}>Entendi</Text></Pressable>
+      </View>
+      :modal==='details'&&conv?<View style={{alignItems:'center',gap:8,paddingVertical:4}}>
+        <Avatar user={conv.user} size={76}/>
+        <View style={{flexDirection:'row',gap:5,alignItems:'center'}}>
+          <Text style={{color:theme.text,fontWeight:'800',fontSize:19}}>{conv.user.name}</Text><Seals user={conv.user}/></View>
+        <Text style={{color:theme.muted}}>@{conv.user.username}</Text>
+        {conv.user.bio?<Text style={{color:theme.text,textAlign:'center',lineHeight:20,paddingHorizontal:12}}>{conv.user.bio}</Text>:null}
+        <View style={{alignSelf:'stretch',paddingTop:8}}>
+          {row(<UserRound size={21} color={theme.text}/>,'Ver perfil',()=>{ setModal(null); router.push(`/perfil/${conv.user.username}` as any); })}
+          {row(mutedConv?<Volume2 size={21} color={theme.text}/>:<VolumeX size={21} color={theme.text}/>,
+            mutedConv?'Dessilenciar conversa':'Silenciar conversa',async()=>{ setModal(null); if(!id) return;
+              await run(async()=>(await toggleMuteConversation(id))?'Conversa silenciada.':'Conversa dessilenciada.'); })}
+        </View>
+      </View>
+      :modal==='confirmBlock'&&conv?<View style={{gap:12}}>
+        <Text style={{color:theme.text,fontWeight:'800',fontSize:18}}>Bloquear @{conv.user.username}?</Text>
+        <Text style={{color:theme.muted,lineHeight:20}}>Você não verá mais posts dessa conta e ela não poderá te seguir nem mandar mensagem.</Text>
+        <Pressable disabled={busy} onPress={async()=>{ setModal(null);
+            await run(async()=>(await toggleBlockUser(conv.user.id))?`@${conv.user.username} bloqueado.`:`@${conv.user.username} desbloqueado.`); }}
+          style={{backgroundColor:theme.danger,borderRadius:radius.pill,height:50,alignItems:'center',justifyContent:'center'}}>
+          <Text style={{color:'#fff',fontWeight:'700',fontSize:15}}>Bloquear</Text></Pressable>
+        <Pressable onPress={()=>setModal('options')} style={{alignItems:'center',paddingVertical:6}}>
+          <Text style={{color:theme.muted,fontWeight:'600'}}>Voltar</Text></Pressable>
+      </View>
+      :conv?<View style={{gap:4}}>
         <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>
-          Conversa com @{conv?.user.username}</Text>
-        {opt(<UserRound size={21} color={theme.text}/>,'Ver perfil',async()=>{
-          if(conv) router.push(`/perfil/${conv.user.username}` as any); return ''; })}
-        {opt(mutedConv?<Volume2 size={21} color={theme.text}/>:<VolumeX size={21} color={theme.text}/>,
-          mutedConv?'Dessilenciar conversa':'Silenciar conversa',async()=>{
-            if(!id) return '';
-            return (await toggleMuteConversation(id))?'Conversa silenciada.':'Conversa dessilenciada.'; })}
-        {conv?opt(mutedUser?<Volume2 size={21} color={theme.text}/>:<VolumeX size={21} color={theme.text}/>,
-          mutedUser?`Dessilenciar @${conv.user.username}`:`Silenciar @${conv.user.username}`,async()=>
-            (await toggleMuteUser(conv.user.id))?`@${conv.user.username} silenciado.`:`@${conv.user.username} dessilenciado.`):null}
-        {conv?opt(<Ban size={21} color={theme.danger}/>,
+          Conversa com @{conv.user.username}</Text>
+        {row(<UserRound size={21} color={theme.text}/>,'Ver perfil',()=>{ setModal(null); router.push(`/perfil/${conv.user.username}` as any); })}
+        {row(mutedConv?<Volume2 size={21} color={theme.text}/>:<VolumeX size={21} color={theme.text}/>,
+          mutedConv?'Dessilenciar conversa':'Silenciar conversa',async()=>{ setModal(null); if(!id) return;
+            await run(async()=>(await toggleMuteConversation(id))?'Conversa silenciada.':'Conversa dessilenciada.'); })}
+        {row(mutedUser?<Volume2 size={21} color={theme.text}/>:<VolumeX size={21} color={theme.text}/>,
+          mutedUser?`Dessilenciar @${conv.user.username}`:`Silenciar @${conv.user.username}`,async()=>{ setModal(null);
+            await run(async()=>(await toggleMuteUser(conv.user.id))?`@${conv.user.username} silenciado.`:`@${conv.user.username} dessilenciado.`); })}
+        {row(<Ban size={21} color={theme.danger}/>,
           blockedUser?`Desbloquear @${conv.user.username}`:`Bloquear @${conv.user.username}`,async()=>{
-            if(blockedUser) return (await toggleBlockUser(conv.user.id))?`@${conv.user.username} desbloqueado.`:'';
-            setConfirmBlock(true); return ''; },true):null}
-      </View>
+            if(blockedUser){ setModal(null);
+              await run(async()=>(await toggleBlockUser(conv.user.id))?`@${conv.user.username} desbloqueado.`:''); }
+            else setModal('confirmBlock'); },true)}
+      </View>:null}
     </Sheet>
-    <ConfirmSheet visible={confirmBlock} title={`Bloquear @${conv?.user.username}?`}
-      body="Você não verá mais posts dessa conta e ela não poderá te seguir nem mandar mensagem."
-      confirmLabel="Bloquear" danger busy={busy} onClose={()=>setConfirmBlock(false)}
-      onConfirm={()=>{ setConfirmBlock(false); if(conv) run(async()=>
-        (await toggleBlockUser(conv.user.id))?`@${conv.user.username} bloqueado.`:`@${conv.user.username} desbloqueado.`); }}/>
-    <MediaFullscreen uri={full} user={conv?.user} onClose={()=>setFull(null)}/>
-  </SafeAreaView>;
+    <MediaFullscreen uri={modal?null:full} user={conv?.user} onClose={()=>setFull(null)}/>
+  </View>;
 }

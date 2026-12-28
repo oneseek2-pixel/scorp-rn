@@ -42,14 +42,16 @@ export default function Home(){
       <Path d="M6 9V7A2.5 2.5 0 0 1 8.5 4.5H16A2.5 2.5 0 0 1 18.5 7v7.5A2.5 2.5 0 0 1 16 17h-1"/>
       <Path d="M10 4.5V4A2 2 0 0 1 12 2h7.5A2 2 0 0 1 21.5 4v7.5a2 2 0 0 1-2 2h-1"/>
     </Svg>);
-  // Abas sem linha nem caixa: texto e, DEPOIS dele (como no site), o ícone
-  // só na aba ativa, com respiro de 9px. Espaço reservado p/ nada deslocar.
+  // Abas sem linha: ativa em pílula suave (surfaceMuted) + texto forte,
+  // inativa apagada; ícone DEPOIS do texto (como no site), só na ativa,
+  // com respiro de 9px. Espaço do ícone reservado p/ nada deslocar.
   const tabBtn=(key:'feed'|'seguindo',label:string)=>{
     const active=tab===key;
     const color=active?theme.text:theme.muted;
     return <Pressable key={key} onPress={()=>setTab(key)} hitSlop={6}
       accessibilityRole="tab" accessibilityState={{selected:active}}
-      style={{flexDirection:'row',alignItems:'center',gap:9,height:40,paddingHorizontal:6}}>
+      style={{flexDirection:'row',alignItems:'center',gap:9,height:38,paddingHorizontal:12,borderRadius:999,
+        backgroundColor:active?theme.surfaceMuted:'transparent'}}>
       <Text style={{color,fontWeight:active?'600':'500',fontSize:15.5}}>{label}</Text>
       <View style={{width:18,height:18,alignItems:'center',justifyContent:'center',opacity:active?1:0}}>
         {key==='feed'?stackedCards(color):<Users size={18} color={color} strokeWidth={2}/>}
@@ -69,7 +71,7 @@ export default function Home(){
       <Pressable onPress={()=>router.push('/notificacoes' as any)} hitSlop={10}><Bell size={25} color={theme.text}/></Pressable>
     </View>
     {liveSpaces.length?<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}}
-      contentContainerStyle={{paddingHorizontal:spacing.lg,paddingVertical:12,gap:8,borderBottomWidth:0.5,borderBottomColor:theme.border}}>
+      contentContainerStyle={{paddingHorizontal:spacing.lg,paddingVertical:12,gap:8}}>
       {liveSpaces.slice(0,5).map(s=>{ const host=state.users.find(u=>u.id===s.hostId); return (
         <Pressable key={s.id} onPress={()=>setSpaceId(s.id)}
           style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:theme.surface,borderRadius:999,paddingHorizontal:12,height:36,maxWidth:260}}>

@@ -15,7 +15,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export type ThemeName = 'escuro' | 'branco';
+export type ThemeName = 'cinza' | 'preto' | 'branco' | 'escuro';
 export type AccentName = 'azul' | 'vermelho' | 'roxo' | 'laranja' | 'verde';
 export type HeartColorName = 'padrao' | AccentName;
 export type TextSizeName = 'pequeno' | 'padrao' | 'grande';
@@ -49,8 +49,14 @@ export interface Theme {
   accent: string;
 }
 export const themes: Record<ThemeName, Theme> = {
-  escuro: { name:'escuro', dark:true, bg:'#000000', surface:'#0A0A0A', surfaceMuted:'#161616', modal:'#2A2D31', text:'#FFFFFF', muted:'#A3A3A3', faint:'#737373', border:'#262626', button:'#FFFFFF', buttonText:'#000000', publish:'#1D9BF0', publishText:'#FFFFFF', input:'#141414', skeleton:'#1A1A1A', overlay:'rgba(0,0,0,0.62)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#1D9BF0', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#141414', accent:'#1D9BF0' },
-  branco: { name:'branco', dark:false, bg:'#FFFFFF', surface:'#F7F7F7', surfaceMuted:'#F0F0F0', modal:'#2A2D31', text:'#111111', muted:'#5C5C5C', faint:'#8A8A8A', border:'#E6E6E6', button:'#F0F0F0', buttonText:'#111111', publish:'#1D9BF0', publishText:'#FFFFFF', input:'#F0F0F0', skeleton:'#EBEBEB', overlay:'rgba(0,0,0,0.40)', danger:'#C62F3B', human:'#9333EA', tabIndicator:'#1D9BF0', logo:'#111111', verifiedBlue:'#1D9BF0', bannerEmpty:'#F0F0F0', accent:'#1D9BF0' },
+  // Regras 27-28/12: tres temas. Cinza escuro fundo #26292f elevado #2f333a;
+  // Preto #000 modal #141518; Branco #fff elevado #f7f9fa. Botao primario
+  // BRANCO texto escuro nos escuros, PRETO texto branco no Branco (sem azul).
+  cinza: { name:'cinza', dark:true, bg:'#26292F', surface:'#2F333A', surfaceMuted:'#363B44', modal:'#2F333A', text:'#FFFFFF', muted:'#B8BDC4', faint:'#8A9099', border:'#3A3F47', button:'#FFFFFF', buttonText:'#111111', publish:'#FFFFFF', publishText:'#111111', input:'#2F333A', skeleton:'#363B44', overlay:'rgba(0,0,0,0.55)', danger:'#F4212E', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#2F333A', accent:'#1D9BF0' },
+  preto: { name:'preto', dark:true, bg:'#000000', surface:'#0D0E10', surfaceMuted:'#16181B', modal:'#141518', text:'#FFFFFF', muted:'#A3A3A3', faint:'#737373', border:'#262626', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#141414', skeleton:'#1A1A1A', overlay:'rgba(0,0,0,0.62)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#141414', accent:'#1D9BF0' },
+  branco: { name:'branco', dark:false, bg:'#FFFFFF', surface:'#F7F9FA', surfaceMuted:'#EFF3F4', modal:'#FFFFFF', text:'#0F1419', muted:'#536471', faint:'#8A9099', border:'#EFF3F4', button:'#0F1419', buttonText:'#FFFFFF', publish:'#0F1419', publishText:'#FFFFFF', input:'#EFF3F4', skeleton:'#EBEBEB', overlay:'rgba(0,0,0,0.40)', danger:'#C62F3B', human:'#9333EA', tabIndicator:'#0F1419', logo:'#0F1419', verifiedBlue:'#1D9BF0', bannerEmpty:'#EFF3F4', accent:'#1D9BF0' },
+  // legado: 'escuro' antigo = Preto de verdade
+  escuro: { name:'escuro', dark:true, bg:'#000000', surface:'#0D0E10', surfaceMuted:'#16181B', modal:'#141518', text:'#FFFFFF', muted:'#A3A3A3', faint:'#737373', border:'#262626', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#141414', skeleton:'#1A1A1A', overlay:'rgba(0,0,0,0.62)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#141414', accent:'#1D9BF0' },
 };
 /** Escala única de espaçamento (sistema visual do Italo): só 4/8/12/16/24/32. */
 export const spacing = { xs:4, sm:8, md:12, lg:16, xl:24, xxl:32 } as const;
@@ -82,14 +88,14 @@ export const useTheme = () => useContext(ThemeCtx);
 export const sheetColors = { bg:'#2A2D31', text:'#F2F3F5', muted:'#B9BFC7', faint:'#9BA1A8',
   button:'#3A3E45', buttonText:'#F2F3F5', surface:'#34383F', surfaceMuted:'#3A3E45',
   input:'#34383F', skeleton:'#3A3E45', border:'rgba(255,255,255,0.12)',
-  publish:'#1D9BF0', publishText:'#FFFFFF' } as const;
+  publish:'#FFFFFF', publishText:'#111111' } as const;
 
 const isAccent = (v:string|null): v is AccentName => ACCENTS.some(a=>a.key===v);
 const isHeart = (v:string|null): v is HeartColorName => HEART_COLORS.some(c=>c.key===v);
 const isTextSize = (v:string|null): v is TextSizeName => v==='pequeno'||v==='padrao'||v==='grande';
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [themeName, setName] = useState<ThemeName>('escuro');
+  const [themeName, setName] = useState<ThemeName>('cinza');
   const [accentName, setAccent] = useState<AccentName>('azul');
   const [heartColorName, setHeart] = useState<HeartColorName>('padrao');
   const [textSize, setText] = useState<TextSizeName>('padrao');
@@ -106,8 +112,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem('scorp.reduceAnimations'), AsyncStorage.getItem('scorp.swipeGestures'),
         AsyncStorage.getItem('scorp.hideFeedMetrics'), AsyncStorage.getItem('scorp.liquidGlass')]);
       // Migração: temas antigos preto/cinza viram Escuro (e grava o novo nome).
-      if (t==='branco'||t==='escuro') setName(t);
-      else if (t==='preto'||t==='cinza') { setName('escuro'); AsyncStorage.setItem('scorp.theme','escuro').catch(()=>{}); }
+      if (t==='branco'||t==='preto'||t==='cinza') setName(t);
+      else if (t==='escuro') { setName('cinza'); AsyncStorage.setItem('scorp.theme','cinza').catch(()=>{}); }
       if (isAccent(ac)) setAccent(ac);
       if (isHeart(hc)) setHeart(hc);
       if (isTextSize(ts)) setText(ts);
@@ -122,7 +128,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return {
       // accent embutido no tema: tabIndicator (linha das abas) e theme.accent
       // (@/#/links/destaques) seguem a cor escolhida sem mudar quem consome.
-      theme: { ...themes[themeName], accent, tabIndicator: accent },
+      theme: { ...themes[themeName], accent },
       themeName, ready, accent, accentName,
       heartColor: heartColorOf(heartColorName), heartColorName,
       textSize, textScale: TEXT_SCALES[textSize], reduceAnimations,

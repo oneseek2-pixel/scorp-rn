@@ -34,13 +34,13 @@ export default function Comunidades(){
     finally{ setBusy(false); } };
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Comunidades" right={signedIn?<Pressable onPress={()=>setOpen(true)} hitSlop={8}
-      style={{backgroundColor:theme.button,borderRadius:999,padding:8}}><Plus size={20} color={theme.text}/></Pressable>:undefined}/>
+      style={{backgroundColor:theme.button,borderRadius:999,padding:8}}><Plus size={20} color={theme.buttonText}/></Pressable>:undefined}/>
     <Tabs items={['Descobrir','Suas comunidades']} value={tab} set={setTab}/>
     <Notice text={notice} onClose={()=>setNotice(null)}/>
     <FlatList data={list} keyExtractor={c=>c.id} contentContainerStyle={{paddingBottom:110}}
       renderItem={({item:c})=>{ const joined=!!me&&c.memberIds.includes(me);
         const posts=state.allPosts.filter(p=>p.communityId===c.id);
-        return <View style={{paddingHorizontal:spacing.lg,paddingVertical:16,gap:8,borderBottomWidth:0.5,borderBottomColor:theme.border}}>
+        return <View style={{paddingHorizontal:spacing.lg,paddingVertical:16,gap:8}}>
           <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
             {c.avatarUrl?<Image source={{uri:c.avatarUrl}} style={{width:48,height:48,borderRadius:14,backgroundColor:theme.surfaceMuted}} contentFit="cover"/>
             :<View style={{width:48,height:48,borderRadius:14,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
@@ -77,15 +77,15 @@ export default function Comunidades(){
       <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
         {['Geral','Notícias','Esportes','Entretenimento','Tecnologia','Música','Games','Humor'].map(c=>
           <Pressable key={c} onPress={()=>setCategory(c)}
-            style={{backgroundColor:category===c?theme.publish:theme.button,borderRadius:999,paddingHorizontal:16,paddingVertical:8}}>
-            <Text style={{color:category===c?theme.publishText:theme.buttonText,fontWeight:'700',fontSize:13}}>{c}</Text></Pressable>)}
+            style={{backgroundColor:category===c?theme.publish:theme.surfaceMuted,borderRadius:999,paddingHorizontal:16,paddingVertical:8}}>
+            <Text style={{color:category===c?theme.publishText:theme.text,fontWeight:'700',fontSize:13}}>{c}</Text></Pressable>)}
       </View>
       <Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>Privacidade</Text>
       <View style={{flexDirection:'row',gap:8}}>
         {[['publica','Pública'],['restrita','Restrita'],['privada','Privada']].map(([v,l])=>
           <Pressable key={v} onPress={()=>setPrivacy(v)}
-            style={{backgroundColor:privacy===v?theme.publish:theme.button,borderRadius:999,paddingHorizontal:16,paddingVertical:8}}>
-            <Text style={{color:privacy===v?theme.publishText:theme.buttonText,fontWeight:'700',fontSize:13.5}}>{l}</Text></Pressable>)}
+            style={{backgroundColor:privacy===v?theme.publish:theme.surfaceMuted,borderRadius:999,paddingHorizontal:16,paddingVertical:8}}>
+            <Text style={{color:privacy===v?theme.publishText:theme.text,fontWeight:'700',fontSize:13.5}}>{l}</Text></Pressable>)}
       </View>
       <PrimaryBtn label="Criar comunidade" busy={busy} disabled={!name.trim()} onPress={()=>run(async()=>{
         await createCommunity(name.trim(),desc.trim(),{rules:rules.trim(),category,privacy,

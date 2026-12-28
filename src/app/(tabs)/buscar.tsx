@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { AudioLines, Clapperboard, Search, Settings } from 'lucide-react-native';
+import { AudioLines, Search, Settings } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { saveRecentSearch } from '@/api/client';
 import { PostCard } from '@/components/PostCard';
@@ -11,7 +11,7 @@ import { radius, spacing, useTheme } from '@/theme';
 
 const CATS=['Assuntos do momento','Notícias','Esportes','Entretenimento'];
 const QTABS=['Principal','Contas','Posts','Mídia'];
-/** Busca/explorar como o site: avatar, busca em pílula, shorts, configurações; categorias sem linha azul. */
+/** Explorar como o site: avatar, busca em pílula com respiro do topo, Spaces, configurações. Sem Curtos/Vídeo aqui (a rota /shorts segue fora do Explorar); categorias em pílula suave, sem linha. */
 export default function Buscar(){
   const {theme}=useTheme(); const {state,loading,error,refresh}=useAppState();
   const [q,setQ]=useState(''); const [cat,setCat]=useState(CATS[0]); const [qtab,setQtab]=useState(QTABS[0]); const [notice,setNotice]=useState<string|null>(null);
@@ -31,7 +31,7 @@ export default function Buscar(){
     return list;
   },[state,query,cat,qtab]);
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
-    <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,height:56}}>
+    <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:4}}>
       <Avatar user={state.me} size={32} onPress={()=>router.push('/menu' as any)}/>
       <View style={{flex:1,flexDirection:'row',alignItems:'center',gap:8,backgroundColor:theme.input,borderRadius:radius.pill,paddingHorizontal:16}}>
         <Search size={18} color={theme.muted}/>
@@ -39,15 +39,16 @@ export default function Buscar(){
           style={{flex:1,color:theme.text,paddingVertical:12,fontSize:14.5}} returnKeyType="search" onSubmitEditing={()=>{ if(q.trim()) saveRecentSearch(q.trim()); }}/>
       </View>
       <Pressable onPress={()=>router.push('/spaces' as any)} hitSlop={8} accessibilityLabel="Spaces"><AudioLines size={24} color={theme.text}/></Pressable>
-      <Pressable onPress={()=>router.push('/shorts' as any)} hitSlop={8} accessibilityLabel="Vídeos curtos"><Clapperboard size={24} color={theme.text}/></Pressable>
       <Pressable onPress={()=>router.push('/configuracoes' as any)} hitSlop={8} accessibilityLabel="Configurações"><Settings size={24} color={theme.text}/></Pressable>
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}}
-      contentContainerStyle={{paddingHorizontal:spacing.lg,gap:24,borderBottomWidth:0.5,borderBottomColor:theme.border}}>
-      {(query?QTABS:CATS).map(c=><Pressable key={c} onPress={()=>query?setQtab(c):setCat(c)} style={{height:50,justifyContent:'center'}}>
-        <Text style={{color:(query?qtab:cat)===c?theme.text:theme.muted,fontWeight:(query?qtab:cat)===c?'800':'500',fontSize:15}}>{c}</Text>
-        {(query?qtab:cat)===c?<View style={{position:'absolute',bottom:0,left:0,right:0,height:3,borderRadius:2,backgroundColor:theme.tabIndicator}}/>:null}
-      </Pressable>)}
+      contentContainerStyle={{paddingHorizontal:spacing.lg,gap:8,paddingVertical:8}}>
+      {(query?QTABS:CATS).map(c=>{ const active=(query?qtab:cat)===c; return <Pressable key={c}
+        onPress={()=>query?setQtab(c):setCat(c)} accessibilityRole="tab" accessibilityState={{selected:active}}
+        style={{height:40,justifyContent:'center',paddingHorizontal:16,borderRadius:radius.pill,
+          backgroundColor:active?theme.surfaceMuted:'transparent'}}>
+        <Text style={{color:active?theme.text:theme.muted,fontWeight:active?'800':'500',fontSize:15}}>{c}</Text>
+      </Pressable>; })}
     </ScrollView>
     {notice?<Pressable onPress={()=>setNotice(null)} style={{backgroundColor:theme.surface,padding:12}}><Text style={{color:theme.text,textAlign:'center'}}>{notice}</Text></Pressable>:null}
     {(loading||error)&&posts.length===0&&users.length===0?<><SkeletonPosts/>

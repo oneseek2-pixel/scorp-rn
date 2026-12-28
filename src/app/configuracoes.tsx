@@ -1,20 +1,25 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { AudioLines, BadgeDollarSign, BarChart3, Bookmark, ChevronRight, CircleHelp, Clapperboard, Download, FileText, Info, LogOut, Radio, Rows3, Search, UserPlus, UsersRound, Wallet } from 'lucide-react-native';
+import { AudioLines, BadgeDollarSign, BarChart3, Bookmark, ChevronLeft, ChevronRight, CircleHelp, Clapperboard, Download, FileText, Info, LogOut, Radio, Rows3, Search, UserPlus, UsersRound, Wallet } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ScreenHeader } from '@/components/ScreenHeader';
 import { Avatar } from '@/components/ui';
 import { SETTINGS_META } from '@/components/SettingsSections';
 import { logout } from '@/api/client';
 import { useAppState } from '@/state/AppState';
-import { radius, spacing, useTheme } from '@/theme';
+import { safeBack } from '@/state/nav';
+import { spacing, useTheme } from '@/theme';
 
 /**
- * Configurações como o site: cada opção abre a página dela (tema, Liquid
- * Glass desligado por padrão, métricas e gestos vivem nas seções de
- * SettingsSections). A seção "Mais" absorve o que saiu do menu lateral.
+ * Design A (escolha do Italo 28/12): Configurações Preto de verdade com
+ * botão branco, diferente do site e independente do tema do app (Cinza
+ * escuro/Preto/Branco). Fundo #000, texto branco, campos/linhas #1C1C1C
+ * sem contorno/linha divisória, primário branco texto preto, sem azul,
+ * sem confete. Cada opção abre a página dela; "Mais" absorve o menu.
  */
+const A = { bg: '#000000', field: '#1C1C1C', chip: '#2A2A2A', text: '#FFFFFF',
+  muted: '#A3A3A3', faint: '#737373', btn: '#FFFFFF', btnText: '#000000', danger: '#F4212E' };
+
 const MORE:{label:string;sub:string;href:string;Icon?:any;oscix?:boolean}[]=[
   {label:'Vídeos curtos',sub:'Só vídeos curtos, em tela cheia',href:'/shorts',Icon:Clapperboard},
   {label:'Spaces',sub:'Salas de áudio ao vivo',href:'/spaces',Icon:AudioLines},
@@ -35,7 +40,7 @@ const MORE:{label:string;sub:string;href:string;Icon?:any;oscix?:boolean}[]=[
 ];
 
 export default function Configuracoes(){
-  const {theme,textScale}=useTheme(); const {state,setSignedIn}=useAppState();
+  const {textScale}=useTheme(); const {state,setSignedIn}=useAppState();
   const fs=(n:number)=>Math.round(n*textScale*2)/2;
   const [q,setQ]=useState('');
   const me=state.me;
@@ -44,45 +49,55 @@ export default function Configuracoes(){
   const shownMore=MORE.filter(r=>!query||r.label.toLowerCase().includes(query));
 
   const sectionLabel=(title:string)=>(
-    <Text style={{color:theme.muted,fontWeight:'500',fontSize:12,letterSpacing:0.8,
-      paddingHorizontal:spacing.lg,paddingTop:24,paddingBottom:4}}>{title}</Text>);
+    <Text style={{color:A.muted,fontWeight:'500',fontSize:12,letterSpacing:0.8,
+      paddingHorizontal:spacing.lg,paddingTop:24,paddingBottom:8}}>{title}</Text>);
 
   const row=(key:string,icon:React.ReactNode,title:string,sub:string,href:string)=>(
     <Pressable key={key} onPress={()=>router.push(href as any)} accessibilityRole="button" accessibilityLabel={title}
-      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,
-        paddingHorizontal:spacing.lg,paddingVertical:14,opacity:pressed?0.55:1})}>
+      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,backgroundColor:A.field,
+        borderRadius:14,borderWidth:0,marginHorizontal:spacing.lg,marginBottom:8,
+        paddingHorizontal:16,paddingVertical:14,opacity:pressed?0.55:1})}>
       <View style={{width:26,alignItems:'center'}}>{icon}</View>
       <View style={{flex:1,gap:2}}>
-        <Text style={{color:theme.text,fontWeight:'500',fontSize:fs(14.5)}}>{title}</Text>
-        <Text style={{color:theme.muted,fontSize:fs(13),lineHeight:fs(17)}}>{sub}</Text>
+        <Text style={{color:A.text,fontWeight:'500',fontSize:fs(14.5)}}>{title}</Text>
+        <Text style={{color:A.muted,fontSize:fs(13),lineHeight:fs(17)}}>{sub}</Text>
       </View>
-      <ChevronRight size={19} strokeWidth={1.8} color={theme.faint}/>
+      <ChevronRight size={19} strokeWidth={1.8} color={A.faint}/>
     </Pressable>);
 
-  return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
-    <ScreenHeader title="Configurações e privacidade" subtitle={me?`@${me.username}`:'@visitante'}/>
+  return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:A.bg}}>
+    <View style={{flexDirection:'row',alignItems:'center',gap:16,height:52,paddingHorizontal:spacing.lg}}>
+      <Pressable onPress={()=>safeBack()} hitSlop={10} accessibilityLabel="Voltar">
+        <ChevronLeft size={24} color={A.text}/>
+      </Pressable>
+      <View style={{flex:1}}>
+        <Text style={{color:A.text,fontWeight:'800',fontSize:17}}>Configurações e privacidade</Text>
+        <Text style={{color:A.muted,fontSize:13}}>{me?`@${me.username}`:'@visitante'}</Text>
+      </View>
+    </View>
     <ScrollView contentContainerStyle={{paddingBottom:60}} keyboardShouldPersistTaps="handled">
       <View style={{paddingHorizontal:spacing.lg,paddingBottom:8}}>
-        <View style={{flexDirection:'row',alignItems:'center',gap:8,backgroundColor:theme.input,borderRadius:radius.pill,paddingHorizontal:16}}>
-          <Search size={17} strokeWidth={1.8} color={theme.muted}/>
-          <TextInput value={q} onChangeText={setQ} placeholder="Buscar configurações…" placeholderTextColor={theme.faint}
-            style={{flex:1,color:theme.text,paddingVertical:12,fontSize:fs(14)}}/>
+        <View style={{flexDirection:'row',alignItems:'center',gap:8,backgroundColor:A.field,borderRadius:14,borderWidth:0,paddingHorizontal:16}}>
+          <Search size={17} strokeWidth={1.8} color={A.muted}/>
+          <TextInput value={q} onChangeText={setQ} placeholder="Buscar configurações…" placeholderTextColor={A.faint}
+            style={{flex:1,color:A.text,paddingVertical:12,fontSize:fs(14),borderWidth:0}}/>
         </View>
       </View>
       <Pressable onPress={()=>router.push('/(tabs)/perfil' as any)} accessibilityRole="button"
-        style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:12,
-          paddingHorizontal:spacing.lg,paddingVertical:12,opacity:pressed?0.55:1})}>
+        style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:12,backgroundColor:A.field,
+          borderRadius:14,borderWidth:0,marginHorizontal:spacing.lg,marginBottom:8,
+          paddingHorizontal:16,paddingVertical:12,opacity:pressed?0.55:1})}>
         <Avatar user={me} size={40}/>
         <View style={{flex:1,gap:2}}>
-          <Text style={{color:theme.text,fontWeight:'500',fontSize:fs(14.5)}}>{me?.name??'Visitante Scorp'}</Text>
-          <Text style={{color:theme.muted,fontSize:13}}>{me?`@${me.username}`:'@visitante'} · {me?.premium?'Premium':'Plano gratuito'}</Text>
+          <Text style={{color:A.text,fontWeight:'500',fontSize:fs(14.5)}}>{me?.name??'Visitante Scorp'}</Text>
+          <Text style={{color:A.muted,fontSize:13}}>{me?`@${me.username}`:'@visitante'} · {me?.premium?'Premium':'Plano gratuito'}</Text>
         </View>
-        <ChevronRight size={19} strokeWidth={1.8} color={theme.faint}/>
+        <ChevronRight size={19} strokeWidth={1.8} color={A.faint}/>
       </Pressable>
 
       {shown.length?sectionLabel('CONTA'):null}
       {shown.map(r=>row(r.key,
-        <r.Icon size={24} strokeWidth={1.7} color={theme.text}/>,
+        <r.Icon size={24} strokeWidth={1.7} color={A.text}/>,
         r.title,
         r.key==='premium'&&me?.premium?'Premium ativo nesta conta':r.sub,
         r.href??`/configuracao/${r.key}`))}
@@ -90,24 +105,25 @@ export default function Configuracoes(){
       {shownMore.length?sectionLabel('MAIS'):null}
       {shownMore.map(r=>row(r.label,
         r.oscix
-          ?<View style={{width:24,height:24,borderRadius:12,borderWidth:1.5,borderColor:theme.text,
+          ?<View style={{width:24,height:24,borderRadius:12,backgroundColor:A.chip,
               alignItems:'center',justifyContent:'center'}}>
-            <Text style={{color:theme.text,fontSize:13,fontWeight:'500'}}>Ø</Text></View>
-          :<r.Icon size={24} strokeWidth={1.7} color={theme.text}/>,
+            <Text style={{color:A.text,fontSize:13,fontWeight:'500'}}>Ø</Text></View>
+          :<r.Icon size={24} strokeWidth={1.7} color={A.text}/>,
         r.label,r.sub,r.href))}
 
       {query&&!shown.length&&!shownMore.length
-        ?<Text style={{color:theme.muted,paddingHorizontal:spacing.lg,paddingTop:24,lineHeight:20}}>
+        ?<Text style={{color:A.muted,paddingHorizontal:spacing.lg,paddingTop:24,lineHeight:20}}>
           Nada encontrado para “{q.trim()}”.</Text>:null}
 
       <View style={{paddingHorizontal:spacing.lg,paddingTop:28,gap:16}}>
         <Pressable onPress={async()=>{await logout();setSignedIn(false);router.replace('/login' as any);}}
           accessibilityRole="button" accessibilityLabel="Sair da conta"
-          style={({pressed})=>({flexDirection:'row',gap:12,alignItems:'center',paddingVertical:8,opacity:pressed?0.55:1})}>
-          <LogOut size={20} strokeWidth={1.8} color={theme.danger}/>
-          <Text style={{color:theme.danger,fontWeight:'500',fontSize:fs(14.5)}}>Sair da conta</Text>
+          style={({pressed})=>({flexDirection:'row',gap:12,alignItems:'center',backgroundColor:A.field,
+            borderRadius:14,borderWidth:0,paddingHorizontal:16,paddingVertical:14,opacity:pressed?0.55:1})}>
+          <LogOut size={20} strokeWidth={1.8} color={A.danger}/>
+          <Text style={{color:A.danger,fontWeight:'500',fontSize:fs(14.5)}}>Sair da conta</Text>
         </Pressable>
-        <Text style={{color:theme.faint,fontSize:12}}>SCORP · app React Native (sem WebView)</Text>
+        <Text style={{color:A.faint,fontSize:12}}>SCORP · app React Native (sem WebView)</Text>
       </View>
     </ScrollView>
   </SafeAreaView>;
