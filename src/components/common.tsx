@@ -23,22 +23,22 @@ export function Field({label,value,set,ph,multiline,secure}:{label?:string;value
 export function PrimaryBtn({label,onPress,busy,disabled}:{label:string;onPress:()=>void;busy?:boolean;disabled?:boolean}){
   const {theme}=useTheme();
   return <Pressable onPress={onPress} disabled={busy||disabled}
-    style={{backgroundColor:theme.publish,borderRadius:radius.pill,height:50,alignItems:'center',justifyContent:'center',opacity:disabled?0.45:1}}>
+    style={({pressed})=>({backgroundColor:theme.publish,borderRadius:radius.pill,height:54,alignItems:'center',justifyContent:'center',opacity:disabled?0.45:pressed?0.82:1})}>
     {busy?<ActivityIndicator color={theme.publishText}/>:<Text style={{color:theme.publishText,fontWeight:'800',fontSize:15}}>{label}</Text>}</Pressable>;
 }
 export function GrayBtn({label,onPress}:{label:string;onPress:()=>void}){
   const {theme,liquidGlass}=useTheme();
   if(liquidGlass) return <Pressable onPress={onPress} style={({pressed})=>({opacity:pressed?0.7:1})}>
-    <GlassSurface style={{paddingVertical:12,paddingHorizontal:16,alignItems:'center'}}>
+    <GlassSurface style={{paddingVertical:14,paddingHorizontal:20,alignItems:'center',minHeight:50,justifyContent:'center'}}>
       <Text style={{color:theme.text,fontWeight:'700'}}>{label}</Text></GlassSurface></Pressable>;
   return <Pressable onPress={onPress} style={({pressed})=>({backgroundColor:theme.button,borderRadius:radius.pill,
-    paddingVertical:12,paddingHorizontal:16,alignItems:'center',opacity:pressed?0.7:1})}>
+    paddingVertical:14,paddingHorizontal:20,alignItems:'center',minHeight:50,justifyContent:'center',opacity:pressed?0.7:1})}>
     <Text style={{color:theme.buttonText,fontWeight:'700'}}>{label}</Text></Pressable>;
 }
 export function Row({icon,title,sub,onPress,right}:{icon:React.ReactNode;title:string;sub?:string;onPress?:()=>void;right?:React.ReactNode}){
   const {theme}=useTheme();
   return <Pressable onPress={onPress} disabled={!onPress}
-    style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingHorizontal:spacing.lg,paddingVertical:16,opacity:pressed?0.6:1})}>
+    style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingHorizontal:spacing.lg,paddingVertical:18,minHeight:64,opacity:pressed?0.65:1,backgroundColor:pressed?theme.surface:'transparent',borderRadius:16,marginHorizontal:8})}>
     {icon}<View style={{flex:1,gap:4}}>
       <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>{title}</Text>
       {sub?<Text style={{color:theme.muted,fontSize:13.5,lineHeight:18}}>{sub}</Text>:null}</View>
@@ -55,7 +55,7 @@ export function UserRow({user,sub,right}:{user:User;sub?:string;right?:React.Rea
   const open=()=>{ if(user.username) safePush(`/perfil/${encodeURIComponent(user.username)}`); };
   return <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingVertical:12}}>
     <Avatar user={user} size={44} onPress={open}/>
-    <Pressable style={{flex:1}} onPress={open}>
+    <Pressable style={({pressed})=>({flex:1,opacity:pressed?0.7:1,paddingVertical:4})} onPress={open}>
       <View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
         <Text style={{color:theme.text,fontWeight:'800',fontSize:15}}>{user.name}</Text><Seals user={user}/></View>
       <Text style={{color:theme.muted}}>@{user.username}{sub?` · ${sub}`:''}</Text>
@@ -68,7 +68,7 @@ export function Tabs({items,value,set}:{items:string[];value:string;set:(v:strin
   return <View style={{flexDirection:'row',gap:8,paddingHorizontal:spacing.lg,paddingVertical:8}}>
     {items.map(t=>{ const active=value===t; return <Pressable key={t} onPress={()=>set(t)}
       accessibilityRole="tab" accessibilityState={{selected:active}}
-      style={{flex:1,alignItems:'center',justifyContent:'center',height:40,borderRadius:radius.pill,
+      style={{flex:1,alignItems:'center',justifyContent:'center',height:46,borderRadius:radius.pill,
         backgroundColor:active?theme.surfaceMuted:'transparent'}}>
       <Text style={{color:active?theme.text:theme.muted,fontWeight:active?'800':'500',fontSize:15}}>{t}</Text>
     </Pressable>; })}</View>;

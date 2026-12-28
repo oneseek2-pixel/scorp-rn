@@ -26,7 +26,7 @@ function Glass({children,style}:{children:React.ReactNode;style?:any}){
   const {theme}=useTheme();
   return <GlassSheetSurface intensity={22}
     style={[{borderRadius:radius.pill,overflow:'hidden',
-      backgroundColor:theme.dark?'rgba(255,255,255,0.10)':'rgba(255,255,255,0.45)'},style]}>
+      backgroundColor:theme.dark?'rgba(38,41,47,0.92)':'rgba(255,255,255,0.94)'},style]}>
     {children}</GlassSheetSurface>;
 }
 

@@ -49,12 +49,12 @@ let navLockedUntil = 0;
 function scheduleAfterClose(path: string, replace: boolean) {
   const now = Date.now();
   if (pendingNav || now < navLockedUntil) return;
-  navLockedUntil = now + 900;
+  navLockedUntil = now + 500;
   if (pendingNav) clearTimeout(pendingNav);
   pendingNav = setTimeout(() => {
     pendingNav = null;
     if (replace) safeReplace(path); else safePush(path);
-  }, 300);
+  }, 180);
 }
 export function safePushAfterClose(path: string) { scheduleAfterClose(path, false); }
 export function safeReplaceAfterClose(path: string) { scheduleAfterClose(path, true); }

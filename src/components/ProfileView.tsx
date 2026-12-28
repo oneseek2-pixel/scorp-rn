@@ -11,6 +11,7 @@ import { reportPost, setProfileSticker, startConversation, toggleBlockUser, togg
 import type { Post, User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Avatar, EmptyState, Logo, Seals, Sheet, SkeletonPosts, sealKind, sealTag } from './ui';
 import { PostCard } from './PostCard';
 import { MediaFullscreen } from './MediaFullscreen';
@@ -27,7 +28,7 @@ function rgba(hex:string,a:number){
 /** Círculo de vidro transparente, desfoque leve, sem contorno (voltar/busca). */
 function GlassCircle({onPress,label,children}:{onPress:()=>void;label:string;children:React.ReactNode}){
   const {theme}=useTheme();
-  const bg=theme.dark?'rgba(0,0,0,0.28)':'rgba(255,255,255,0.42)';
+  const bg=theme.dark?'rgba(0,0,0,0.45)':'rgba(255,255,255,0.78)';
   const inner={flex:1,alignItems:'center',justifyContent:'center',backgroundColor:bg} as const;
   return <Pressable onPress={onPress} hitSlop={8} accessibilityLabel={label}
     style={{width:38,height:38,borderRadius:999,overflow:'hidden'}}>
@@ -40,10 +41,17 @@ function GlassCircle({onPress,label,children}:{onPress:()=>void;label:string;chi
 /** Névoa: o banner dissolve para a cor do tema embaixo (sem lib de gradiente). */
 function BannerFog(){
   const {theme}=useTheme();
-  return <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:118}}>
-    {[0.06,0.14,0.24,0.36,0.5,0.66,0.82,0.94,1].map((a,i,arr)=>
-      <View key={i} style={{flex:1,backgroundColor:rgba(theme.bg,a),
-        marginTop:i===0?0:-1,height:`${100/arr.length}%`}}/>)}
+  // Gradiente SVG CONTINUO (print 28/12: 9 faixas discretas viravam
+  // monte de linhas no banner). Sem degrau, sem linha.
+  return <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:96}}>
+    <Svg style={{flex:1}} viewBox="0 0 100 100" preserveAspectRatio="none">
+      <Defs><LinearGradient id="bannerFog" x1="0" y1="0" x2="0" y2="1">
+        <Stop offset="0" stopColor={rgba(theme.bg,0)}/>
+        <Stop offset="0.55" stopColor={rgba(theme.bg,0.55)}/>
+        <Stop offset="1" stopColor={rgba(theme.bg,1)}/>
+      </LinearGradient></Defs>
+      <Rect x={0} y={0} width={100} height={100} fill="url(#bannerFog)"/>
+    </Svg>
   </View>;
 }
 
@@ -200,8 +208,8 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   ):null;
   const circleBtn=(label:string,onPress:()=>void,icon:React.ReactNode)=>(
     <Pressable onPress={onPress} disabled={busy} hitSlop={4} accessibilityLabel={label}
-      style={{width:38,height:38,borderRadius:999,backgroundColor:theme.button,
-        alignItems:'center',justifyContent:'center'}}>{icon}</Pressable>);
+      style={({pressed})=>({width:40,height:40,borderRadius:999,backgroundColor:theme.surfaceMuted,opacity:pressed?0.7:1,
+        alignItems:'center',justifyContent:'center'})}>{icon}</Pressable>);
   const catIcon=(c:Cat,active:boolean)=>{
     const color=active?theme.text:theme.muted; const s=21;
     switch(c){
@@ -240,14 +248,14 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
           {isMe?<>
             {circleBtn('Figurinha do perfil',()=>{ setStickerHandle(sticker?.handle??''); setStickerOpen(true); },
-              <Star size={18} color={theme.buttonText} fill={sticker?theme.buttonText:'transparent'}/>)}
+              <Star size={18} color={theme.text} fill={sticker?theme.buttonText:'transparent'}/>)}
             <Pressable onPress={openEdit} disabled={busy} accessibilityLabel="Editar perfil"
-              style={{backgroundColor:theme.button,borderRadius:radius.pill,height:38,paddingHorizontal:16,justifyContent:'center'}}>
-              <Text style={{color:theme.buttonText,fontWeight:'600',fontSize:14}}>Editar perfil</Text></Pressable>
+              style={({pressed})=>({backgroundColor:theme.button,borderRadius:radius.pill,height:40,paddingHorizontal:18,justifyContent:'center',opacity:pressed?0.8:1})}>
+              <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:14}}>Editar perfil</Text></Pressable>
           </>:<>
             {circleBtn(notify?'Desligar avisos deste perfil':'Ligar avisos deste perfil',toggleNotify,
-              notify?<BellRing size={18} color={theme.buttonText}/>:<Bell size={18} color={theme.buttonText}/>)}
-            {circleBtn('Opções do perfil',()=>setOptions(true),<MoreHorizontal size={18} color={theme.buttonText}/>)}
+              notify?<BellRing size={18} color={theme.text}/>:<Bell size={18} color={theme.text}/>)}
+            {circleBtn('Opções do perfil',()=>setOptions(true),<MoreHorizontal size={18} color={theme.text}/>)}
           </>}
         </View>
       </View>
@@ -289,16 +297,16 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
           <Pressable onPress={doMessage} disabled={busy} accessibilityLabel="Mensagem"
             style={{flex:1,height:44,borderRadius:radius.pill,backgroundColor:theme.button,
               flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8}}>
-            <MessageCircle size={17} color={theme.buttonText}/>
+            <MessageCircle size={17} color={theme.text}/>
             <Text style={{color:theme.buttonText,fontWeight:'600',fontSize:14.5}}>Mensagem</Text>
           </Pressable>
           <Pressable onPress={doFollow} disabled={busy}
             accessibilityLabel={following?'Seguindo':'Seguir'}
-            style={{flex:1,height:44,borderRadius:radius.pill,
-              backgroundColor:following?theme.button:theme.publish,
-              alignItems:'center',justifyContent:'center'}}>
+            style={({pressed})=>({flex:1,height:42,borderRadius:radius.pill,
+              backgroundColor:following?theme.surfaceMuted:theme.publish,
+              alignItems:'center',justifyContent:'center',opacity:pressed?0.75:1})}>
             {busy?<ActivityIndicator color={following?theme.muted:theme.publishText}/>
-              :<Text style={{color:following?theme.buttonText:theme.publishText,
+              :<Text style={{color:following?theme.text:theme.publishText,
                   fontWeight:'600',fontSize:14.5}}>{following?'Seguindo':'Seguir'}</Text>}
           </Pressable>
         </View>}
@@ -335,9 +343,9 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       {Platform.OS==='ios'
         ?<BlurView intensity={30} tint={theme.dark?'dark':'light'}
           style={{position:'absolute',top:0,left:0,right:0,bottom:0,
-            backgroundColor:rgba(theme.bg,theme.dark?0.55:0.62)}}/>
+            backgroundColor:rgba(theme.bg,0.88)}}/>
         :<View style={{position:'absolute',top:0,left:0,right:0,bottom:0,
-            backgroundColor:rgba(theme.bg,theme.dark?0.82:0.88)}}/>}
+            backgroundColor:rgba(theme.bg,0.92)}}/>}
       <View style={{height:54,flexDirection:'row',alignItems:'center',paddingHorizontal:12}}>
         <Pressable onPress={()=>safeBack()} hitSlop={8} accessibilityLabel="Voltar"
           style={{padding:8,zIndex:2}}><ChevronLeft size={24} color={theme.text}/></Pressable>

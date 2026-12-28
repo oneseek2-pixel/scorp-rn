@@ -123,7 +123,7 @@ export default function Home() {
     {(loading || error) && posts.length === 0 ? <><SkeletonPosts />
       {error && !loading ? <Pressable onPress={() => refresh()} style={{ padding: 16 }}><Text style={{ color: theme.muted, textAlign: 'center', fontSize: 13 }}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable> : null}</>
       : <FlatList ref={listRef} data={posts} keyExtractor={p => p.id} contentContainerStyle={{ paddingBottom: 110 }}
-        windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6} removeClippedSubviews
+        windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
         scrollEventThrottle={16}
         onScroll={e => reportFeedScroll(e.nativeEvent.contentOffset.y)}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => refresh()} tintColor={theme.muted} />}

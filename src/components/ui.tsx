@@ -20,7 +20,7 @@ export function Logo({size=30,color,cutColor}:{size?:number;color?:string;cutCol
     <Path fill="none" stroke={cut} strokeWidth={9} strokeLinecap="square" d="M 181 257 L 181 328"/>
   </Svg>;
 }
-export const TEAM_GOLD=['scorp','scorpe','scorpsteps','oscix','muforce','italo','italoyy'];
+export const TEAM_GOLD=['scorp','oscix']; // dourado SO time/empresa oficial; conta comum nunca
 export const sealKind=(user?:User|null):'gold'|'gray'|'blue'|null=>{
   if(!user) return null;
   const u=(user.username??'').replace(/^@/,'').toLowerCase();
@@ -42,7 +42,7 @@ export function Avatar({user,size=42,onPress}:{user?:User|null;size?:number;onPr
     ? <Image source={{uri:user.avatarUrl}} onError={()=>setFailedUrl(user.avatarUrl??null)} style={{width:size,height:size,borderRadius:rad,backgroundColor:theme.surfaceMuted}} contentFit="cover"/>
     : <View style={{width:size,height:size,borderRadius:rad,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
         <CircleUserRound size={size*0.72} color={theme.muted}/></View>;
-  return onPress?<Pressable onPress={onPress} hitSlop={6}>{inner}</Pressable>:inner;
+  return onPress?<Pressable onPress={onPress} hitSlop={10} accessibilityRole="button" style={({pressed})=>({opacity:pressed?0.75:1})}>{inner}</Pressable>:inner;
 }
 /** Selo verificado desenhado: medalha preenchida com check vazado (igual ao site). */
 export function SealIcon({color,size=16}:{color:string;size?:number}){
@@ -83,8 +83,9 @@ export function PressableScale({onPress,children,style,disabled,accessibilityLab
     // eslint-disable-next-line react-hooks/immutability -- shared value do reanimated é mutável por design
     s.value=withSpring(1,{damping:18,stiffness:320}); }catch{} };
   return <Animated.View style={anim}><Pressable onPress={onPress} disabled={disabled} accessibilityLabel={accessibilityLabel}
+    accessibilityRole="button" accessibilityState={{disabled:!!disabled}} hitSlop={8}
     onPressIn={pressIn} onPressOut={pressOut}
-    style={style}>{children}</Pressable></Animated.View>;
+    style={({pressed})=>[style,{opacity:disabled?0.45:pressed?0.82:1}]}>{children}</Pressable></Animated.View>;
 }
 /**
  * Liquid Glass (opt-in, desativado por padrão): vidro translúcido leve,
@@ -98,7 +99,7 @@ export function GlassSurface({children,style,corner=999,fallbackBg}:
   {children?:React.ReactNode;style?:any;corner?:number;fallbackBg?:string}){
   const {theme,liquidGlass}=useTheme();
   if(!liquidGlass) return <View style={[{backgroundColor:fallbackBg??theme.button,borderRadius:corner},style]}>{children}</View>;
-  const glassBg=theme.dark?'rgba(255,255,255,0.12)':'rgba(255,255,255,0.45)';
+  const glassBg=theme.name==='preto'?'rgba(20,21,24,0.94)':theme.dark?'rgba(47,51,58,0.94)':'rgba(255,255,255,0.95)';
   if(Platform.OS!=='ios') return <View
     style={[{borderRadius:corner,overflow:'hidden',backgroundColor:glassBg},style]}>{children}</View>;
   return <BlurView intensity={theme.dark?42:55} tint={theme.dark?'dark':'light'}
@@ -120,9 +121,9 @@ export function GlassSheetSurface({children,style,intensity=24}:
 export function GrayButton({label,onPress,primary}:{label:string;onPress:()=>void;primary?:boolean}){
   const {theme,liquidGlass}=useTheme();
   if(liquidGlass&&!primary) return <PressableScale onPress={onPress}>
-    <GlassSurface style={{paddingVertical:12,paddingHorizontal:24,alignItems:'center'}}>
+    <GlassSurface style={{paddingVertical:14,paddingHorizontal:24,alignItems:'center',minHeight:50,justifyContent:'center'}}>
       <Text style={{color:theme.text,fontWeight:'600',fontSize:15}}>{label}</Text></GlassSurface></PressableScale>;
-  return <PressableScale onPress={onPress} style={{backgroundColor:primary?theme.publish:theme.surfaceMuted,borderRadius:radius.pill,paddingVertical:12,paddingHorizontal:24,alignItems:'center'}}>
+  return <PressableScale onPress={onPress} style={{backgroundColor:primary?theme.publish:theme.surfaceMuted,borderRadius:radius.pill,paddingVertical:14,paddingHorizontal:24,alignItems:'center',minHeight:50,justifyContent:'center'}}>
     <Text style={{color:primary?theme.publishText:theme.text,fontWeight:'600',fontSize:15}}>{label}</Text></PressableScale>;
 }
 export function EmptyState({title,body,icon}:{title:string;body?:string;icon?:React.ReactNode}){
@@ -187,7 +188,7 @@ export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>vo
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={0} style={{flex:1,justifyContent:'flex-end'}}>
       <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:theme.overlay}}
         onPress={onClose} accessibilityLabel="Fechar"/>
-      <Animated.View style={[{maxHeight:'88%',paddingTop:12,marginHorizontal:12,
+      <Animated.View style={[{maxHeight:'80%',paddingTop:12,marginHorizontal:12,
         marginBottom:insets.bottom+12,borderRadius:24,overflow:'hidden',
         backgroundColor:theme.modal},anim]}>
         <View style={{alignSelf:'center',width:42,height:5,borderRadius:3,

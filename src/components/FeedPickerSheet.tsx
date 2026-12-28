@@ -141,11 +141,11 @@ export function FeedPickerSheet({ visible, active, extraTabs, onClose, onPick, o
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
           backgroundColor: theme.overlay }} onPress={() => safe(onClose)} accessibilityLabel="Fechar" />
-        <Animated.View style={{ transform: [{ translateY: y }], maxHeight: '86%',
+        <Animated.View style={{ transform: [{ translateY: y }], maxHeight: '80%',
           marginHorizontal: 12, marginBottom: insets.bottom + 12,
           borderRadius: 24, overflow: 'hidden' }}>
           <GlassSheetSurface
-            style={{ backgroundColor: withAlpha(theme.modal, theme.dark ? 0.62 : 0.78),
+            style={{ backgroundColor: withAlpha(theme.modal, theme.dark ? 0.96 : 0.97),
               paddingHorizontal: 18, paddingTop: 10, paddingBottom: 18 }}>
           <View {...drag.panHandlers} accessibilityLabel="Arraste para fechar"
             style={{ alignSelf: 'stretch', alignItems: 'center', paddingVertical: 8, marginTop: -4 }}>

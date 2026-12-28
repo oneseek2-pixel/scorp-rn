@@ -96,7 +96,7 @@ export function normalizeUser(raw:any,edges?:Record<string,string[]>):User{
       // conta vira azul; cinza só quando o dado vem gray (governo/org.)
       const uname=(str(raw.username)??str(raw.handle)??'').replace(/^@/,'').toLowerCase();
       // time Scorp dourado (27/12); @italoo cinza (28/12)
-      if(['scorp','scorpe','scorpsteps','oscix','muforce','italo','italoyy'].includes(uname)) return 'gold';
+      if(['scorp','oscix'].includes(uname)) return 'gold'; // print 28/12: @italoyy comum NAO e dourado/empresa
       if(uname==='italoo') return 'gray';
       if(v==='gray') return v;
       if(v==='gold') return 'blue';

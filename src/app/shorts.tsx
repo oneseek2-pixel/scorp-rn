@@ -67,10 +67,10 @@ function GlassSheet({ visible, onClose, children }: {
         <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
             backgroundColor: theme.overlay }}
           onPress={close} accessibilityLabel="Fechar" />
-        <Animated.View style={[{ maxHeight: '88%', marginHorizontal: 12,
+        <Animated.View style={[{ maxHeight: '80%', marginHorizontal: 12,
           marginBottom: insets.bottom + 12, borderRadius: 24, overflow: 'hidden' }, anim]}>
           <GlassSheetSurface
-            style={{ backgroundColor: withAlpha(theme.modal, theme.dark ? 0.62 : 0.78),
+            style={{ backgroundColor: withAlpha(theme.modal, theme.dark ? 0.96 : 0.97),
               paddingTop: 12 }}>
             <View style={{ alignSelf: 'center', width: 42, height: 5, borderRadius: 3,
               backgroundColor: theme.dark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.22)',

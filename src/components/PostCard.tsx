@@ -63,10 +63,10 @@ function GlassSheet({visible,onClose,children}:
       <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,
           backgroundColor:theme.overlay}}
         onPress={close} accessibilityLabel="Fechar"/>
-      <Animated.View style={[{maxHeight:'88%',marginHorizontal:12,
+      <Animated.View style={[{maxHeight:'80%',marginHorizontal:12,
         marginBottom:insets.bottom+12,borderRadius:24,overflow:'hidden'},anim]}>
         <GlassSheetSurface
-          style={{backgroundColor:withAlpha(theme.modal,theme.dark?0.62:0.78),paddingTop:12}}>
+          style={{backgroundColor:withAlpha(theme.modal,theme.dark?0.96:0.97),paddingTop:12}}>
           <View style={{alignSelf:'center',width:42,height:5,borderRadius:3,
             backgroundColor:theme.dark?'rgba(255,255,255,0.35)':'rgba(0,0,0,0.22)',marginBottom:8}}/>
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
@@ -128,7 +128,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
   // repostar etc. nunca empurram os vizinhos nem fazem o post subir/descer.
   const action=(icon:React.ReactNode,count:number|null,onPress:()=>void,label:string)=>(
     <Pressable onPress={()=>{ try{ onPress(); }catch{} }} hitSlop={6} accessibilityLabel={label}
-      style={{flexDirection:'row',alignItems:'center',gap:4,height:36,flex:1}}>
+      style={{flexDirection:'row',alignItems:'center',gap:4,height:44,flex:1}}>
       <View style={{width:20,height:22,alignItems:'center',justifyContent:'center'}}>{icon}</View>
       {count!==null?<Text numberOfLines={1}
         style={{color:theme.muted,fontSize:13,width:32,fontVariant:['tabular-nums']}}>{fmt(count)}</Text>:null}
