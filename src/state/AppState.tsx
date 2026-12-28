@@ -31,7 +31,7 @@ export function AppStateProvider({children}:{children:React.ReactNode}){
     }finally{ busy.current=false; if(!silent) setLoading(false); }
   },[]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial do estado ao abrir o app
-  useEffect(()=>{ getToken().then(t=>setSignedIn(!!t)); refresh();
+  useEffect(()=>{ getToken().then(t=>setSignedIn(!!t)).catch(()=>{}); refresh();
     // estado é pesado (MBs): só atualiza com o app na frente, a cada 30s
     const t=setInterval(()=>{ if(RNAppState.currentState==='active') refresh(true); },30000);
     const sub=RNAppState.addEventListener('change',st=>{ if(st==='active') refresh(true); });

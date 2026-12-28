@@ -61,6 +61,7 @@ export function SealIcon({color,size=16}:{color:string;size?:number}){
  */
 export function Seals({user}:{user:User;size?:number}){
   const {theme}=useTheme();
+  if(!user) return null;
   const kind=sealKind(user);
   if(kind==='gold') return <SealIcon size={16} color="#E2B719"/>;
   if(kind==='gray') return <SealIcon size={16} color="#829AAB"/>;
@@ -73,28 +74,48 @@ export function PressableScale({onPress,children,style,disabled,accessibilityLab
   {onPress?:()=>void;children:React.ReactNode;style?:any;disabled?:boolean;accessibilityLabel?:string}){
   const s=useSharedValue(1);
   const anim=useAnimatedStyle(()=>({transform:[{scale:s.value}]}));
+  // Animação de toque nunca pode derrubar o toque: se o worklet falhar,
+  // o botão continua funcionando sem o encolhimento.
+  const pressIn=()=>{ try{
+    // eslint-disable-next-line react-hooks/immutability -- shared value do reanimated é mutável por design
+    s.value=withTiming(0.96,{duration:90}); }catch{} };
+  const pressOut=()=>{ try{
+    // eslint-disable-next-line react-hooks/immutability -- shared value do reanimated é mutável por design
+    s.value=withSpring(1,{damping:18,stiffness:320}); }catch{} };
   return <Animated.View style={anim}><Pressable onPress={onPress} disabled={disabled} accessibilityLabel={accessibilityLabel}
-    // eslint-disable-next-line react-hooks/immutability -- shared value do reanimated é mutável por design
-    onPressIn={()=>{s.value=withTiming(0.96,{duration:90});}}
-    // eslint-disable-next-line react-hooks/immutability -- shared value do reanimated é mutável por design
-    onPressOut={()=>{s.value=withSpring(1,{damping:18,stiffness:320});}}
+    onPressIn={pressIn} onPressOut={pressOut}
     style={style}>{children}</Pressable></Animated.View>;
 }
 /**
- * Liquid Glass (opt-in, desativado por padrão): vidro translúcido com blur,
- * brilho de borda e sombra suave, igual ao iOS novo. Desligado, é só a
- * superfície normal do design do site.
+ * Liquid Glass (opt-in, desativado por padrão): vidro translúcido leve,
+ * sem contorno. Desligado, é só a superfície normal do design do site.
+ * Android: SEM BlurView nativo (expo-blur) — no aparelho o blur nativo
+ * derrubava o app ao montar/tocar botões de vidro; aqui é só uma View
+ * translúcida (vidro transparente leve, sem contorno). iOS mantém o
+ * BlurView, que lá é estável.
  */
 export function GlassSurface({children,style,corner=999,fallbackBg}:
   {children?:React.ReactNode;style?:any;corner?:number;fallbackBg?:string}){
   const {theme,liquidGlass}=useTheme();
   if(!liquidGlass) return <View style={[{backgroundColor:fallbackBg??theme.button,borderRadius:corner},style]}>{children}</View>;
+  const glassBg=theme.dark?'rgba(255,255,255,0.12)':'rgba(255,255,255,0.45)';
+  if(Platform.OS!=='ios') return <View
+    style={[{borderRadius:corner,overflow:'hidden',backgroundColor:glassBg},style]}>{children}</View>;
   return <BlurView intensity={theme.dark?42:55} tint={theme.dark?'dark':'light'}
-    style={[{borderRadius:corner,overflow:'hidden',borderWidth:1,
-      borderColor:theme.dark?'rgba(255,255,255,0.28)':'rgba(255,255,255,0.65)',
-      backgroundColor:theme.dark?'rgba(255,255,255,0.10)':'rgba(255,255,255,0.35)',
-      shadowColor:'#000',shadowOpacity:0.16,shadowRadius:12,shadowOffset:{width:0,height:6},elevation:6},style]}>
+    style={[{borderRadius:corner,overflow:'hidden',backgroundColor:glassBg,
+      shadowColor:'#000',shadowOpacity:0.16,shadowRadius:12,shadowOffset:{width:0,height:6}},style]}>
     {children}</BlurView>;
+}
+/** Superfície de vidro das folhas/modais e pílulas flutuantes: iOS com
+ * BlurView leve; Android SEM BlurView nativo (derrubava o app) — só a
+ * View translúcida na cor do tema que quem chama passa no style, sem
+ * contorno. Mesmo padrão do GlassSurface acima. */
+export function GlassSheetSurface({children,style,intensity=24}:
+  {children?:React.ReactNode;style?:any;intensity?:number}){
+  const {theme}=useTheme();
+  if(Platform.OS!=='ios') return <View style={style}>{children}</View>;
+  return <BlurView intensity={intensity} tint={theme.dark?'dark':'light'}
+    style={style}>{children}</BlurView>;
 }
 export function GrayButton({label,onPress,primary}:{label:string;onPress:()=>void;primary?:boolean}){
   const {theme,liquidGlass}=useTheme();
@@ -124,11 +145,11 @@ function SkeletonBlock({style,delay=0}:{style:any;delay?:number}){
   const {theme}=useTheme();
   const [w,setW]=useState(0);
   const x=useSharedValue(0);
-  useEffect(()=>{
+  useEffect(()=>{ try{
     x.value=0;
     x.value=withDelay(delay,withRepeat(
       withTiming(1,{duration:1150,easing:Easing.inOut(Easing.ease)}),-1,false));
-  },[x,delay]);
+  }catch{} },[x,delay]);
   const shine=useAnimatedStyle(()=>({
     transform:[{translateX:-w*0.7+x.value*(w*1.7)},{skewX:'-18deg'}],
   }));
@@ -159,7 +180,8 @@ export function SkeletonPosts({count=3}:{count?:number}){
 export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>void;children:React.ReactNode}){
   const {theme}=useTheme(); const insets=useSafeAreaInsets();
   const y=useSharedValue(560);
-  useEffect(()=>{ if(visible){ y.value=560; y.value=withSpring(0,{damping:26,stiffness:260,mass:0.9}); } },[visible,y]);
+  useEffect(()=>{ if(visible){ try{ y.value=560; y.value=withSpring(0,{damping:26,stiffness:260,mass:0.9}); }
+    catch{ try{ y.value=0; }catch{} } } },[visible,y]);
   const anim=useAnimatedStyle(()=>({transform:[{translateY:y.value}]}));
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={0} style={{flex:1,justifyContent:'flex-end'}}>

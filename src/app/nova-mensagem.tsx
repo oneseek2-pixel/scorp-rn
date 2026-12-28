@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { safeBack, safePush, safePushAfterClose, safeReplace, safeReplaceAfterClose } from '@/state/nav';
 import { ChevronLeft, Megaphone, Search, Users } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { createRoom, startConversation } from '@/api/client';
@@ -18,22 +18,22 @@ export default function NovaMensagem(){
   const query=q.trim().toLowerCase();
   const users=state.suggestedUsers.filter(u=>!query||u.name.toLowerCase().includes(query)||u.username.toLowerCase().includes(query));
   const open=async(userId:string)=>{
-    if(!signedIn) return router.push('/login' as any);
+    if(!signedIn) return safePush('/login');
     setBusy(userId);
-    try{ const id=await startConversation(userId); await refresh(true); router.replace(`/conversa/${id}` as any); }
+    try{ const id=await startConversation(userId); await refresh(true); safeReplace(`/conversa/${id}`); }
     catch(e:any){ setNotice(e?.message??'Não foi possível abrir a conversa.'); }
     finally{ setBusy(null); }
   };
   const create=async()=>{
     if(!form||!name.trim()) return;
-    if(!signedIn){ setForm(null); router.push('/login' as any); return; }
+    if(!signedIn){ setForm(null); safePushAfterClose('/login'); return; }
     setBusy('create'); setNotice(null);
     try{
       const r:any=await createRoom(form,name.trim(),desc.trim());
       const roomId=String(r?.room?.id??r?.id??'');
       setName(''); setDesc(''); setForm(null);
-      if(roomId) router.replace(`/sala/${roomId}` as any);
-      else { setNotice(form==='channel'?'Canal criado.':'Grupo criado.'); router.back(); }
+      if(roomId) safeReplaceAfterClose(`/sala/${roomId}`);
+      else { setNotice(form==='channel'?'Canal criado.':'Grupo criado.'); safeBack(); }
     }catch(e:any){ setNotice(e?.message??'Não foi possível criar agora.'); }
     finally{ setBusy(null); }
   };
@@ -46,7 +46,7 @@ export default function NovaMensagem(){
     </Pressable>);
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <View style={{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:spacing.md,height:56}}>
-      <Pressable onPress={()=>router.back()} hitSlop={8} accessibilityLabel="Voltar"
+      <Pressable onPress={()=>safeBack()} hitSlop={8} accessibilityLabel="Voltar"
         style={{width:44,height:44,borderRadius:999,backgroundColor:theme.surface,alignItems:'center',justifyContent:'center'}}>
         <ChevronLeft size={22} color={theme.text}/></Pressable>
       <Text style={{flex:1,color:theme.text,fontWeight:'800',fontSize:19}}>Nova mensagem</Text>

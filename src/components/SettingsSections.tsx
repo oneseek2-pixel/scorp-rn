@@ -7,6 +7,7 @@ import { BadgeCheck, Bell, Camera, CircleHelp, Droplets, EyeOff, FileLock2, Glob
 import { Avatar, GlassSurface, Seals } from '@/components/ui';
 import { changePassword, changeUsername, getCloseFriends, logout, saveSettings, setCloseFriends, updateProfile, uploadMedia } from '@/api/client';
 import { useAppState } from '@/state/AppState';
+import { safeReplace } from '@/state/nav';
 import { radius, useTheme, type ThemeName } from '@/theme';
 
 export interface SettingsMeta { key:string; title:string; sub:string; Icon:any; href?:string; }
@@ -143,7 +144,7 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
       case 'seguranca': return <View style={{gap:12}}>
         <Text style={{color:A.muted,lineHeight:20}}>Sua sessão fica guardada neste aparelho. Encerrar em todos os lugares pede login de novo em cada um.</Text>
         {actionBtn('Encerrar todas as sessões',()=>run(async()=>{
-          await logout(true); setSignedIn(false); router.replace('/login' as any); return 'Sessões encerradas.'; }))}
+          try{ await logout(true); }catch{} setSignedIn(false); safeReplace('/login'); return 'Sessões encerradas.'; }))}
       </View>;
       case 'privacidade': return <View style={{gap:8}}>
         <Text style={{color:A.text,fontWeight:'700'}}>Silenciadas</Text>

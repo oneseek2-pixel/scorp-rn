@@ -325,6 +325,7 @@ export default function OscixScreen() {
   const { state } = useAppState();
   const listRef = useRef<FlatList<ChatMsg>>(null);
   const blurTarget = useRef<React.ComponentRef<typeof View> | null>(null);
+  const BlurWrap: any = Platform.OS === 'ios' ? BlurTargetView : View;
 
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState('');
@@ -511,7 +512,7 @@ export default function OscixScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: pageBg }}>
-      <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
+      <BlurWrap ref={blurTarget} style={{ flex: 1 }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1, paddingTop: insets.top + 52 }}>
         {msgs.length === 0 ? (
@@ -590,7 +591,7 @@ export default function OscixScreen() {
           </View>
         </View>
       </KeyboardAvoidingView>
-      </BlurTargetView>
+      </BlurWrap>
 
       {/* Topbar com Gradient Blur progressivo sobre a conversa */}
       <GradientBlurHeader blurTarget={blurTarget} fadeColor={pageBg}

@@ -4,7 +4,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { Megaphone, Search, Settings, SquarePen, Users, VolumeX } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import { createRoom, fetchRooms } from '@/api/client';
+import { absUrl, createRoom, fetchRooms } from '@/api/client';
+import { safePushAfterClose } from '@/state/nav';
 import type { Room } from '@/api/types';
 import { Avatar, EmptyState, SealIcon, Seals, Sheet } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
@@ -16,7 +17,7 @@ function normRoom(r:any):Room{
     :Array.isArray(r?.members)?r.members.map((m:any)=>String(m?.id??m)):[];
   return { id:String(r?.id??''), kind:(r?.kind??r?.type)==='channel'?'channel':'group',
     name:String(r?.name??r?.title??'Sala'), handle:r?.handle, description:r?.description??'',
-    avatarUrl:r?.avatarUrl??r?.avatar??undefined, ownerId:r?.ownerId?String(r.ownerId):undefined,
+    avatarUrl:absUrl(r?.avatarUrl??r?.avatar??undefined), ownerId:r?.ownerId?String(r.ownerId):undefined,
     memberIds:members, memberCount:r?.memberCount??members.length,
     isMember:!!(r?.isMember??r?.joined), myRole:r?.myRole??r?.role,
     verified:r?.verified, unread:r?.unread??0,
@@ -53,13 +54,13 @@ export default function Mensagens(){
   ].sort((a,b)=>b.at-a.at);
   const create=async()=>{
     if(!name.trim()) return;
-    if(!signedIn){ setSheet(null); router.push('/login' as any); return; }
+    if(!signedIn){ setSheet(null); safePushAfterClose('/login'); return; }
     setBusy(true); setNotice(null);
     try{
       const r:any=await createRoom(kind,name.trim(),desc.trim());
       const room=normRoom(r?.room??r); setName(''); setDesc(''); setSheet(null);
       await loadRooms();
-      if(room.id) router.push(`/sala/${room.id}` as any);
+      if(room.id) safePushAfterClose(`/sala/${room.id}`);
       else setNotice(kind==='channel'?'Canal criado.':'Grupo criado.');
     }catch(e:any){ setNotice(e?.message??'Não foi possível criar agora.'); }
     finally{ setBusy(false); }
@@ -143,7 +144,7 @@ export default function Mensagens(){
       {sheet==='menu'?<View>
         <Text style={{color:theme.text,fontWeight:'800',fontSize:18,paddingBottom:6}}>Novo bate-papo</Text>
         {menuRow(<SquarePen size={20} color={theme.text}/>,'Nova mensagem','Conversa privada com uma pessoa',
-          ()=>{ setSheet(null); router.push('/nova-mensagem' as any); })}
+          ()=>{ setSheet(null); safePushAfterClose('/nova-mensagem'); })}
         {menuRow(<Users size={20} color={theme.text}/>,'Criar grupo','Todo mundo do grupo conversa',
           ()=>{ setKind('group'); setSheet('form'); })}
         {menuRow(<Megaphone size={20} color={theme.text}/>,'Criar canal','Só admins publicam, membros acompanham',

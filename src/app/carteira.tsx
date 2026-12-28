@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+import { safePushAfterClose } from '@/state/nav';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BadgeCheck, BadgeDollarSign, ChevronRight, Info, LayoutDashboard, Receipt, ShieldCheck } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -315,14 +316,14 @@ export default function Carteira() {
           Anti-fraude: um crédito por publicação, só conteúdo próprio e original,
           texto duplicado não aprova e há teto de aprovações por dia no teste.
           No teste nenhum dinheiro real é pago.</Text>
-        {whiteBtn('Abrir Monetização', () => { setInfo(null); router.push('/monetizacao' as any); })}
+        {whiteBtn('Abrir Monetização', () => { setInfo(null); safePushAfterClose('/monetizacao'); })}
       </View> : null}
       {info === 'studio' ? <View style={{ gap: 12 }}>
         <Text style={{ color: theme.text, fontWeight: '700', fontSize: 19 }}>Creator Studio</Text>
         <Text style={{ color: theme.muted, lineHeight: 20 }}>
           Seus números reais: posts, visualizações, curtidas, seguidores,
           gorjetas, assinantes e atalhos para monetização, análises e afiliados.</Text>
-        {whiteBtn('Abrir Creator Studio', () => { setInfo(null); router.push('/creator-studio' as any); })}
+        {whiteBtn('Abrir Creator Studio', () => { setInfo(null); safePushAfterClose('/creator-studio'); })}
       </View> : null}
       {info === 'premium' ? <View style={{ gap: 12 }}>
         <Text style={{ color: theme.text, fontWeight: '700', fontSize: 19 }}>Premium</Text>
@@ -330,7 +331,7 @@ export default function Carteira() {
           {me.premium
             ? `Premium ativo nesta conta${me.premiumExpiresAt ? ` até ${new Date(me.premiumExpiresAt).toLocaleDateString('pt-BR')}` : ''}: selo azul, monetização e Creator Studio liberados.`
             : 'Premium libera o selo azul e a monetização de criadores. Entra por código de acesso de 1 mês ou pela fila gratuita de 30 dias.'}</Text>
-        {whiteBtn('Ver Premium', () => { setInfo(null); router.push('/premium' as any); })}
+        {whiteBtn('Ver Premium', () => { setInfo(null); safePushAfterClose('/premium'); })}
       </View> : null}
     </Sheet>
   </SafeAreaView>;

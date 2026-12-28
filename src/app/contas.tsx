@@ -8,6 +8,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { Avatar, ConfirmSheet, Seals } from '@/components/ui';
 import { Row, SectionLabel } from '@/components/common';
 import { useAppState } from '@/state/AppState';
+import { safeReplaceAfterClose } from '@/state/nav';
 import { spacing, useTheme } from '@/theme';
 /** Contas (site #accounts): conta atual, secundária e sair. */
 export default function Contas(){
@@ -42,7 +43,8 @@ export default function Contas(){
     <ConfirmSheet visible={confirmOut} title="Sair desta conta?"
       body={me?`Você sai de @${me.username} neste aparelho. Para voltar, é só entrar de novo.`:undefined}
       confirmLabel="Sair" danger onClose={()=>setConfirmOut(false)}
-      onConfirm={async()=>{ setConfirmOut(false); await logout(); setSignedIn(false);
-        router.replace('/login' as any); }}/>
+      onConfirm={async()=>{ setConfirmOut(false);
+        try{ await logout(); }catch{}
+        setSignedIn(false); safeReplaceAfterClose('/login'); }}/>
   </SafeAreaView>;
 }

@@ -7,6 +7,7 @@
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
+import * as FileSystem from 'expo-file-system/legacy';
 import { emptyState, type Conversation, type Post, type PostMedia, type ScorpState, type User } from './types';
 
 // Base configurável por env (build de teste aponta ao servidor de teste);
@@ -63,7 +64,16 @@ export function absUrl(u?:string):string|undefined{
   if(u.includes('default_avatar')) return undefined;
   // blob: salvo no estado é de uma sessão web morta, nunca carrega no app
   if(u.startsWith('blob:')) return undefined;
-  if(u.startsWith('http://')||u.startsWith('https://')||u.startsWith('data:')) return u;
+  if(u.startsWith('data:')){
+    // data:video passa: FeedVideo/shorts materializam em arquivo de
+    // cache antes do player (videoSource.ts). data: de imagem gigante
+    // NÃO vai direto pro expo-image (base64 de MBs na lista derrubava
+    // o app por memória): acima do teto vira undefined e a tela mostra
+    // o fundo/avatar padrão em vez de fechar.
+    if(u.startsWith('data:video/')) return u;
+    return u.length>1_500_000?undefined:u;
+  }
+  if(u.startsWith('http://')||u.startsWith('https://')) return u;
   const clean=u.replace(/^\.\//,'/').replace(/^\/scorp-teste(?=\/api\/)/,'');
   return `${API_BASE}${clean.startsWith('/')?'':'/'}${clean}`;
 }
@@ -395,8 +405,21 @@ export async function createPost(text:string,opts:{replyToId?:string;media?:Post
 }
 export async function uploadMedia(uri:string,mimeType:string,filename:string):Promise<string>{
   const token=await getToken(); if(!token) throw new ApiError('Entre na sua conta para enviar mídia.');
+  // Tamanho ANTES de ler o arquivo inteiro pra memória: data: estima
+  // pelo comprimento base64; file/content consulta o sistema. Só
+  // depois o blob é lido (com o mesmo teto de 25 MB como trava final).
+  const tooBig=()=>new ApiError('Arquivo maior que 25 MB (limite do servidor de teste).');
+  if(uri.startsWith('data:')){
+    const comma=uri.indexOf(',');
+    if(comma>=0&&(uri.length-comma-1)*0.75>25_000_000) throw tooBig();
+  }else if(Platform.OS!=='web'){
+    try{
+      const info:any=await FileSystem.getInfoAsync(uri);
+      if(info?.exists&&typeof info.size==='number'&&info.size>25_000_000) throw tooBig();
+    }catch(e:any){ if(e instanceof ApiError) throw e; /* sem info: o blob decide */ }
+  }
   const blob=await (await fetch(uri)).blob();
-  if(blob.size>25_000_000) throw new ApiError('Arquivo maior que 25 MB (limite do servidor de teste).');
+  if(blob.size>25_000_000) throw tooBig();
   const res=await fetch(`${API_BASE}${ENDPOINTS.upload}`,{method:'POST',
     headers:{'Content-Type':mimeType||'application/octet-stream','X-Filename':filename,Authorization:`Bearer ${token}`},
     body:blob});
@@ -457,11 +480,14 @@ export async function startConversation(otherUserId:string):Promise<string>{
   return conv.id;
 }
 export async function markConversationRead(conversationId:string){
-  const me=myId(); const raw=arr(lastRawState?.conversations).find((c:any)=>String(c.id)===conversationId);
-  if(!raw||!me) return;
-  const changed={...raw,unreadCount:0,messages:arr(raw.messages).map((m:any)=>
-    String(m.senderId)!==me?{...m,read:true}:m)};
-  await syncCollections({conversations:[changed]}).catch(()=>{});
+  // nunca rejeita: é chamado de efeito/toque e erro aqui não pode fechar o app
+  try{
+    const me=myId(); const raw=arr(lastRawState?.conversations).find((c:any)=>String(c.id)===conversationId);
+    if(!raw||!me) return;
+    const changed={...raw,unreadCount:0,messages:arr(raw.messages).map((m:any)=>
+      String(m.senderId)!==me?{...m,read:true}:m)};
+    await syncCollections({conversations:[changed]});
+  }catch{}
 }
 export const activatePremiumToken=(code:string)=>apiFetch(ENDPOINTS.premiumRedeem,{method:'POST',body:JSON.stringify({code})});
 export const joinPremiumWaitlist=()=>apiFetch(ENDPOINTS.premiumWaitlist,{method:'POST',body:JSON.stringify({join:true})});
@@ -679,8 +705,11 @@ export async function openAppeal(subject:string,message:string){
     subject,message,status:'aberto',createdAt:new Date().toISOString()}]});
 }
 export async function saveRecentSearch(q:string){
-  const cur=arr(lastRawState?.recentSearches).map(String).filter(x=>x!==q);
-  await syncCollections({recentSearches:[q,...cur].slice(0,8)}).catch(()=>{});
+  // nunca rejeita: salvar busca recente é fundo, não pode fechar o app
+  try{
+    const cur=arr(lastRawState?.recentSearches).map(String).filter(x=>x!==q);
+    await syncCollections({recentSearches:[q,...cur].slice(0,8)});
+  }catch{}
 }
 
 /* ---- figurinha do perfil + grupos/canais (rooms) ---- */

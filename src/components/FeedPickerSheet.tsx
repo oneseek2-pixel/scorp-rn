@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, Modal, PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GlassSheetSurface } from './ui';
 import { Check, Plus } from 'lucide-react-native';
 import { useTheme } from '@/theme';
 import type { Post } from '@/api/types';
@@ -11,11 +12,11 @@ import type { Post } from '@/api/types';
  * Feed/Política/Notícias/Esportes (+ abas extras escolhidas),
  * "Adicionar abas +" e "Voltar ao topo". Um modal só: "Adicionar abas"
  * troca o conteúdo da mesma folha, nunca empilha outra.
- * Regras 28/12 por cima do desenho antigo do site: folha na cor do
- * tema (Cinza #2F333A / Preto #141518 / Branco #FFF), sem linhas/
- * contornos, check branco nos escuros e preto no Branco (nada de
- * azul), fundo só escurecido de leve (sem blur), desliza com o dedo
- * pela alça e fecha tocando fora / voltar do Android.
+ * Folha de vidro transparente na cor do tema (Cinza/Preto/Branco):
+ * leve desfoque, sem linhas/contornos, check branco nos escuros e
+ * preto no Branco (nada de azul), fundo só escurecido de leve,
+ * desliza com o dedo pela alça e fecha tocando fora / voltar do
+ * Android. Um modal por vez; nenhum handler derruba o app.
  */
 export type FeedCat = 'feed' | 'politica' | 'noticias' | 'esportes' | 'seguindo';
 export type ExtraTabId = 'curtos' | 'comunidades' | 'listas' | 'espacos' | 'criadores' | 'seguindo';
@@ -45,6 +46,7 @@ const CAT_RE: Record<string, RegExp> = {
 };
 export function postInFeed(post: Post, cat: FeedCat): boolean {
   if (cat === 'feed' || cat === 'seguindo') return true;
+  if (!post) return false;
   const text = `${post.text ?? ''} ${post.author?.name ?? ''}`;
   for (const k of Object.keys(CAT_RE)) {
     if (CAT_RE[k].test(text)) return k === cat;
@@ -54,6 +56,13 @@ export function postInFeed(post: Post, cat: FeedCat): boolean {
 export const feedLabel = (cat: FeedCat) =>
   BASE_FEEDS.find(f => f.id === cat)?.label ??
   EXTRA_TABS.find(f => f.id === cat)?.label ?? 'Feed';
+
+function withAlpha(color: string, alpha: number): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(color.trim());
+  if (!m) return color;
+  const n = parseInt(m[1], 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
 
 export function FeedPickerSheet({ visible, active, extraTabs, onClose, onPick, onToggleExtra, onOpenRoute, onTop }: {
   visible: boolean;
@@ -70,10 +79,22 @@ export function FeedPickerSheet({ visible, active, extraTabs, onClose, onPick, o
   const [mode, setMode] = useState<'feed' | 'add'>('feed');
   const [y] = useState(() => new Animated.Value(560));
 
+  const safe = (fn: () => void) => { try { fn(); } catch {} };
+  const extras = Array.isArray(extraTabs) ? extraTabs : [];
+
   // remontado a cada abertura (key na home): mode nasce em 'feed' e a
-  // folha sobe uma vez, sem setState dentro de efeito.
+  // folha sobe uma vez. Ao fechar, volta para 'feed' para a próxima
+  // abertura nunca nascer na tela de adicionar.
   useEffect(() => {
-    if (visible) Animated.spring(y, { toValue: 0, damping: 26, stiffness: 260, mass: 0.9, useNativeDriver: true }).start();
+    if (visible) {
+      const anim = Animated.spring(y, { toValue: 0, damping: 26, stiffness: 260, mass: 0.9, useNativeDriver: true });
+      anim.start();
+      return () => anim.stop();
+    }
+    y.setValue(560);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reseta ao fechar
+    setMode('feed');
+    return undefined;
   }, [visible, y]);
 
   const [closeRef] = useState(() => ({ current: onClose }));
@@ -85,10 +106,10 @@ export function FeedPickerSheet({ visible, active, extraTabs, onClose, onPick, o
   // eslint-disable-next-line react-hooks/refs -- callbacks do gesto, não render
   const [drag] = useState(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 4,
-    onPanResponderMove: (_e, g) => { if (g.dy > 0) y.setValue(g.dy); },
+    onMoveShouldSetPanResponder: (_e, g) => Number.isFinite(g?.dy) && Math.abs(g.dy) > 4,
+    onPanResponderMove: (_e, g) => { if (Number.isFinite(g?.dy) && g.dy > 0) y.setValue(g.dy); },
     onPanResponderRelease: (_e, g) => {
-      if (g.dy > 90 || g.vy > 0.9) closeRef.current();
+      if ((Number.isFinite(g?.dy) && g.dy > 90) || (Number.isFinite(g?.vy) && g.vy > 0.9)) { try { closeRef.current(); } catch {} }
       else Animated.spring(y, { toValue: 0, damping: 24, stiffness: 280, useNativeDriver: true }).start();
     },
     onPanResponderTerminate: () => {
@@ -97,13 +118,13 @@ export function FeedPickerSheet({ visible, active, extraTabs, onClose, onPick, o
   }));
   const check = (on: boolean) => (
     <View style={{ marginLeft: 'auto', width: 26, height: 26, borderRadius: 13,
-      backgroundColor: on ? theme.button : theme.surfaceMuted,
+      backgroundColor: on ? theme.button : (theme.dark ? 'rgba(255,255,255,0.14)' : 'rgba(15,20,25,0.08)'),
       alignItems: 'center', justifyContent: 'center' }}>
       {on ? <Check size={15} color={theme.buttonText} strokeWidth={3} /> : null}
     </View>
   );
   const opt = (key: string, label: string, on: boolean, onPress: () => void) => (
-    <Pressable key={key} onPress={onPress} accessibilityRole="button"
+    <Pressable key={key} onPress={() => safe(onPress)} accessibilityRole="button"
       accessibilityState={{ selected: on }} accessibilityLabel={label}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12,
         minHeight: 54, paddingHorizontal: 4, opacity: pressed ? 0.6 : 1 })}>
@@ -112,16 +133,20 @@ export function FeedPickerSheet({ visible, active, extraTabs, onClose, onPick, o
     </Pressable>
   );
 
-  const chosenExtras = EXTRA_TABS.filter(t => extraTabs.includes(t.id));
+  const chosenExtras = EXTRA_TABS.filter(t => extras.includes(t.id));
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade"
+      onRequestClose={() => safe(onClose)} statusBarTranslucent>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(0,0,0,0.28)' }} onPress={onClose} accessibilityLabel="Fechar" />
+          backgroundColor: theme.overlay }} onPress={() => safe(onClose)} accessibilityLabel="Fechar" />
         <Animated.View style={{ transform: [{ translateY: y }], maxHeight: '86%',
-          backgroundColor: theme.modal, borderTopLeftRadius: 16, borderTopRightRadius: 16,
-          paddingHorizontal: 18, paddingTop: 10, paddingBottom: insets.bottom + 18 }}>
+          marginHorizontal: 12, marginBottom: insets.bottom + 12,
+          borderRadius: 24, overflow: 'hidden' }}>
+          <GlassSheetSurface
+            style={{ backgroundColor: withAlpha(theme.modal, theme.dark ? 0.62 : 0.78),
+              paddingHorizontal: 18, paddingTop: 10, paddingBottom: 18 }}>
           <View {...drag.panHandlers} accessibilityLabel="Arraste para fechar"
             style={{ alignSelf: 'stretch', alignItems: 'center', paddingVertical: 8, marginTop: -4 }}>
             <View style={{ width: 44, height: 5, borderRadius: 99,
@@ -135,13 +160,13 @@ export function FeedPickerSheet({ visible, active, extraTabs, onClose, onPick, o
               {BASE_FEEDS.map(f => opt(f.id, f.label, active === f.id, () => onPick(f.id)))}
               {chosenExtras.map(t => opt(t.id, t.label, active === t.id, () =>
                 t.route ? onOpenRoute(t.route) : onPick('seguindo')))}
-              <Pressable onPress={() => setMode('add')} accessibilityRole="button" accessibilityLabel="Adicionar abas"
+              <Pressable onPress={() => safe(() => setMode('add'))} accessibilityRole="button" accessibilityLabel="Adicionar abas"
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12,
                   minHeight: 54, paddingHorizontal: 4, opacity: pressed ? 0.6 : 1 })}>
                 <Text style={{ color: theme.text, fontSize: 16, fontWeight: '600' }}>Adicionar abas</Text>
                 <Plus size={20} color={theme.muted} style={{ marginLeft: 'auto' }} />
               </Pressable>
-              <Pressable onPress={onTop} accessibilityRole="button" accessibilityLabel="Voltar ao topo"
+              <Pressable onPress={() => safe(onTop)} accessibilityRole="button" accessibilityLabel="Voltar ao topo"
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center',
                   minHeight: 54, paddingHorizontal: 4, opacity: pressed ? 0.6 : 1 })}>
                 <Text style={{ color: theme.text, fontSize: 16, fontWeight: '600' }}>Voltar ao topo</Text>
@@ -150,14 +175,15 @@ export function FeedPickerSheet({ visible, active, extraTabs, onClose, onPick, o
               <Text style={{ color: theme.text, fontSize: 19, fontWeight: '800', marginTop: 2 }}>Adicionar às abas</Text>
               <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20, marginTop: 4, marginBottom: 10 }}>
                 Escolhe o que aparece ao lado de Feed, Política, Notícias e Esportes. Fica salvo neste aparelho.</Text>
-              {EXTRA_TABS.map(t => opt(t.id, t.label, extraTabs.includes(t.id), () => onToggleExtra(t.id)))}
-              <Pressable onPress={() => setMode('feed')} accessibilityRole="button" accessibilityLabel="Voltar"
+              {EXTRA_TABS.map(t => opt(t.id, t.label, extras.includes(t.id), () => onToggleExtra(t.id)))}
+              <Pressable onPress={() => safe(() => setMode('feed'))} accessibilityRole="button" accessibilityLabel="Voltar"
                 style={({ pressed }) => ({ alignItems: 'center', minHeight: 50, justifyContent: 'center',
                   opacity: pressed ? 0.6 : 1 })}>
                 <Text style={{ color: theme.muted, fontSize: 15, fontWeight: '600' }}>Voltar</Text>
               </Pressable>
             </>}
           </ScrollView>
+          </GlassSheetSurface>
         </Animated.View>
       </View>
     </Modal>

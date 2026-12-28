@@ -7,7 +7,7 @@ import { Avatar, ConfirmSheet } from '@/components/ui';
 import { SETTINGS_META } from '@/components/SettingsSections';
 import { logout } from '@/api/client';
 import { useAppState } from '@/state/AppState';
-import { safeBack } from '@/state/nav';
+import { safeBack, safeReplaceAfterClose } from '@/state/nav';
 import { spacing, useTheme } from '@/theme';
 
 /**
@@ -129,7 +129,8 @@ export default function Configuracoes(){
       body={me?`Você sai de @${me.username} neste aparelho. Para voltar, é só entrar de novo.`
         :'Você está como visitante. Quer ir para a tela de entrada?'}
       confirmLabel="Sair" danger onClose={()=>setConfirmOut(false)}
-      onConfirm={async()=>{ setConfirmOut(false); await logout(); setSignedIn(false);
-        router.replace('/login' as any); }}/>
+      onConfirm={async()=>{ setConfirmOut(false);
+        try{ await logout(); }catch{}
+        setSignedIn(false); safeReplaceAfterClose('/login'); }}/>
   </SafeAreaView>;
 }

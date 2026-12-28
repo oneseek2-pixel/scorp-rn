@@ -8,8 +8,8 @@ import { GradientBlurHeader } from './GradientBlurHeader';
 /**
  * Header interno do site: 52px, título 17/800, subtítulo cinza opcional.
  * Com `gradientBlur` (detalhes do post e Artigos), ganha o Gradient Blur
- * progressivo com fade inferior, sem borda dura. Passe `blurTarget`
- * (BlurTargetView do conteúdo) para blur real no Android.
+ * progressivo com fade inferior, sem borda dura. Android sem BlurView
+ * nativo: fica translúcido + fade; iOS borra de verdade.
  */
 export function ScreenHeader({ title, subtitle, right, gradientBlur = false, blurTarget, fadeColor }: {
   title: string; subtitle?: string; right?: React.ReactNode;

@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { safeBack, safePushAfterClose } from '@/state/nav';
 import { ArrowUp, ChevronLeft, Copy, ImagePlus, LogIn, LogOut, Megaphone, Mic, MoreHorizontal, Plus, ShieldCheck, Users } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { BlurView } from 'expo-blur';
-import { fetchRoom, joinRoom, leaveRoom, sendRoomMessage, uploadMedia } from '@/api/client';
+import { absUrl, fetchRoom, joinRoom, leaveRoom, sendRoomMessage, uploadMedia } from '@/api/client';
 import type { Room, User } from '@/api/types';
-import { Avatar, EmptyState, SealIcon, Seals, Sheet } from '@/components/ui';
+import { Avatar, EmptyState, GlassSheetSurface, SealIcon, Seals, Sheet } from '@/components/ui';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
 import { FeedVideo } from '@/components/FeedVideo';
 import { useAppState } from '@/state/AppState';
@@ -24,24 +24,25 @@ function normRoom(r:any):Room{
   const msgs=Array.isArray(r?.messages)?r.messages.map((m:any)=>({
     id:String(m?.id??Math.random()), text:String(m?.text??''), senderId:m?.senderId?String(m.senderId):undefined,
     mine:!!m?.mine, createdAt:m?.createdAt, deleted:!!m?.deleted,
-    mediaUrl:m?.mediaUrl, mediaType:m?.mediaType,
+    mediaUrl:absUrl(typeof m?.mediaUrl==='string'?m.mediaUrl:undefined), mediaType:m?.mediaType,
     reactions:Array.isArray(m?.reactions)?m.reactions:[] })):undefined;
   return { id:String(r?.id??''), kind:(r?.kind??r?.type)==='channel'?'channel':'group',
     name:String(r?.name??r?.title??'Sala'), handle:r?.handle, description:r?.description??'',
-    avatarUrl:r?.avatarUrl??r?.avatar??undefined, ownerId:r?.ownerId?String(r.ownerId):undefined,
+    avatarUrl:absUrl(r?.avatarUrl??r?.avatar??undefined), ownerId:r?.ownerId?String(r.ownerId):undefined,
     memberIds:members, memberCount:r?.memberCount??members.length,
     isMember:!!(r?.isMember??r?.joined), myRole:r?.myRole??r?.role, verified:r?.verified,
     lastMessage:typeof r?.lastMessage==='string'?r.lastMessage:r?.lastMessage?.text,
     updatedAt:r?.updatedAt??r?.lastMessageAt, unread:r?.unread??0, messages:msgs };
 }
 
-/** Pílula de vidro flutuante: transparente, desfoque leve, SEM contorno. */
+/** Pílula de vidro flutuante: transparente, SEM contorno. Android sem
+ * BlurView nativo (só translúcido); iOS desfoque leve. */
 function Glass({children,style}:{children:React.ReactNode;style?:any}){
   const {theme}=useTheme();
-  return <BlurView intensity={22} tint={theme.dark?'dark':'light'}
+  return <GlassSheetSurface intensity={22}
     style={[{borderRadius:radius.pill,overflow:'hidden',
       backgroundColor:theme.dark?'rgba(255,255,255,0.10)':'rgba(255,255,255,0.45)'},style]}>
-    {children}</BlurView>;
+    {children}</GlassSheetSurface>;
 }
 
 /**
@@ -91,13 +92,13 @@ export default function Sala(){
   };
   const pickMedia=async()=>{
     if(!id||!canPost) return;
+    try{
     const perm=await ImagePicker.requestMediaLibraryPermissionsAsync();
     if(!perm.granted){ setNotice('Permita o acesso às fotos e vídeos para enviar mídia.'); return; }
     const r=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images','videos'],quality:0.85,videoMaxDuration:180});
     if(r.canceled||!r.assets?.[0]) return;
     const a=r.assets[0]; const isVideo=a.type==='video';
     setBusy(true); setNotice(isVideo?'Enviando vídeo…':'Enviando foto…');
-    try{
       const url=await uploadMedia(a.uri,a.mimeType??(isVideo?'video/mp4':'image/jpeg'),
         a.fileName??mediaName(isVideo?'mp4':'jpg'));
       await sendRoomMessage(id,text.trim(),{mediaUrl:url,mediaType:isVideo?'video':'image'});
@@ -107,7 +108,7 @@ export default function Sala(){
   };
   const join=async()=>{
     if(!id) return;
-    if(!signedIn){ setModal(null); router.push('/login' as any); return; }
+    if(!signedIn){ setModal(null); safePushAfterClose('/login'); return; }
     setBusy(true);
     try{ await joinRoom(id); setModal(null); await load(); }
     catch(e:any){ setNotice(e?.message??'Não foi possível entrar agora.'); }
@@ -142,6 +143,7 @@ export default function Sala(){
             style={{backgroundColor:theme.publish,borderRadius:radius.pill,height:42,paddingHorizontal:24,justifyContent:'center'}}>
             <Text style={{color:theme.publishText,fontWeight:'700'}}>Tentar de novo</Text></Pressable></View></View>
       :<FlatList ref={listRef} data={[...(room.messages??[]),...pending]} keyExtractor={m=>m.id}
+        windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
         onScroll={e=>{ const {contentOffset,contentSize,layoutMeasurement}=e.nativeEvent;
           nearBottom.current=contentSize.height-contentOffset.y-layoutMeasurement.height<160; }}
         scrollEventThrottle={64}
@@ -217,7 +219,7 @@ export default function Sala(){
     {/* topo flutuante sobre o fundo contínuo — sem barra */}
     <View style={{position:'absolute',top:insets.top+8,left:spacing.md,right:spacing.md,
       flexDirection:'row',alignItems:'center',gap:8}}>
-      <Glass><Pressable onPress={()=>router.back()} accessibilityLabel="Voltar"
+      <Glass><Pressable onPress={()=>safeBack()} accessibilityLabel="Voltar"
         style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}>
         <ChevronLeft size={22} color={theme.text}/></Pressable></Glass>
       <Glass style={{flex:1}}>
@@ -280,7 +282,7 @@ export default function Sala(){
           Membros{members.length?` · ${members.length}`:''}</Text>
         {members.slice(0,30).map(mid=>{ const u=memberUser(mid);
           return <Pressable key={mid} disabled={!u}
-            onPress={()=>{ if(u){ setModal(null); router.push(`/perfil/${u.username}` as any); } }}
+            onPress={()=>{ if(u){ setModal(null); safePushAfterClose(`/perfil/${u.username}`); } }}
             style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:8}}>
             <Avatar user={u} size={38}/>
             <View style={{flex:1}}>
@@ -297,6 +299,6 @@ export default function Sala(){
         {members.length>30?<Text style={{color:theme.muted,fontSize:13,paddingTop:4}}>e mais {members.length-30} membros</Text>:null}
       </View>:null}
     </Sheet>
-    <MediaFullscreen uri={modal?null:full} onClose={()=>setFull(null)}/>
+    {full&&!modal?<MediaFullscreen uri={full} onClose={()=>setFull(null)}/>:null}
   </View>;
 }

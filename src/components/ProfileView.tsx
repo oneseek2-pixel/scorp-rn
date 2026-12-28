@@ -1,10 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Animated, FlatList, Pressable, Share, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, FlatList, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
-import { router } from 'expo-router';
-import { safeBack } from '@/state/nav';
+import { safeBack, safePush } from '@/state/nav';
 import { Ban, Bell, BellRing, Bookmark, CalendarDays, Camera, ChevronDown, ChevronLeft, Flag, Heart, Info, LayoutGrid, Link2, Lock, MapPin, MessageCircle, MoreHorizontal, NotebookPen, Repeat2, Search, Settings, Share as ShareIcon, Star, VolumeX } from 'lucide-react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -28,13 +27,14 @@ function rgba(hex:string,a:number){
 /** Círculo de vidro transparente, desfoque leve, sem contorno (voltar/busca). */
 function GlassCircle({onPress,label,children}:{onPress:()=>void;label:string;children:React.ReactNode}){
   const {theme}=useTheme();
+  const bg=theme.dark?'rgba(0,0,0,0.28)':'rgba(255,255,255,0.42)';
+  const inner={flex:1,alignItems:'center',justifyContent:'center',backgroundColor:bg} as const;
   return <Pressable onPress={onPress} hitSlop={8} accessibilityLabel={label}
     style={{width:38,height:38,borderRadius:999,overflow:'hidden'}}>
-    <BlurView intensity={24} tint={theme.dark?'dark':'light'}
-      style={{flex:1,alignItems:'center',justifyContent:'center',
-        backgroundColor:theme.dark?'rgba(0,0,0,0.28)':'rgba(255,255,255,0.42)'}}>
-      {children}
-    </BlurView>
+    {Platform.OS==='ios'
+      ?<BlurView intensity={24} tint={theme.dark?'dark':'light'} style={inner}>{children}</BlurView>
+      // Android sem BlurView nativo: vidro translúcido leve, sem contorno
+      :<View style={inner}>{children}</View>}
   </Pressable>;
 }
 /** Névoa: o banner dissolve para a cor do tema embaixo (sem lib de gradiente). */
@@ -92,7 +92,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
     setMsg(next?`Você vai receber avisos dos posts de @${user.username}.`
       :`Avisos de @${user.username} desligados.`); };
   const [birthDate,setBirthDate]=useState(''); const [full,setFull]=useState<string|null>(null);
-  const followingDerived=!!user&&!!state.me&&(state.followEdges[state.me.id]??[]).includes(user.id);
+  const followingDerived=!!user&&!!state.me&&((state.followEdges??{})[state.me.id]??[]).includes(user.id);
   const following=followOverride&&user&&followOverride.userId===user.id
     ?followOverride.value:followingDerived;
   if(!user) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
@@ -100,13 +100,13 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       <BannerFog/>
       <View style={{position:'absolute',top:16,left:12,right:12,flexDirection:'row',justifyContent:'space-between'}}>
         <GlassCircle onPress={()=>safeBack()} label="Voltar"><ChevronLeft size={22} color={theme.dark?'#fff':theme.text}/></GlassCircle>
-        <GlassCircle onPress={()=>router.push('/(tabs)/buscar' as any)} label="Buscar"><Search size={20} color={theme.dark?'#fff':theme.text}/></GlassCircle>
+        <GlassCircle onPress={()=>safePush('/(tabs)/buscar')} label="Buscar"><Search size={20} color={theme.dark?'#fff':theme.text}/></GlassCircle>
       </View>
     </View>
     <View style={{paddingHorizontal:spacing.lg,gap:8}}>
       <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end',marginTop:-34}}>
         <View style={{borderWidth:4,borderColor:theme.bg,borderRadius:44}}><Avatar size={80}/></View>
-        {!signedIn?<Pressable onPress={()=>router.push('/login' as any)}
+        {!signedIn?<Pressable onPress={()=>safePush('/login')}
           style={{backgroundColor:theme.button,borderRadius:radius.pill,height:36,paddingHorizontal:16,justifyContent:'center'}}>
           <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:13.5}}>Entrar</Text></Pressable>:null}
       </View>
@@ -117,18 +117,18 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
     </View>
     {loading?<SkeletonPosts count={2}/>:null}
   </SafeAreaView>;
-  const mine=posts.filter(p=>p.author.id===user.id);
-  const allPosts=state.allPosts.length?state.allPosts:posts;
+  const mine=(posts??[]).filter(p=>p?.author?.id===user.id);
+  const allPosts=(state.allPosts??[]).length?state.allPosts:(posts??[]);
   const shown=cat==='Posts'?mine.filter(p=>!p.replyToId&&!p.isArticle).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||(sort==='populares'?b.likes-a.likes:0))
     :cat==='Artigos'?mine.filter(p=>p.isArticle)
     :cat==='Amigos próximos'?mine.filter(p=>p.visibility==='close_friends'||p.audience==='closeFriends')
     :cat==='Respostas'?mine.filter(p=>p.replyToId)
     :cat==='Destaques'?mine.filter(p=>p.highlighted)
-    :allPosts.filter(p=>p.likedByIds?.includes(user.id));
+    :allPosts.filter(p=>(p?.likedByIds??[]).includes(user.id));
   const sticker:Sticker=stickerOverride!==undefined?stickerOverride:(user.profileSticker??null);
   const tag=sealTag(user);
   const doFollow=async()=>{
-    if(!signedIn) return router.push('/login' as any);
+    if(!signedIn) return safePush('/login');
     const next=!following; setFollowOverride({userId:user.id,value:next}); setBusy(true);
     try{ await toggleFollow(user.id); refresh(true); }
     catch(e:any){ setFollowOverride({userId:user.id,value:!next});
@@ -136,17 +136,18 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
     finally{ setBusy(false); }
   };
   const doMessage=async()=>{
-    if(!signedIn) return router.push('/login' as any);
+    if(!signedIn) return safePush('/login');
     setBusy(true);
-    try{ const id=await startConversation(user.id); await refresh(true); router.push(`/conversa/${id}` as any); }
+    try{ const id=await startConversation(user.id); await refresh(true); safePush(`/conversa/${encodeURIComponent(String(id))}`); }
     catch(e:any){ setMsg(e?.message??'Não foi possível abrir a conversa.'); }
     finally{ setBusy(false); }
   };
-  const openEdit=()=>{ setName(user.name); setBio(user.bio??''); setAvatar(''); setBanner('');
+  const openEdit=()=>{ setName(user.name??''); setBio(user.bio??''); setAvatar(''); setBanner('');
     setAvatarPreview(user.avatarUrl??null); setBannerPreview(user.bannerUrl??null);
     setLocation(user.location??''); setWebsite(user.website??''); setBirthDate(user.birthDate??''); setEdit(true); };
   // Foto de perfil/banner: galeria -> upload real -> URL do servidor salva no perfil.
   const pickPhoto=async(kind:'avatar'|'banner')=>{
+    try{
     const perm=await ImagePicker.requestMediaLibraryPermissionsAsync();
     if(!perm.granted){ setMsg('Permita o acesso às fotos para escolher a imagem.'); return; }
     const r=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],quality:0.85,
@@ -155,7 +156,6 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
     const a=r.assets[0];
     if(kind==='avatar') setAvatarPreview(a.uri); else setBannerPreview(a.uri);
     setBusy(true); setMsg(kind==='avatar'?'Enviando foto de perfil…':'Enviando banner…');
-    try{
       const url=await uploadMedia(a.uri,a.mimeType??'image/jpeg',
         a.fileName??`${kind}-${Date.now()}.jpg`);
       if(kind==='avatar'){ setAvatar(url); setAvatarPreview(url); }
@@ -191,7 +191,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   const stickerView=sticker?(
     sticker.type==='affiliate'&&sticker.handle
       ?<Pressable hitSlop={6} accessibilityLabel={`Filiação @${sticker.handle}`}
-          onPress={()=>isMe?setStickerOpen(true):router.push(`/perfil/${sticker.handle}` as any)}>
+          onPress={()=>isMe?setStickerOpen(true):safePush(`/perfil/${encodeURIComponent(sticker.handle??'')}`)}>
           <Text style={{color:theme.muted,fontWeight:'600',fontSize:13}}>@{sticker.handle}</Text></Pressable>
       :<Pressable hitSlop={6} disabled={!isMe} onPress={()=>setStickerOpen(true)}
           accessibilityLabel={sticker.type==='logo'?'Figurinha logo Scorp':'Figurinha estrela'}>
@@ -223,8 +223,8 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       <View style={{position:'absolute',top:insets.top+14,left:12,right:12,flexDirection:'row',justifyContent:'space-between'}}>
         <GlassCircle onPress={()=>safeBack()} label="Voltar"><ChevronLeft size={22} color={theme.dark?'#fff':theme.text}/></GlassCircle>
         <View style={{flexDirection:'row',gap:8}}>
-          <GlassCircle onPress={()=>router.push('/(tabs)/buscar' as any)} label="Buscar"><Search size={20} color={theme.dark?'#fff':theme.text}/></GlassCircle>
-          {isMe?<GlassCircle onPress={()=>router.push('/configuracoes' as any)} label="Configurações"><Settings size={20} color={theme.dark?'#fff':theme.text}/></GlassCircle>:null}
+          <GlassCircle onPress={()=>safePush('/(tabs)/buscar')} label="Buscar"><Search size={20} color={theme.dark?'#fff':theme.text}/></GlassCircle>
+          {isMe?<GlassCircle onPress={()=>safePush('/configuracoes')} label="Configurações"><Settings size={20} color={theme.dark?'#fff':theme.text}/></GlassCircle>:null}
         </View>
       </View>
     </View>
@@ -272,16 +272,16 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         <Text style={{color:theme.muted,fontSize:13.5,fontWeight:'600'}}>Sobre esta conta</Text>
       </Pressable>
       <View style={{flexDirection:'row',gap:16,paddingVertical:4}}>
-        <Pressable onPress={()=>router.push(`/seguidores/${user.username}?tab=seguindo` as any)}
+        <Pressable onPress={()=>safePush(`/seguidores/${encodeURIComponent(user.username??'')}?tab=seguindo`)}
           accessibilityLabel={`${user.following??0} seguindo`}>
           <Text style={{color:theme.muted}}><Text style={{color:theme.text,fontWeight:'800'}}>{user.following??0}</Text> Seguindo</Text></Pressable>
-        <Pressable onPress={()=>router.push(`/seguidores/${user.username}?tab=seguidores` as any)}
+        <Pressable onPress={()=>safePush(`/seguidores/${encodeURIComponent(user.username??'')}?tab=seguidores`)}
           accessibilityLabel={`${user.followers??0} seguidores`}>
           <Text style={{color:theme.muted}}><Text style={{color:theme.text,fontWeight:'800'}}>{user.followers??0}</Text> Seguidores</Text></Pressable>
         <Text style={{color:theme.muted}}><Text style={{color:theme.text,fontWeight:'800'}}>{mine.filter(p=>!p.replyToId&&!p.isArticle).length}</Text> Posts</Text>
       </View>
       {isMe?<View style={{flexDirection:'row',paddingTop:2}}>
-          <Pressable onPress={()=>router.push('/afiliados' as any)} accessibilityLabel="Adicionar afiliados"
+          <Pressable onPress={()=>safePush('/afiliados')} accessibilityLabel="Adicionar afiliados"
             style={{backgroundColor:theme.surfaceMuted,borderRadius:radius.pill,height:38,paddingHorizontal:16,justifyContent:'center'}}>
             <Text style={{color:theme.text,fontWeight:'600',fontSize:14}}>Adicionar afiliados</Text></Pressable>
         </View>
@@ -321,7 +321,8 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   const nameOpacity=scrollY.interpolate({inputRange:[150,220],outputRange:[0,1],extrapolate:'clamp'});
   const avatarScale=scrollY.interpolate({inputRange:[130,200],outputRange:[0.72,1],extrapolate:'clamp'});
   return <View style={{flex:1,backgroundColor:theme.bg}}>
-    <FlatList data={shown} keyExtractor={p=>p.id} ListHeaderComponent={header} contentContainerStyle={{paddingBottom:110}}
+    <FlatList data={shown} keyExtractor={(p,i)=>String(p?.id??i)} ListHeaderComponent={header} contentContainerStyle={{paddingBottom:110}}
+      windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
       scrollEventThrottle={16}
       onScroll={e=>{ const y=e.nativeEvent.contentOffset.y; scrollY.setValue(y);
         setScrolled(prev=>prev?y>120:y>150); }}
@@ -331,9 +332,12 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
     <Animated.View pointerEvents={scrolled?'auto':'none'}
       style={{position:'absolute',top:0,left:0,right:0,zIndex:20,opacity:barOpacity,
         paddingTop:insets.top,overflow:'hidden'}}>
-      <BlurView intensity={30} tint={theme.dark?'dark':'light'}
-        style={{position:'absolute',top:0,left:0,right:0,bottom:0,
-          backgroundColor:rgba(theme.bg,theme.dark?0.55:0.62)}}/>
+      {Platform.OS==='ios'
+        ?<BlurView intensity={30} tint={theme.dark?'dark':'light'}
+          style={{position:'absolute',top:0,left:0,right:0,bottom:0,
+            backgroundColor:rgba(theme.bg,theme.dark?0.55:0.62)}}/>
+        :<View style={{position:'absolute',top:0,left:0,right:0,bottom:0,
+            backgroundColor:rgba(theme.bg,theme.dark?0.82:0.88)}}/>}
       <View style={{height:54,flexDirection:'row',alignItems:'center',paddingHorizontal:12}}>
         <Pressable onPress={()=>safeBack()} hitSlop={8} accessibilityLabel="Voltar"
           style={{padding:8,zIndex:2}}><ChevronLeft size={24} color={theme.text}/></Pressable>
@@ -347,9 +351,9 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
             <Text numberOfLines={1} style={{color:theme.muted,fontSize:12.5}}>{postTotal} {postTotal===1?'post':'posts'}</Text>
           </Animated.View>
         </View>
-        <Pressable onPress={()=>router.push('/(tabs)/buscar' as any)} hitSlop={8} accessibilityLabel="Buscar"
+        <Pressable onPress={()=>safePush('/(tabs)/buscar')} hitSlop={8} accessibilityLabel="Buscar"
           style={{padding:8,zIndex:2}}><Search size={21} color={theme.text}/></Pressable>
-        {isMe?<Pressable onPress={()=>router.push('/configuracoes' as any)} hitSlop={8} accessibilityLabel="Configurações"
+        {isMe?<Pressable onPress={()=>safePush('/configuracoes')} hitSlop={8} accessibilityLabel="Configurações"
             style={{padding:8,zIndex:2}}><Settings size={21} color={theme.text}/></Pressable>
           :<Pressable onPress={()=>setOptions(true)} hitSlop={8} accessibilityLabel="Opções do perfil"
             style={{padding:8,zIndex:2}}><MoreHorizontal size={21} color={theme.text}/></Pressable>}

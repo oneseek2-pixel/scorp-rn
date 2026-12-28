@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useTheme } from '@/theme';
@@ -14,9 +14,9 @@ import { useTheme } from '@/theme';
  * Para o conteúdo rolar por baixo, posicione o header absoluto no topo
  * e dê paddingTop equivalente à lista.
  *
- * Android (SDK 58): blur de verdade exige `blurTarget` apontando para um
- * BlurTargetView que envolva o conteúdo a borrar; sem ele, cai para a
- * camada translúcida + fade (iOS/web borram sem target).
+ * Android: SEM BlurView nativo (o dimezisBlurViewSdk31Plus derrubava
+ * o app) — fica só a camada translúcida + fade na cor do tema.
+ * iOS mantém as faixas de BlurView.
  */
 
 function withAlpha(color: string, alpha: number): string {
@@ -45,7 +45,7 @@ export function GradientBlurHeader({
   intensity?: number;
   /** Cor do fade; padrão: fundo do tema. Na IA/login: #020203 ou #FFFFFF. */
   fadeColor?: string;
-  /** Ref do BlurTargetView com o conteúdo (blur real no Android). */
+  /** Ref do BlurTargetView com o conteúdo (só iOS usa; Android é fade). */
   blurTarget?: React.RefObject<React.ComponentRef<typeof View> | null>;
   style?: StyleProp<ViewStyle>;
 }) {
@@ -56,7 +56,7 @@ export function GradientBlurHeader({
   return (
     <View pointerEvents="box-none" style={[{ position: 'relative', zIndex: 20 }, style]}>
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: total }}>
-        {BANDS.map((band) => (
+        {Platform.OS === 'android' ? null : BANDS.map((band) => (
           <BlurView
             key={band.from}
             intensity={Math.max(1, Math.round(intensity * band.strength))}

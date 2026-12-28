@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { safeBack, safePushAfterClose } from '@/state/nav';
 import { ArrowUp, Ban, ChevronLeft, Copy, CornerUpLeft, ImagePlus, Mic, MoreHorizontal, Phone, Plus, Trash2, UserRound, Video, Volume2, VolumeX, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { BlurView } from 'expo-blur';
 import { deleteMessage, markConversationRead, reactMessage, sendMessage, toggleBlockUser, toggleMuteConversation, toggleMuteUser, uploadMedia } from '@/api/client';
 import type { Message } from '@/api/types';
-import { Avatar, EmptyState, Seals, Sheet } from '@/components/ui';
+import { Avatar, EmptyState, GlassSheetSurface, Seals, Sheet } from '@/components/ui';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
 import { FeedVideo } from '@/components/FeedVideo';
 import { useAppState } from '@/state/AppState';
@@ -20,13 +20,14 @@ const mediaName = (ext:string) => `dm-${Date.now()}.${ext}`;
 const REACTIONS=['❤️','😂','😮','😢','👍','🔥'];
 type ModalKind=null|'message'|'options'|'details'|'plus'|'call'|'confirmBlock';
 
-/** Pílula de vidro flutuante: transparente, desfoque leve, SEM contorno. */
+/** Pílula de vidro flutuante: transparente, SEM contorno. Android sem
+ * BlurView nativo (só translúcido); iOS desfoque leve. */
 function Glass({children,style}:{children:React.ReactNode;style?:any}){
   const {theme}=useTheme();
-  return <BlurView intensity={22} tint={theme.dark?'dark':'light'}
+  return <GlassSheetSurface intensity={22}
     style={[{borderRadius:radius.pill,overflow:'hidden',
       backgroundColor:theme.dark?'rgba(255,255,255,0.10)':'rgba(255,255,255,0.45)'},style]}>
-    {children}</BlurView>;
+    {children}</GlassSheetSurface>;
 }
 
 /**
@@ -48,7 +49,7 @@ export default function Conversa(){
   const [full,setFull]=useState<string|null>(null);
   const [pending,setPending]=useState<Message[]>([]);
   const listRef=useRef<FlatList>(null); const nearBottom=useRef(true);
-  useEffect(()=>{ refresh(true); if(id) markConversationRead(id); },[id,refresh]);
+  useEffect(()=>{ refresh(true).catch(()=>{}); if(id) markConversationRead(id).catch(()=>{}); },[id,refresh]);
   const mutedConv=!!state.me&&!!conv?.mutedByIds.includes(state.me.id);
   const mutedUser=!!conv&&state.mutedUserIds.includes(conv.user.id);
   const blockedUser=!!conv&&state.blockedUserIds.includes(conv.user.id);
@@ -69,13 +70,13 @@ export default function Conversa(){
   };
   const pickMedia=async()=>{
     if(!id) return;
+    try{
     const perm=await ImagePicker.requestMediaLibraryPermissionsAsync();
     if(!perm.granted){ setNotice('Permita o acesso às fotos e vídeos para enviar mídia.'); return; }
     const r=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images','videos'],quality:0.85,videoMaxDuration:180});
     if(r.canceled||!r.assets?.[0]) return;
     const a=r.assets[0]; const isVideo=a.type==='video';
     setBusy(true); setNotice(isVideo?'Enviando vídeo…':'Enviando foto…');
-    try{
       const url=await uploadMedia(a.uri,a.mimeType??(isVideo?'video/mp4':'image/jpeg'),
         a.fileName??mediaName(isVideo?'mp4':'jpg'));
       await sendMessage(id,text.trim(),{mediaUrl:url,mediaType:isVideo?'video':'image',replyToId:replyTo?.id});
@@ -97,6 +98,7 @@ export default function Conversa(){
   return <View style={{flex:1,backgroundColor:theme.bg}}>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={{flex:1}}>
     <FlatList ref={listRef} data={[...(conv?.messages??[]),...pending]} keyExtractor={m=>m.id}
+      windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
       onScroll={e=>{ const {contentOffset,contentSize,layoutMeasurement}=e.nativeEvent;
         nearBottom.current=contentSize.height-contentOffset.y-layoutMeasurement.height<160; }}
       scrollEventThrottle={64}
@@ -170,7 +172,7 @@ export default function Conversa(){
     {/* topo flutuante sobre o fundo contínuo — sem barra */}
     <View style={{position:'absolute',top:insets.top+8,left:spacing.md,right:spacing.md,
       flexDirection:'row',alignItems:'center',gap:8}}>
-      {circleBtn('Voltar',<ChevronLeft size={22} color={theme.text}/>,()=>router.back())}
+      {circleBtn('Voltar',<ChevronLeft size={22} color={theme.text}/>,()=>safeBack())}
       <Glass style={{flex:1}}>
         <Pressable onPress={()=>conv&&setModal('details')} accessibilityLabel="Detalhes da conversa"
           style={{flexDirection:'row',alignItems:'center',gap:10,paddingLeft:6,paddingRight:14,height:44}}>
@@ -238,7 +240,7 @@ export default function Conversa(){
         <Text style={{color:theme.muted}}>@{conv.user.username}</Text>
         {conv.user.bio?<Text style={{color:theme.text,textAlign:'center',lineHeight:20,paddingHorizontal:12}}>{conv.user.bio}</Text>:null}
         <View style={{alignSelf:'stretch',paddingTop:8}}>
-          {row(<UserRound size={21} color={theme.text}/>,'Ver perfil',()=>{ setModal(null); router.push(`/perfil/${conv.user.username}` as any); })}
+          {row(<UserRound size={21} color={theme.text}/>,'Ver perfil',()=>{ setModal(null); safePushAfterClose(`/perfil/${conv.user.username}`); })}
           {row(mutedConv?<Volume2 size={21} color={theme.text}/>:<VolumeX size={21} color={theme.text}/>,
             mutedConv?'Dessilenciar conversa':'Silenciar conversa',async()=>{ setModal(null); if(!id) return;
               await run(async()=>(await toggleMuteConversation(id))?'Conversa silenciada.':'Conversa dessilenciada.'); })}
@@ -257,7 +259,7 @@ export default function Conversa(){
       :conv?<View style={{gap:4}}>
         <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>
           Conversa com @{conv.user.username}</Text>
-        {row(<UserRound size={21} color={theme.text}/>,'Ver perfil',()=>{ setModal(null); router.push(`/perfil/${conv.user.username}` as any); })}
+        {row(<UserRound size={21} color={theme.text}/>,'Ver perfil',()=>{ setModal(null); safePushAfterClose(`/perfil/${conv.user.username}`); })}
         {row(mutedConv?<Volume2 size={21} color={theme.text}/>:<VolumeX size={21} color={theme.text}/>,
           mutedConv?'Dessilenciar conversa':'Silenciar conversa',async()=>{ setModal(null); if(!id) return;
             await run(async()=>(await toggleMuteConversation(id))?'Conversa silenciada.':'Conversa dessilenciada.'); })}
@@ -271,6 +273,6 @@ export default function Conversa(){
             else setModal('confirmBlock'); },true)}
       </View>:null}
     </Sheet>
-    <MediaFullscreen uri={modal?null:full} user={conv?.user} onClose={()=>setFull(null)}/>
+    {full&&!modal?<MediaFullscreen uri={full} user={conv?.user} onClose={()=>setFull(null)}/>:null}
   </View>;
 }

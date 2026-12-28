@@ -1,6 +1,6 @@
 import React from 'react';
-import { Pressable, View, useWindowDimensions } from 'react-native';
-import { Tabs, router } from 'expo-router';
+import { Platform, Pressable, View, useWindowDimensions } from 'react-native';
+import { Tabs } from 'expo-router';
 import { CircleUserRound, Home, Mail, Plus, Search, Users } from 'lucide-react-native';
 import { BlurView } from 'expo-blur';
 import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated';
@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme';
 import { useAppState } from '@/state/AppState';
 import { chromeHidden, resetChrome } from '@/state/scrollChrome';
+import { safePush } from '@/state/nav';
 import { Avatar, GlassSurface } from '@/components/ui';
 
 /**
@@ -45,20 +46,26 @@ export default function TabsLayout(){
         paddingBottom:liquidGlass?0:insets.bottom,
         borderRadius:liquidGlass?999:0,overflow:'hidden',
         ...(liquidGlass?{shadowColor:'#000',shadowOpacity:0.18,shadowRadius:12,
-          shadowOffset:{width:0,height:8},elevation:8}
+          shadowOffset:{width:0,height:8}}
 : {width:winW,backgroundColor:theme.bg})},barAnim]}>
-      {liquidGlass?<BlurView intensity={theme.dark?46:58} tint={theme.dark?'dark':'light'}
-        style={{position:'absolute',top:0,left:0,right:0,bottom:0,borderRadius:999,overflow:'hidden',
-          borderWidth:1,borderColor:theme.dark?'rgba(255,255,255,0.28)':'rgba(255,255,255,0.65)',
-          backgroundColor:theme.dark?'rgba(255,255,255,0.10)':'rgba(255,255,255,0.35)'}}/>:null}
+      {liquidGlass?(Platform.OS==='ios'
+        ?<BlurView intensity={theme.dark?46:58} tint={theme.dark?'dark':'light'}
+          style={{position:'absolute',top:0,left:0,right:0,bottom:0,borderRadius:999,overflow:'hidden',
+            backgroundColor:theme.dark?'rgba(255,255,255,0.10)':'rgba(255,255,255,0.35)'}}/>
+        // Android sem BlurView nativo (derrubava o app): vidro translúcido leve, sem contorno
+        :<View style={{position:'absolute',top:0,left:0,right:0,bottom:0,borderRadius:999,overflow:'hidden',
+            backgroundColor:theme.dark?'rgba(255,255,255,0.12)':'rgba(255,255,255,0.45)'}}/>):null}
       <View style={{flex:1,flexDirection:'row',alignItems:'center'}}>
         {nav.routes.map((route:any,index:number)=>{
           const focused=nav.index===index;
-          const options=descriptors[route.key].options;
+          const options=descriptors[route.key]?.options??{};
           const onPress=()=>{
-            resetChrome();
-            const event=navigation.emit({type:'tabPress',target:route.key,canPreventDefault:true});
-            if(!focused&&!event.defaultPrevented) navigation.navigate(route.name);
+            // erro em handler fecha o app em release: toque na aba nunca lança
+            try{
+              resetChrome();
+              const event=navigation.emit({type:'tabPress',target:route.key,canPreventDefault:true});
+              if(!focused&&!event.defaultPrevented) navigation.navigate(route.name);
+            }catch{}
           };
           const content=options.tabBarIcon?.({focused,color:focused?theme.text:theme.muted,size:27});
           const cell=<Pressable key={route.key} onPress={onPress} accessibilityLabel={options.title??route.name}
@@ -73,7 +80,7 @@ export default function TabsLayout(){
     </Animated.View>
   );
   return <View style={{flex:1,backgroundColor:theme.bg}}>
-    <Tabs tabBar={tabBar} screenOptions={{headerShown:false,tabBarShowLabel:false,
+    <Tabs tabBar={tabBar} screenOptions={{headerShown:false,tabBarShowLabel:false,freezeOnBlur:true,
       tabBarActiveTintColor:theme.text,tabBarInactiveTintColor:theme.muted}}>
       <Tabs.Screen name="index" options={{title:'Página Inicial',tabBarIcon:icon(Home)}}/>
       <Tabs.Screen name="buscar" options={{title:'Explorar',tabBarIcon:icon(Search)}}/>
@@ -85,7 +92,7 @@ export default function TabsLayout(){
     </Tabs>
     {signedIn?<Animated.View style={[{position:'absolute',right:16,
         bottom:(liquidGlass?92:80)+insets.bottom},fabAnim]}>
-      <Pressable onPress={()=>router.push('/compor' as any)} accessibilityLabel="Publicar"
+      <Pressable onPress={()=>safePush('/compor')} accessibilityLabel="Publicar"
         style={({pressed})=>({opacity:pressed?0.8:1})}>
         {liquidGlass
           ?<GlassSurface style={{width:56,height:56,alignItems:'center',justifyContent:'center'}}>

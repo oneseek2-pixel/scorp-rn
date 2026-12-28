@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
+import { safePushAfterClose } from '@/state/nav';
 import { BadgeDollarSign, Building2, Clock, KeyRound, Landmark, LayoutDashboard, Sparkles, User } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -187,7 +188,7 @@ export default function Premium() {
           A IA da Scorp: chat que pesquisa na internet, agentes e Skills de
           pesquisa e respostas a menções como @oscix. Você abre pelo menu
           ou mencionando @oscix num post.</Text>
-        <Pressable onPress={() => { setOscixOpen(false); router.push('/oscix' as any); }}
+        <Pressable onPress={() => { setOscixOpen(false); safePushAfterClose('/oscix'); }}
           accessibilityRole="button" accessibilityLabel="Abrir o Oscix"
           style={({ pressed }) => ({ backgroundColor: theme.publish, borderRadius: radius.pill, height: 50,
             alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>

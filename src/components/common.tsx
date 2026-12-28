@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { safePush } from '@/state/nav';
 import { ChevronRight } from 'lucide-react-native';
 import { Avatar, GlassSurface, Seals } from './ui';
 import type { User } from '@/api/types';
@@ -51,9 +51,11 @@ export function SectionLabel({children}:{children:string}){
 }
 export function UserRow({user,sub,right}:{user:User;sub?:string;right?:React.ReactNode}){
   const {theme}=useTheme();
+  if(!user) return null;
+  const open=()=>{ if(user.username) safePush(`/perfil/${encodeURIComponent(user.username)}`); };
   return <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingVertical:12}}>
-    <Avatar user={user} size={44} onPress={()=>user.username&&router.push(`/perfil/${user.username}` as any)}/>
-    <Pressable style={{flex:1}} onPress={()=>user.username&&router.push(`/perfil/${user.username}` as any)}>
+    <Avatar user={user} size={44} onPress={open}/>
+    <Pressable style={{flex:1}} onPress={open}>
       <View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
         <Text style={{color:theme.text,fontWeight:'800',fontSize:15}}>{user.name}</Text><Seals user={user}/></View>
       <Text style={{color:theme.muted}}>@{user.username}{sub?` · ${sub}`:''}</Text>

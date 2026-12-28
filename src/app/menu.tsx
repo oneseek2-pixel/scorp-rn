@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { router } from 'expo-router';
-import { safeBack } from '@/state/nav';
+import { safeBack, safePushAfterClose, safeReplaceAfterClose } from '@/state/nav';
 import { BadgeCheck, History, LayoutDashboard, List, LogOut, Newspaper, Settings, Sparkles, User, Users, UsersRound, Wallet, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logout } from '@/api/client';
@@ -22,7 +21,8 @@ export default function Menu(){
   const {theme}=useTheme(); const {state,setSignedIn}=useAppState(); const me=state.me;
   const [confirmOut,setConfirmOut]=useState(false);
   const [leaving,setLeaving]=useState(false);
-  const go=(href:string)=>{ safeBack(); setTimeout(()=>router.push(href as any),340); };
+  // fecha o menu e navega com delay único + trava anti toque-duplo (nav.ts)
+  const go=(href:string)=>{ safeBack(); safePushAfterClose(href); };
   const c=theme.text;
 
   const item=(Icon:any,label:string,href?:string)=>(
@@ -38,7 +38,7 @@ export default function Menu(){
     setLeaving(true);
     try{ await logout(); }catch{}
     setSignedIn(false); setConfirmOut(false); setLeaving(false);
-    safeBack(); setTimeout(()=>router.replace('/login' as any),340);
+    safeBack(); safeReplaceAfterClose('/login');
   };
 
   return <View style={{flex:1,flexDirection:'row',backgroundColor:theme.overlay}}>

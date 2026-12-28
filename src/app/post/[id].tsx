@@ -11,6 +11,7 @@ import { PostCard } from '@/components/PostCard';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Avatar, EmptyState, Seals, Sheet } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
+import { safePushAfterClose } from '@/state/nav';
 import { radius, spacing, useTheme } from '@/theme';
 
 const fullDate=(iso?:string)=>{
@@ -128,7 +129,7 @@ export default function PostAberto(){
         <Text style={{color:theme.text,fontWeight:'800',fontSize:17,paddingBottom:8}}>{list?.title}</Text>
         {(list?.ids??[]).length===0?<Text style={{color:theme.muted,lineHeight:20}}>Ninguém por aqui ainda.</Text>:null}
         {[...new Set(list?.ids??[])].map(uid=>{ const u=state.users.find(x=>x.id===uid); if(!u) return null;
-          return <Pressable key={uid} onPress={()=>{ setList(null); router.push(`/perfil/${u.username}` as any); }}
+          return <Pressable key={uid} onPress={()=>{ setList(null); safePushAfterClose(`/perfil/${u.username}`); }}
             style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:8}}>
             <Avatar user={u} size={44}/>
             <View style={{flex:1}}>

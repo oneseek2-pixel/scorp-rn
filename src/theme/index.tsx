@@ -118,10 +118,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return {
       // accent embutido no tema: theme.accent (@/#/links/destaques)
       // segue a cor escolhida sem mudar quem consome.
-      theme: { ...themes[themeName], accent },
+      theme: { ...(themes[themeName]??themes.cinza), accent },
       themeName, ready, accent, accentName,
       heartColor: heartColorOf(heartColorName), heartColorName,
-      textSize, textScale: TEXT_SCALES[textSize], reduceAnimations,
+      textSize, textScale: TEXT_SCALES[textSize]??1, reduceAnimations,
       swipeGestures, hideFeedMetrics, liquidGlass,
       setThemeName:(n)=>{ setName(n); AsyncStorage.setItem('scorp.theme',n).catch(()=>{}); },
       setAccentName:(n)=>{ setAccent(n); AsyncStorage.setItem('scorp.accent',n).catch(()=>{}); },

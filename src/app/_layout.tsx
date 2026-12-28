@@ -29,7 +29,10 @@ function Nav(){
     </Stack></>;
 }
 export default function RootLayout(){
+  // ErrorBoundary por fora dos providers: se um provider quebrar ao
+  // renderizar, o fallback (leve, com contexto padrão) ainda aparece
+  // em vez de o app fechar.
   return <GestureHandlerRootView style={{flex:1}}>
-    <SafeAreaProvider><ThemeProvider><AppStateProvider><ErrorBoundary><Nav/></ErrorBoundary></AppStateProvider></ThemeProvider></SafeAreaProvider>
+    <ErrorBoundary><SafeAreaProvider><ThemeProvider><AppStateProvider><Nav/></AppStateProvider></ThemeProvider></SafeAreaProvider></ErrorBoundary>
   </GestureHandlerRootView>;
 }

@@ -13,6 +13,7 @@ import {
 import { Avatar, EmptyState, Logo, SkeletonPosts } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
 import { reportFeedScroll, resetChrome } from '@/state/scrollChrome';
+import { safePushAfterClose } from '@/state/nav';
 import { spacing, useTheme } from '@/theme';
 
 const EXTRA_KEY = 'scorp.extraTabs';
@@ -128,12 +129,12 @@ export default function Home() {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => refresh()} tintColor={theme.muted} />}
         renderItem={({ item }) => <PostCard post={item} onActionError={setNotice} feed />}
         ListEmptyComponent={<EmptyState title={emptyTitle} body={emptyBody} />} />}
-    <FeedPickerSheet key={picker ? 'aberto' : 'fechado'} visible={picker} active={cat} extraTabs={extraTabs}
+    {picker ? <FeedPickerSheet visible active={cat} extraTabs={extraTabs}
       onClose={() => setPicker(false)}
       onPick={c => { setPicker(false); setCat(c); requestAnimationFrame(scrollTop); }}
       onToggleExtra={toggleExtra}
-      onOpenRoute={route => { setPicker(false); router.push(route as any); }}
-      onTop={() => { setPicker(false); scrollTop(); }} />
+      onOpenRoute={route => { setPicker(false); safePushAfterClose(route); }}
+      onTop={() => { setPicker(false); scrollTop(); }} /> : null}
     <SpaceSheet spaceId={spaceId} onClose={() => setSpaceId(null)} />
   </SafeAreaView>;
 }

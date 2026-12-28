@@ -17,6 +17,7 @@ export default function Amigos() {
     </View>
     {loading && !posts.length ? <SkeletonPosts /> :
       <FlatList data={posts} keyExtractor={p => p.id}
+        windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
         renderItem={({ item }) => <PostCard post={item} feed />}
         refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} tintColor={theme.muted} />}
         ListEmptyComponent={<Text style={{ color: theme.muted, textAlign: 'center', marginTop: 64, fontSize: 15 }}>Sem posts</Text>}
