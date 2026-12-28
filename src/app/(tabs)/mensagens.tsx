@@ -113,7 +113,7 @@ export default function Mensagens(){
                 {r.lastMessage??`${r.kind==='channel'?'Canal':'Grupo'} · ${r.memberCount??r.memberIds.length} membros`}</Text>
             </View>
             {r.unread?<View style={{backgroundColor:theme.text,borderRadius:999,minWidth:22,height:22,alignItems:'center',justifyContent:'center',paddingHorizontal:8}}>
-              <Text style={{color:theme.bg,fontWeight:'800',fontSize:12}}>{r.unread}</Text></View>:null}
+              <Text style={{color:theme.bg,fontWeight:'800',fontSize:13}}>{r.unread}</Text></View>:null}
           </Pressable>; }
         const c=item.conv;
         return <Pressable onPress={()=>router.push(`/conversa/${c.id}` as any)}
@@ -124,12 +124,12 @@ export default function Mensagens(){
               <Text numberOfLines={1} style={{color:theme.text,fontWeight:'800'}}>{c.user.name}</Text><Seals user={c.user}/>
               {state.me&&c.mutedByIds.includes(state.me.id)?<VolumeX size={15} color={theme.muted}/>:null}
               {isRequest(c)?<View style={{backgroundColor:theme.surfaceMuted,borderRadius:999,paddingHorizontal:8,paddingVertical:2}}>
-                <Text style={{color:theme.muted,fontSize:11,fontWeight:'700'}}>Solicitação</Text></View>:null}
+                <Text style={{color:theme.muted,fontSize:13,fontWeight:'700'}}>Solicitação</Text></View>:null}
             </View>
             <Text numberOfLines={1} style={{color:c.unread?theme.text:theme.muted}}>{c.lastMessage??`@${c.user.username}`}</Text>
           </View>
           {c.unread?<View style={{backgroundColor:theme.text,borderRadius:999,minWidth:22,height:22,alignItems:'center',justifyContent:'center',paddingHorizontal:8}}>
-            <Text style={{color:theme.bg,fontWeight:'800',fontSize:12}}>{c.unread}</Text></View>:null}
+            <Text style={{color:theme.bg,fontWeight:'800',fontSize:13}}>{c.unread}</Text></View>:null}
         </Pressable>; }}
       ListEmptyComponent={<View>
         <EmptyState title={tab==='tudo'?'Nenhum bate-papo ainda':'Sem solicitações'}

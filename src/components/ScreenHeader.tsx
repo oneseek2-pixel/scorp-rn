@@ -19,13 +19,15 @@ export function ScreenHeader({ title, subtitle, right, gradientBlur = false, blu
 }) {
   const { theme } = useTheme();
   const row = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, height: 52, paddingHorizontal: spacing.lg }}>
-      <Pressable onPress={() => safeBack()} hitSlop={10} accessibilityLabel="Voltar">
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 60, paddingHorizontal: spacing.lg }}>
+      <Pressable onPress={() => safeBack()} hitSlop={10} accessibilityLabel="Voltar"
+        style={({pressed})=>({width:44,height:44,borderRadius:22,backgroundColor:theme.surface,
+          alignItems:'center',justifyContent:'center',opacity:pressed?0.65:1})}>
         <ChevronLeft size={24} color={theme.text} />
       </Pressable>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: theme.text, fontWeight: '800', fontSize: 17 }}>{title}</Text>
-        {subtitle ? <Text style={{ color: theme.muted, fontSize: 13 }}>{subtitle}</Text> : null}
+        <Text style={{ color: theme.text, fontWeight: '800', fontSize: 19 }}>{title}</Text>
+        {subtitle ? <Text style={{ color: theme.muted, fontSize: 14 }}>{subtitle}</Text> : null}
       </View>
       {right}
     </View>

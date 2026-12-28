@@ -102,8 +102,8 @@ export function SpaceSheet({spaceId,onClose}:{spaceId:string|null;onClose:()=>vo
           {muted&&u.id===state.me?.id?<MicOff size={12} color={theme.muted}/>:<Mic size={12} color={theme.text}/>}</View>:null}
       </View>
       <View style={{flexDirection:'row',gap:4,alignItems:'center',maxWidth:76}}>
-        <Text style={{color:theme.text,fontWeight:'700',fontSize:12}} numberOfLines={1}>{u.name??'Scorp'}</Text><Seals user={u}/></View>
-      <Text style={{color:theme.muted,fontSize:12}}>{role}</Text>
+        <Text style={{color:theme.text,fontWeight:'700',fontSize:13}} numberOfLines={1}>{u.name??'Scorp'}</Text><Seals user={u}/></View>
+      <Text style={{color:theme.muted,fontSize:13}}>{role}</Text>
     </Pressable>);
   return <GlassSheet onClose={onClose}>
     {mode==='main'?<View style={{gap:12}}>
@@ -186,7 +186,7 @@ export function SpaceSheet({spaceId,onClose}:{spaceId:string|null;onClose:()=>vo
             {p.text?<Text style={{color:theme.text,lineHeight:20}} numberOfLines={3}>{p.text}</Text>:null}
             {p.imageUrl?<Image source={{uri:p.imageUrl}} style={{width:'100%',height:150,borderRadius:12,marginTop:8,backgroundColor:'transparent'}} contentFit="cover"/>:null}
             {p.videoUrl?<Text style={{color:theme.muted,fontSize:12.5,paddingTop:4}}>Vídeo · toque para abrir</Text>:null}
-            {sender?<Text style={{color:theme.muted,fontSize:12,paddingTop:4}}>Enviado por @{sender.username}</Text>:null}
+            {sender?<Text style={{color:theme.muted,fontSize:13,paddingTop:4}}>Enviado por @{sender.username}</Text>:null}
           </Pressable>
           {(sp.senderId===state.me?.id||isHost)?<Pressable hitSlop={8} accessibilityLabel="Tirar post da sala"
             onPress={()=>run(async()=>{ await removeSharedPost(space.id,sp.id); return 'Post tirado da sala.'; })}>

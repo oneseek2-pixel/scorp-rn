@@ -39,14 +39,14 @@ export function Row({icon,title,sub,onPress,right}:{icon:React.ReactNode;title:s
   const {theme}=useTheme();
   return <Pressable onPress={onPress} disabled={!onPress}
     style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingHorizontal:spacing.lg,paddingVertical:18,minHeight:64,opacity:pressed?0.65:1,backgroundColor:pressed?theme.surface:'transparent',borderRadius:16,marginHorizontal:8})}>
-    {icon}<View style={{flex:1,gap:4}}>
-      <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>{title}</Text>
-      {sub?<Text style={{color:theme.muted,fontSize:13.5,lineHeight:18}}>{sub}</Text>:null}</View>
+    <View style={{width:44,height:44,borderRadius:22,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>{icon}</View><View style={{flex:1,gap:3}}>
+      <Text style={{color:theme.text,fontWeight:'700',fontSize:16}}>{title}</Text>
+      {sub?<Text style={{color:theme.muted,fontSize:14,lineHeight:20}}>{sub}</Text>:null}</View>
     {right??(onPress?<ChevronRight size={20} color={theme.muted}/>:null)}</Pressable>;
 }
 export function SectionLabel({children}:{children:string}){
   const {theme}=useTheme();
-  return <Text style={{color:theme.muted,fontWeight:'700',fontSize:12,letterSpacing:0.8,
+  return <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,letterSpacing:0.8,
     paddingHorizontal:spacing.lg,paddingTop:24,paddingBottom:8}}>{children}</Text>;
 }
 export function UserRow({user,sub,right}:{user:User;sub?:string;right?:React.ReactNode}){

@@ -48,29 +48,28 @@ export default function Configuracoes(){
   const shownMore=MORE.filter(r=>!query||r.label.toLowerCase().includes(query)||r.sub.toLowerCase().includes(query));
 
   const sectionLabel=(title:string)=>(
-    <Text style={{color:A.muted,fontWeight:'500',fontSize:12,letterSpacing:0.8,
+    <Text style={{color:A.muted,fontWeight:'500',fontSize:13,letterSpacing:0.8,
       paddingHorizontal:spacing.lg,paddingTop:24,paddingBottom:8}}>{title}</Text>);
 
   const row=(key:string,icon:React.ReactNode,title:string,sub:string,href:string)=>(
     <Pressable key={key} onPress={()=>router.push(href as any)} accessibilityRole="button" accessibilityLabel={title}
       style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,backgroundColor:A.field,
-        borderRadius:14,borderWidth:0,marginHorizontal:spacing.lg,marginBottom:8,
-        paddingHorizontal:16,paddingVertical:14,opacity:pressed?0.55:1})}>
+        borderRadius:18,borderWidth:0,marginHorizontal:spacing.lg,marginBottom:10,
+        paddingHorizontal:18,paddingVertical:18,opacity:pressed?0.65:1})}>
       <View style={{width:26,alignItems:'center'}}>{icon}</View>
-      <View style={{flex:1,gap:2}}>
-        <Text style={{color:A.text,fontWeight:'500',fontSize:fs(14.5)}}>{title}</Text>
-        <Text style={{color:A.muted,fontSize:fs(13),lineHeight:fs(17)}}>{sub}</Text>
+      <View style={{flex:1}}>
+        <Text style={{color:A.text,fontWeight:'600',fontSize:fs(15.5)}}>{title}</Text>
       </View>
       <ChevronRight size={19} strokeWidth={1.8} color={A.faint}/>
     </Pressable>);
 
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:A.bg}}>
-    <View style={{flexDirection:'row',alignItems:'center',gap:16,height:52,paddingHorizontal:spacing.lg}}>
+    <View style={{flexDirection:'row',alignItems:'center',gap:16,height:60,paddingHorizontal:spacing.lg}}>
       <Pressable onPress={()=>safeBack()} hitSlop={10} accessibilityLabel="Voltar">
         <ChevronLeft size={24} color={A.text}/>
       </Pressable>
       <View style={{flex:1}}>
-        <Text style={{color:A.text,fontWeight:'800',fontSize:17}}>Configurações e privacidade</Text>
+        <Text style={{color:A.text,fontWeight:'800',fontSize:19}}>Configurações</Text>
         <Text style={{color:A.muted,fontSize:13}}>{me?`@${me.username}`:'@visitante'}</Text>
       </View>
     </View>
@@ -79,7 +78,7 @@ export default function Configuracoes(){
         <View style={{flexDirection:'row',alignItems:'center',gap:8,backgroundColor:A.field,borderRadius:14,borderWidth:0,paddingHorizontal:16}}>
           <Search size={17} strokeWidth={1.8} color={A.muted}/>
           <TextInput value={q} onChangeText={setQ} placeholder="Buscar configurações…" placeholderTextColor={A.faint}
-            style={{flex:1,color:A.text,paddingVertical:12,fontSize:fs(14),borderWidth:0}}/>
+            style={{flex:1,color:A.text,paddingVertical:14,fontSize:fs(15),borderWidth:0}}/>
         </View>
       </View>
       <Pressable onPress={()=>router.push('/(tabs)/perfil' as any)} accessibilityRole="button"
@@ -122,7 +121,6 @@ export default function Configuracoes(){
           <LogOut size={20} strokeWidth={1.8} color={A.danger}/>
           <Text style={{color:A.danger,fontWeight:'500',fontSize:fs(14.5)}}>Sair da conta</Text>
         </Pressable>
-        <Text style={{color:A.faint,fontSize:12}}>SCORP · app React Native (sem WebView)</Text>
       </View>
     </ScrollView>
     <ConfirmSheet visible={confirmOut} title="Sair da conta?"

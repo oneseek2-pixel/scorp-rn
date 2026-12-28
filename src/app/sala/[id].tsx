@@ -173,7 +173,7 @@ export default function Sala(){
                 </>}
             </Pressable>
             {item.id.startsWith('pending-')
-              ?<Text style={{color:theme.faint,fontSize:11.5,alignSelf:'flex-end'}}>Enviando</Text>:null}
+              ?<Text style={{color:theme.faint,fontSize:12.5,alignSelf:'flex-end'}}>Enviando</Text>:null}
             {Object.keys(grouped).length?<View style={{flexDirection:'row',gap:4,alignSelf:mine?'flex-end':'flex-start'}}>
               {Object.entries(grouped).map(([emoji,n])=>(
                 <View key={emoji} style={{backgroundColor:theme.surface,borderRadius:999,paddingHorizontal:8,paddingVertical:4}}>
@@ -230,7 +230,7 @@ export default function Sala(){
             <View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
               <Text numberOfLines={1} style={{color:theme.text,fontWeight:'800',fontSize:15}}>{room?.name??'Sala'}</Text>
               {official?<SealIcon size={16} color="#E2B719"/>:null}</View>
-            {room?<Text numberOfLines={1} style={{color:theme.muted,fontSize:12}}>
+            {room?<Text numberOfLines={1} style={{color:theme.muted,fontSize:13}}>
               {room.kind==='channel'?'Canal':'Grupo'} · {room.memberCount??members.length} membros</Text>:null}
           </View>
         </Pressable>
@@ -289,8 +289,8 @@ export default function Sala(){
               <View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
                 <Text style={{color:theme.text,fontWeight:'700'}}>{u?.name??'Membro'}</Text>
                 {u?<Seals user={u}/>:null}
-                {room.ownerId===mid?<Text style={{color:theme.muted,fontSize:12,fontWeight:'700'}}>· dono</Text>:null}
-                {me&&mid===me.id?<Text style={{color:theme.muted,fontSize:12,fontWeight:'700'}}>· você</Text>:null}
+                {room.ownerId===mid?<Text style={{color:theme.muted,fontSize:13,fontWeight:'700'}}>· dono</Text>:null}
+                {me&&mid===me.id?<Text style={{color:theme.muted,fontSize:13,fontWeight:'700'}}>· você</Text>:null}
               </View>
               {u?<Text style={{color:theme.muted,fontSize:13}}>@{u.username}</Text>:null}
             </View>

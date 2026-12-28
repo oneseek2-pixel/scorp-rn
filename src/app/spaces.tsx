@@ -35,7 +35,7 @@ export default function Spaces(){
         return <View style={{paddingHorizontal:spacing.lg,paddingVertical:16,gap:12}}>
           <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
             <AudioLines size={18} color={theme.text}/>
-            <Text style={{color:s.status==='live'?'#E5484D':theme.muted,fontWeight:'800',fontSize:12}}>{s.status==='live'?'AO VIVO':'ENCERRADO'}</Text>
+            <Text style={{color:s.status==='live'?'#E5484D':theme.muted,fontWeight:'800',fontSize:13}}>{s.status==='live'?'AO VIVO':'ENCERRADO'}</Text>
             <Text style={{color:theme.muted,fontSize:13}}>{s.participantIds.length} ouvindo</Text></View>
           <Text style={{color:theme.text,fontWeight:'800',fontSize:17,lineHeight:22}}>{s.title}</Text>
           {host?<View style={{flexDirection:'row',gap:8,alignItems:'center'}}><Avatar user={host} size={28}/>

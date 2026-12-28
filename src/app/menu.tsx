@@ -29,9 +29,9 @@ export default function Menu(){
     <Pressable key={label} onPress={()=>href?go(href):setConfirmOut(true)}
       accessibilityRole="button" accessibilityLabel={label}
       style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:20,
-        paddingVertical:15,paddingLeft:24,paddingRight:16,opacity:pressed?0.55:1})}>
+        paddingVertical:17,paddingLeft:24,paddingRight:16,opacity:pressed?0.55:1})}>
       <Icon size={26} strokeWidth={1.7} color={c}/>
-      <Text style={{color:c,fontSize:18,fontWeight:'500'}}>{label}</Text>
+      <Text style={{color:c,fontSize:17,fontWeight:'600'}}>{label}</Text>
     </Pressable>);
 
   const doLogout=async()=>{

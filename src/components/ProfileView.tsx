@@ -111,7 +111,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         <GlassCircle onPress={()=>safePush('/(tabs)/buscar')} label="Buscar"><Search size={20} color={theme.dark?'#fff':theme.text}/></GlassCircle>
       </View>
     </View>
-    <View style={{paddingHorizontal:spacing.lg,gap:8}}>
+    <View style={{paddingHorizontal:spacing.lg,gap:10}}>
       <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end',marginTop:-34}}>
         <View style={{borderWidth:4,borderColor:theme.bg,borderRadius:44}}><Avatar size={80}/></View>
         {!signedIn?<Pressable onPress={()=>safePush('/login')}
@@ -267,7 +267,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       <Text style={{color:theme.muted}}>@{user.username}</Text>
       {tag||user.humanReal?<Text style={{color:theme.muted,fontSize:13}}>
         {[tag,user.humanReal?'Humano real':null].filter(Boolean).join(' · ')}</Text>:null}
-      {user.bio?<Text style={{color:theme.text,lineHeight:20}}>{user.bio}</Text>:null}
+      {user.bio?<Text style={{color:theme.text,fontSize:15.5,lineHeight:23}}>{user.bio}</Text>:null}
       {(user.location||user.website||user.birthDate)?
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:16,paddingTop:4}}>
           {user.location?<Text style={{color:theme.muted,fontSize:13.5}}><MapPin size={13} color={theme.muted}/> {user.location}</Text>:null}

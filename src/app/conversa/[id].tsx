@@ -128,7 +128,7 @@ export default function Conversa(){
                 {item.text?<Text style={{color:item.mine?theme.bg:theme.text,lineHeight:20}}>{item.text}</Text>:null}
               </>}
           </Pressable>
-          {isPending?<Text style={{color:theme.faint,fontSize:11.5,paddingTop:4,alignSelf:'flex-end'}}>Enviando</Text>:null}
+          {isPending?<Text style={{color:theme.faint,fontSize:12.5,paddingTop:4,alignSelf:'flex-end'}}>Enviando</Text>:null}
           {Object.keys(grouped).length?<View style={{flexDirection:'row',gap:4,paddingTop:4,
               alignSelf:item.mine?'flex-end':'flex-start'}}>
             {Object.entries(grouped).map(([emoji,n])=>(
@@ -181,7 +181,7 @@ export default function Conversa(){
             <View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
               <Text numberOfLines={1} style={{color:theme.text,fontWeight:'800',fontSize:15}}>{conv?.user.name??'Conversa'}</Text>
               {conv?<Seals user={conv.user}/>:null}</View>
-            {conv?<Text numberOfLines={1} style={{color:theme.muted,fontSize:12}}>@{conv.user.username}</Text>:null}
+            {conv?<Text numberOfLines={1} style={{color:theme.muted,fontSize:13}}>@{conv.user.username}</Text>:null}
           </View>
         </Pressable>
       </Glass>

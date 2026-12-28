@@ -139,7 +139,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
     <Animated.View style={[{position:'absolute',right:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},repostBox]}>
       <Repeat2 size={22} color="#1FA37A"/></Animated.View>
     <GestureDetector gesture={pan}>
-      <Animated.View style={[{flexDirection:'row',gap:10,paddingHorizontal:12,paddingVertical:16,backgroundColor:theme.bg},cardAnim]}>
+      <Animated.View style={[{flexDirection:'row',gap:10,paddingHorizontal:16,paddingVertical:18,backgroundColor:theme.bg},cardAnim]}>
         <Avatar user={post.author??null} size={46} onPress={openProfile}/>
         <View style={{flex:1,gap:4}}>
           <View style={{flexDirection:'row',alignItems:'center'}}>
@@ -147,7 +147,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
               <Text numberOfLines={1} style={{color:theme.text,fontWeight:'600',fontSize:15.5,flexShrink:1}}>{post.author?.name??'Scorp'}</Text>
               {post.author?<Seals user={post.author}/>:null}
               <Text numberOfLines={1} style={{color:theme.muted,fontSize:14,flexShrink:1}}>@{post.author?.username??''}{post.createdAt?` · ${timeAgo(post.createdAt)}`:''}</Text>
-              {post.pinned?<Text style={{color:theme.muted,fontSize:12,fontWeight:'600'}}>· Fixado</Text>:null}
+              {post.pinned?<Text style={{color:theme.muted,fontSize:13,fontWeight:'600'}}>· Fixado</Text>:null}
             </Pressable>
             <Pressable hitSlop={6} accessibilityLabel="Analisar com o Oscix"
               onPress={()=>{ if(post?.id) safePush({pathname:'/oscix',params:{postId:post.id,
@@ -186,7 +186,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
           {!isArticle(post)?<>{(()=>{ const vl=!post.videoUrl?videoLinkOf(post.text??''):null;
             const shownText=vl?(post.text??'').replace(vl.url,'').replace(/\n{3,}/g,'\n\n').trim():(post.text??'');
             return <>
-          {shownText?<Text style={{color:theme.text,fontSize:15.5,lineHeight:22}} onPress={openPost}>
+          {shownText?<Text style={{color:theme.text,fontSize:16,lineHeight:24}} onPress={openPost}>
             {shownText.split(/(#[\p{L}0-9_]+|@[A-Za-z0-9_]+)/gu).map((part,i)=>part.startsWith('@')
               ?<Text key={i} style={{color:theme.accent,fontWeight:'700'}}
                   onPress={()=>safePush(`/perfil/${encodeURIComponent(part.slice(1))}`)}>{part}</Text>

@@ -227,7 +227,7 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
           </View>
           <Switch value={liquidGlass} onValueChange={setLiquidGlass} {...switchProps(liquidGlass)}/>
         </View>
-        <Text style={{color:A.muted,fontWeight:'700',fontSize:12,letterSpacing:0.8}}>PRÉVIA</Text>
+        <Text style={{color:A.muted,fontWeight:'700',fontSize:13,letterSpacing:0.8}}>PRÉVIA</Text>
         <View style={{backgroundColor:A.field,borderRadius:24,borderWidth:0,padding:16,gap:16}}>
           <View style={{flexDirection:'row',gap:12,justifyContent:'center'}}>
             {liquidGlass

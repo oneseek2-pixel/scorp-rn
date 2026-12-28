@@ -107,10 +107,10 @@ export default function CreatorStudio(){
             <Pressable key={p.id} onPress={()=>router.push(`/post/${p.id}` as any)}
               accessibilityRole="button" accessibilityLabel={`Post com ${p.views} visualizações`}
               style={{flex:1,alignItems:'center',gap:6,justifyContent:'flex-end',height:'100%'}}>
-              <Text style={{color:theme.muted,fontSize:11}}>{p.views.toLocaleString('pt-BR')}</Text>
+              <Text style={{color:theme.muted,fontSize:13}}>{p.views.toLocaleString('pt-BR')}</Text>
               <View style={{width:'100%',maxWidth:34,borderRadius:6,backgroundColor:theme.text,
                 height:Math.max(6,Math.round((p.views/maxViews)*76))}}/>
-              <Text style={{color:theme.faint,fontSize:11}}>
+              <Text style={{color:theme.faint,fontSize:13}}>
                 {p.createdAt?new Date(p.createdAt).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):''}</Text>
             </Pressable>))}
         </View>
