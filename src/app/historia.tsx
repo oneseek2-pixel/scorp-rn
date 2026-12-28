@@ -20,7 +20,7 @@ const PHASES=[
   {Icon:ShieldCheck,title:'Humano real, sem porcentagem',
    body:'Nada de robô fingindo ser gente. O selo roxo simples marca contas de humano real, ao lado dos selos azul (pessoal), dourado (oficial e empresas) e cinza (governo e organizações).'},
   {Icon:Sparkles,title:'Oscix, a IA da casa',
-   body:'O botão Ø no meio da barra abre o Oscix: uma IA própria que pesquisa na internet, mostra as fontes e responde menções — sem pedir chave no caminho de quem usa.'},
+   body:'O Oscix é a IA da casa: fica no menu e nas menções, pesquisa na internet e mostra as fontes — sem pedir chave no caminho de quem usa.'},
   {Icon:HandCoins,title:'Criador pequeno no centro',
    body:'Premium que não se compra (fila gratuita ou código único), gorjetas para apoiar quem cria e o Creator Studio com os números reais de cada conta. A meta sempre foi a mesma: cerca de 20 pequenos criadores postando conteúdo de verdade todos os dias — e crescer a partir daí.'},
 ];

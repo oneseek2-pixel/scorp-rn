@@ -347,7 +347,7 @@ export async function register(name:string,username:string,email:string,password
 }
 export async function logout(all=false){
   try{ await apiFetch(all?ENDPOINTS.logoutAll:ENDPOINTS.logout,{method:'POST',body:'{}'}); }catch{}
-  await setToken(null); lastRawState=null;
+  await setToken(null); lastRawState=null; AsyncStorage.removeItem(CACHE_KEY).catch(()=>{});
 }
 function toggleInPost(id:string,idsField:string,meField:string,countField:string){
   const me=myId(); if(!me) return Promise.reject(new ApiError('Entre na sua conta para interagir.'));

@@ -13,7 +13,8 @@ export function AppStateProvider({children}:{children:React.ReactNode}){
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState<string|null>(null);
   const [fromCache,setFromCache]=useState(false);
-  const [signedIn,setSignedIn]=useState(false);
+  const [signedIn,setSignedInRaw]=useState(false);
+  const setSignedIn=useCallback((v:boolean)=>{ setSignedInRaw(v); if(!v){ setState(emptyState); hasData.current=false; setFromCache(false); } },[]);
   const busy=useRef(false); const pending=useRef(false); const hasData=useRef(false);
   const refresh=useCallback(async(silent=false)=>{
     if(busy.current){ pending.current=true; return; } busy.current=true;

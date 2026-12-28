@@ -35,7 +35,7 @@ export default function PostAberto(){
   const parent=post?.replyToId?state.allPosts.find(p=>p.id===post.replyToId):undefined;
   const replies=state.allPosts.filter(p=>p.replyToId===id)
     .sort((a,b)=>sort==='populares'?(b.likes+b.comments)-(a.likes+a.comments)
-      :(Date.parse(a.createdAt??'')||0)-(Date.parse(b.createdAt??'')||0));
+      :(Date.parse(b.createdAt??'')||0)-(Date.parse(a.createdAt??'')||0));
   const pick=async()=>{
     const perm=await ImagePicker.requestMediaLibraryPermissionsAsync();
     if(!perm.granted) return setNotice('Permita o acesso às fotos e vídeos para anexar mídia.');

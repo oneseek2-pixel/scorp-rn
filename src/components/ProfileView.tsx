@@ -268,12 +268,11 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       {tag||user.humanReal?<Text style={{color:theme.muted,fontSize:13}}>
         {[tag,user.humanReal?'Humano real':null].filter(Boolean).join(' · ')}</Text>:null}
       {user.bio?<Text style={{color:theme.text,fontSize:15.5,lineHeight:23}}>{user.bio}</Text>:null}
-      {(user.location||user.website||user.birthDate)?
+      {(user.location||user.website)?
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:16,paddingTop:4}}>
           {user.location?<Text style={{color:theme.muted,fontSize:13.5}}><MapPin size={13} color={theme.muted}/> {user.location}</Text>:null}
           {user.website?<Text style={{color:theme.muted,fontSize:13.5}}><Link2 size={13} color={theme.muted}/> {user.website}</Text>:null}
-          {user.birthDate?<Text style={{color:theme.muted,fontSize:13.5}}><CalendarDays size={13} color={theme.muted}/> Nasceu em {user.birthDate}</Text>:null}
-        </View>:null}
+                  </View>:null}
       <Pressable onPress={()=>setAbout(true)} hitSlop={6} accessibilityLabel="Sobre esta conta"
         style={{flexDirection:'row',alignItems:'center',gap:5,paddingVertical:2,alignSelf:'flex-start'}}>
         <Info size={14} color={theme.muted}/>
@@ -380,8 +379,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
           <CalendarDays size={14} color={theme.muted}/> {user.joinedDate?`Ingressou em ${user.joinedDate}`:'Data de ingresso não informada'}</Text>
         {user.location?<Text style={{color:theme.muted}}><MapPin size={14} color={theme.muted}/> {user.location}</Text>:null}
         {user.website?<Text style={{color:theme.muted}}><Link2 size={14} color={theme.muted}/> {user.website}</Text>:null}
-        {user.birthDate?<Text style={{color:theme.muted}}><CalendarDays size={14} color={theme.muted}/> Nasceu em {user.birthDate}</Text>:null}
-      </View>
+              </View>
     </Sheet>
     <Sheet visible={stickerOpen} onClose={()=>setStickerOpen(false)}>
       <View style={{gap:10}}>
