@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, Modal, PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GlassSheetSurface } from './ui';
+import { GlassSheetSurface, useModalMounted } from './ui';
 import { Check, Plus } from 'lucide-react-native';
 import { useTheme } from '@/theme';
 import type { Post } from '@/api/types';
@@ -134,6 +134,7 @@ export function FeedPickerSheet({ visible, active, extraTabs, onClose, onPick, o
   );
 
   const chosenExtras = EXTRA_TABS.filter(t => extras.includes(t.id));
+  const mounted=useModalMounted(visible); if(!mounted) return null;
 
   return (
     <Modal visible={visible} transparent animationType="fade"

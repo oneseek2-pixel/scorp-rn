@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
 import { Bookmark, Heart, MessageCircle, Repeat2, Share as ShareIcon, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
@@ -9,7 +8,7 @@ import { bookmarkPost, likePost, postShareUrl, repostPost, toggleFollow } from '
 import type { Post, User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
 import { useTheme } from '@/theme';
-import { Avatar, Seals } from './ui';
+import { Avatar, Seals, useModalMounted } from './ui';
 import { safePushAfterClose } from '@/state/nav';
 
 /**
@@ -21,7 +20,6 @@ import { safePushAfterClose } from '@/state/nav';
  * compartilhamento são protegidos e toque repetido não alterna 2x.
  */
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
-const safePush = (href: string) => { try { router.push(href as any); } catch {} };
 const safeShare = (message: string) => {
   try { Share.share({ message }).catch(() => {}); } catch {}
 };
@@ -66,7 +64,8 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
   const [lastUri,setLastUri]=useState<string|null>(null);
   if(typeof uri==='string'&&uri&&uri!==lastUri) setLastUri(uri);
   const shownUri=(typeof uri==='string'&&uri)?uri:lastUri;
-  if (!shownUri) return null;
+  const mounted = useModalMounted(!!uri);
+  if (!shownUri || !mounted) return null;
   const close = () => { try { onClose(); } catch {} };
   const isMe = !!state.me && !!user?.id && user.id === state.me.id;
   const goProfile = () => {
@@ -152,7 +151,7 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
                 <X size={24} color="#fff" />
               </Pressable>
               {/* Autor + legenda embaixo à esquerda, sem passar por baixo da lateral */}
-              <View style={{ position: 'absolute', left: 0, right: 84, bottom: 0,
+              <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 84, bottom: 0,
                 paddingLeft: 16, paddingRight: 8, paddingBottom: insets.bottom + 20, gap: 10 }}>
                 {user
                   ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -196,11 +195,11 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
                   : null}
               </View>
               {/* Ações DO LADO: coluna vertical à direita sobre a foto */}
-              <View style={{ position: 'absolute', right: 8, bottom: insets.bottom + 20,
+              <View pointerEvents="box-none" style={{ position: 'absolute', right: 8, bottom: insets.bottom + 20,
                 alignItems: 'center', gap: 12 }}>
                 {post?.id
                   ? btn(<MessageCircle size={24} color="#fff" />, String(num(post.comments) || ''),
-                      () => { close(); safePush(`/post/${encodeURIComponent(post.id)}`); },
+                      () => { close(); safePushAfterClose(`/post/${encodeURIComponent(post.id)}`); },
                       'Comentários')
                   : null}
                 {post?.id

@@ -55,7 +55,7 @@ export default function AoVivo(){
       {state.me?<View style={{flexDirection:'row',gap:12,alignItems:'center',padding:spacing.lg}}>
         <Avatar user={state.me} size={36}/>
         <Text style={{color:theme.muted}}>@{state.me.username}</Text>
-        <GrayBtn label="Meu perfil" onPress={()=>router.push('/(tabs)/perfil' as any)}/></View>:null}
+        <GrayBtn label="Meu perfil" onPress={()=>router.navigate('/(tabs)/perfil' as any)}/></View>:null}
     </ScrollView>
   </SafeAreaView>;
 }

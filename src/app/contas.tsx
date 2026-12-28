@@ -19,7 +19,7 @@ export default function Contas(){
     <ScreenHeader title="Contas"/>
     <ScrollView contentContainerStyle={{paddingBottom:110}}>
       <SectionLabel>CONTA ATUAL</SectionLabel>
-      {me?<Pressable onPress={()=>router.push('/(tabs)/perfil' as any)}
+      {me?<Pressable onPress={()=>router.navigate('/(tabs)/perfil' as any)}
         style={{flexDirection:'row',alignItems:'center',gap:16,paddingHorizontal:spacing.lg,paddingVertical:12}}>
         <Avatar user={me} size={52}/>
         <View style={{flex:1}}>

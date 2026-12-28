@@ -46,7 +46,7 @@ export function FeedVideo({ url, poster, postId, inline = false }:
                   <Play size={31} color="#fff" fill="#fff" style={{ marginLeft: 4 }} />
                 </View>
               </Pressable>
-              <View style={{ position: 'absolute', left: 10, bottom: 10, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
+              <View pointerEvents="none" style={{ position: 'absolute', left: 10, bottom: 10, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
                 <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{hasUrl ? 'Vídeo curto' : 'Vídeo indisponível'}</Text>
               </View>
               {!inline
@@ -151,7 +151,7 @@ function InlinePlayerReady({ src, onAspect }: { src: string; onAspect: (a: numbe
             </View>
           : null}
       </Pressable>
-      <View style={{ position: 'absolute', left: 10, bottom: 10, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, flexDirection: 'row', gap: 4, alignItems: 'center' }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 10, bottom: 10, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, flexDirection: 'row', gap: 4, alignItems: 'center' }}>
         {playing ? <Pause size={13} color="#fff" fill="#fff" /> : null}
         <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>Vídeo</Text>
       </View>

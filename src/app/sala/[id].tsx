@@ -217,7 +217,7 @@ export default function Sala(){
     </View>:null}
     </KeyboardAvoidingView>
     {/* topo flutuante sobre o fundo contínuo — sem barra */}
-    <View style={{position:'absolute',top:insets.top+8,left:spacing.md,right:spacing.md,
+    <View pointerEvents="box-none" style={{position:'absolute',top:insets.top+8,left:spacing.md,right:spacing.md,
       flexDirection:'row',alignItems:'center',gap:8}}>
       <Glass><Pressable onPress={()=>safeBack()} accessibilityLabel="Voltar"
         style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}>

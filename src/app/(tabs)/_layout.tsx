@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { CircleUserRound, Home, Mail, Plus, Search, Users } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,22 +12,21 @@ import { Avatar, GlassSurface } from '@/components/ui';
 const LABELS:Record<string,string>={index:'Início',buscar:'Explorar',amigos:'Amigos',mensagens:'Mensagens',perfil:'Perfil'};
 
 /**
- * Barra inferior robusta (ordem 28/12 16:29): SEMPRE visível e clicável —
- * não some nem encolhe ao rolar (era isso que comia o toque: barra
- * deslocada/invisível interceptando e aba fora da tela). Alvo de toque
- * cheio por aba, rótulo embaixo, pílula suave na ativa, feedback ao
- * apertar. Liquid Glass só muda a superfície (vidro legível, opaco o
- * bastante), nunca a geometria nem o toque. Amigos no centro, Oscix fora.
+ * Barra inferior (ordens 28/12 17:37-17:38): SÓ ÍCONES, sem texto e
+ * SEM destaque/pílula de botão ativo — barra limpa, todos os ícones
+ * iguais. Sempre visível e clicável, alvo de toque cheio por aba,
+ * feedback só enquanto o dedo está apertando. Liquid Glass só muda a
+ * superfície, nunca a geometria nem o toque. Amigos no centro.
  */
 export default function TabsLayout(){
   const {theme,liquidGlass}=useTheme(); const insets=useSafeAreaInsets(); const {state,signedIn}=useAppState();
   const icon=(Icon:any)=>function TabIcon({focused}:{focused:boolean}){
-    return <Icon size={26} color={focused?theme.text:theme.muted} strokeWidth={focused?2.5:1.9}/>;
+    return <Icon size={26} color={theme.text} strokeWidth={2}/>;
   };
   const tabBar=({state:nav,descriptors,navigation}:any)=>(
     <View style={{position:'absolute',left:liquidGlass?12:0,right:liquidGlass?12:0,
         bottom:liquidGlass?insets.bottom+10:0,
-        height:liquidGlass?68:64+insets.bottom,
+        height:liquidGlass?62:58+insets.bottom,
         paddingBottom:liquidGlass?0:insets.bottom,
         borderRadius:liquidGlass?28:0,overflow:'hidden',
         backgroundColor:liquidGlass
@@ -47,17 +46,13 @@ export default function TabsLayout(){
               if(!focused&&!event.defaultPrevented) navigation.navigate(route.name);
             }catch{}
           };
-          const content=options.tabBarIcon?.({focused,color:focused?theme.text:theme.muted,size:26});
+          const content=options.tabBarIcon?.({focused,color:theme.text,size:26});
           return <Pressable key={route.key} onPress={onPress}
             accessibilityRole="tab" accessibilityState={{selected:focused}}
             accessibilityLabel={options.title??label} hitSlop={4}
-            style={({pressed})=>({flex:1,alignItems:'center',justifyContent:'center',gap:3,
-              marginVertical:6,borderRadius:20,
-              backgroundColor:focused?theme.surfaceMuted:'transparent',
-              opacity:pressed?0.65:1,transform:[{scale:pressed?0.94:1}]})}>
+            style={({pressed})=>({flex:1,alignItems:'center',justifyContent:'center',
+              opacity:pressed?0.55:1,transform:[{scale:pressed?0.92:1}]})}>
             {content}
-            <Text numberOfLines={1} style={{color:focused?theme.text:theme.muted,
-              fontSize:10.5,fontWeight:focused?'800':'600'}}>{label}</Text>
           </Pressable>;
         })}
       </View>
@@ -70,12 +65,12 @@ export default function TabsLayout(){
       <Tabs.Screen name="buscar" options={{title:'Explorar',tabBarIcon:icon(Search)}}/>
       <Tabs.Screen name="amigos" options={{title:'Amigos',tabBarIcon:icon(Users)}}/>
       <Tabs.Screen name="mensagens" options={{title:'Mensagens',tabBarIcon:icon(Mail)}}/>
-      <Tabs.Screen name="perfil" options={{title:'Perfil',tabBarIcon:({focused})=>state.me
-        ? <View style={{opacity:focused?1:0.72}}><Avatar user={state.me} size={27}/></View>
-        : <CircleUserRound size={26} color={focused?theme.text:theme.muted}/>}}/>
+      <Tabs.Screen name="perfil" options={{title:'Perfil',tabBarIcon:()=>state.me
+        ? <Avatar user={state.me} size={27}/>
+        : <CircleUserRound size={26} color={theme.text}/>}}/>
     </Tabs>
     {signedIn?<View style={{position:'absolute',right:16,
-        bottom:(liquidGlass?92:80)+insets.bottom}}>
+        bottom:(liquidGlass?86:74)+insets.bottom}}>
       <Pressable onPress={()=>safePush('/compor')} accessibilityLabel="Publicar" hitSlop={8}
         style={({pressed})=>({opacity:pressed?0.8:1,transform:[{scale:pressed?0.94:1}]})}>
         {liquidGlass

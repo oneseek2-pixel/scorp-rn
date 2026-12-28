@@ -9,7 +9,7 @@ import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSequence, with
 import { bookmarkPost, boostPost, deletePost, dislikePost, hidePost, likePost, postShareUrl, reportPost, repostPost, toggleBlockUser, toggleFollow, toggleMuteUser, togglePinPost, votePoll } from '@/api/client';
 import type { Post } from '@/api/types';
 import { spacing, useTheme } from '@/theme';
-import { Avatar, GlassSheetSurface, Seals } from './ui';
+import { Avatar, GlassSheetSurface, Seals, useModalMounted } from './ui';
 import { safePushAfterClose } from '@/state/nav';
 import { FeedVideo } from './FeedVideo';
 import { MediaFullscreen } from './MediaFullscreen';
@@ -53,9 +53,10 @@ function GlassSheet({visible,onClose,children}:
   const {theme}=useTheme(); const insets=useSafeAreaInsets();
   const y=useSharedValue(560);
   React.useEffect(()=>{ if(visible){ y.value=560;
-    y.value=withSpring(0,{damping:26,stiffness:260,mass:0.9}); } },[visible,y]);
+    y.value=withSpring(0,{damping:26,stiffness:260,mass:0.9}); setTimeout(()=>{try{y.value=0;}catch{}},450); } },[visible,y]);
   const anim=useAnimatedStyle(()=>({transform:[{translateY:y.value}]}));
   const close=()=>{ try{ onClose(); }catch{} };
+  const mounted=useModalMounted(visible); if(!mounted) return null;
   return <Modal visible={visible} transparent animationType="fade"
       onRequestClose={close} statusBarTranslucent>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'}
@@ -113,7 +114,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
   const doRepost=()=>once('repost',async()=>{ if(!post?.id) return;
     const next=!reposted; setReposted(next); setReposts(v=>Math.max(0,v+(next?1:-1)));
     try{ await repostPost(post.id); }catch(e:any){ setReposted(!next); setReposts(v=>Math.max(0,v+(next?-1:1))); notify(typeof e?.message==='string'?e.message:'Não foi possível repostar agora.'); } });
-  const pan=Gesture.Pan().enabled(swipeGestures).activeOffsetX([-40,40]).failOffsetY([-12,12])
+  const pan=Gesture.Pan().enabled(swipeGestures).activeOffsetX([-64,64]).failOffsetY([-16,16])
     .onUpdate(e=>{ x.value=Math.max(-96,Math.min(96,e.translationX)); })
     // eslint-disable-next-line react-hooks/refs -- handlers do gesto, não render
     .onEnd(e=>{ if(e.translationX>72) runOnJS(doLike)(); else if(e.translationX<-72) runOnJS(doRepost)(); x.value=withSpring(0); });
@@ -248,7 +249,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
               {q.videoUrl?<FeedVideo url={q.videoUrl} poster={q.imageUrl} postId={q.id}/>
                 :q.imageUrl?<Pressable onPress={()=>{ if(!modal) setLightbox(q.imageUrl??null); }}><Image source={{uri:q.imageUrl}} style={{width:'100%',aspectRatio:16/9,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>:null}
             </Pressable>; })():null}
-          {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',height:36,marginTop:8}}>
+          {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',height:44,marginTop:4}}>
             {action(<MessageCircle size={19} color={theme.muted}/>,num(post.comments),openPost,'Comentar')}
             {action(<Repeat2 size={20} color={reposted?'#1FA37A':theme.muted}/>,reposts,()=>openModal('repost'),'Repostar')}
             {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}

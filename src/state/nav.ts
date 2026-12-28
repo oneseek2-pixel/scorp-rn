@@ -21,7 +21,10 @@ export function safeBack() {
  */
 export function safePush(path: string) {
   try {
-    router.push(path as any);
+    // Rota de aba nunca empilha uma segunda cópia das abas (barra
+    // duplicada, voltar confuso, toque parecendo morto): navega nela.
+    if (path.startsWith('/(tabs)')) router.navigate(path as any);
+    else router.push(path as any);
   } catch {
     try { router.replace('/(tabs)' as any); } catch {}
   }
@@ -45,16 +48,20 @@ export function safeReplace(path: string) {
  * que fechou pode desmontar antes de ele disparar (ex.: menu).
  */
 let pendingNav: ReturnType<typeof setTimeout> | null = null;
-let navLockedUntil = 0;
+let lastNavPath = '';
+let lastNavAt = 0;
 function scheduleAfterClose(path: string, replace: boolean) {
   const now = Date.now();
-  if (pendingNav || now < navLockedUntil) return;
-  navLockedUntil = now + 500;
+  // Só ignora o MESMO toque repetido em <350ms. Toque diferente nunca
+  // é descartado (era a sensação de "clico e não funciona"): o último
+  // toque vence e substitui a navegação pendente.
+  if (path === lastNavPath && now - lastNavAt < 350) return;
+  lastNavPath = path; lastNavAt = now;
   if (pendingNav) clearTimeout(pendingNav);
   pendingNav = setTimeout(() => {
     pendingNav = null;
     if (replace) safeReplace(path); else safePush(path);
-  }, 180);
+  }, 160);
 }
 export function safePushAfterClose(path: string) { scheduleAfterClose(path, false); }
 export function safeReplaceAfterClose(path: string) { scheduleAfterClose(path, true); }

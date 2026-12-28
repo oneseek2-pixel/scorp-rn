@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming,
 } from 'react-native-reanimated';
-import { Avatar, EmptyState, GlassSheetSurface, Seals } from '@/components/ui';
+import { Avatar, EmptyState, GlassSheetSurface, Seals, useModalMounted } from '@/components/ui';
 import { bookmarkPost, createPost, likePost, postShareUrl, repostPost, toggleFollow } from '@/api/client';
 import { playableVideoUri } from '@/api/videoSource';
 import { useAppState } from '@/state/AppState';
@@ -56,10 +56,11 @@ function GlassSheet({ visible, onClose, children }: {
   const insets = useSafeAreaInsets();
   const y = useSharedValue(560);
   useEffect(() => {
-    if (visible) { y.value = 560; y.value = withSpring(0, { damping: 26, stiffness: 260, mass: 0.9 }); }
+    if (visible) { y.value = 560; y.value = withSpring(0, { damping: 26, stiffness: 260, mass: 0.9 }); setTimeout(()=>{try{y.value=0;}catch{}},450); }
   }, [visible, y]);
   const anim = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   const close = () => { try { onClose(); } catch {} };
+  const mounted = useModalMounted(visible); if (!mounted) return null;
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -290,7 +291,7 @@ function ShortItem({ item, height, active, near, onComments }: {
           </Animated.View>
         : null}
       {/* Autor + legenda embaixo à esquerda, sem passar por baixo da lateral */}
-      <View style={{
+      <View pointerEvents="box-none" style={{
         position: 'absolute', left: 0, right: 84, bottom: 0,
         paddingLeft: spacing.lg, paddingRight: spacing.sm,
         paddingBottom: insets.bottom + 20, gap: 10,
@@ -340,7 +341,7 @@ function ShortItem({ item, height, active, near, onComments }: {
           : null}
       </View>
       {/* Ações DO LADO: coluna vertical à direita sobre o vídeo, igual ao site */}
-      <View style={{
+      <View pointerEvents="box-none" style={{
         position: 'absolute', right: 8, bottom: insets.bottom + 20,
         alignItems: 'center', gap: 12,
       }}>

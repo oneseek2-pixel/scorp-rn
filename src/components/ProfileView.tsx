@@ -329,11 +329,11 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   const nameOpacity=scrollY.interpolate({inputRange:[150,220],outputRange:[0,1],extrapolate:'clamp'});
   const avatarScale=scrollY.interpolate({inputRange:[130,200],outputRange:[0.72,1],extrapolate:'clamp'});
   return <View style={{flex:1,backgroundColor:theme.bg}}>
-    <FlatList data={shown} keyExtractor={(p,i)=>String(p?.id??i)} ListHeaderComponent={header} contentContainerStyle={{paddingBottom:110}}
+    <FlatList data={shown} keyExtractor={(p,i)=>String(p?.id??i)} ListHeaderComponent={header} contentContainerStyle={{paddingBottom:140}}
       windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
       scrollEventThrottle={16}
       onScroll={e=>{ const y=e.nativeEvent.contentOffset.y; scrollY.setValue(y);
-        setScrolled(prev=>prev?y>120:y>150); }}
+        setScrolled(prev=>prev?y>150:y>180); }}
       renderItem={({item})=><PostCard post={item} onActionError={setMsg}/>}
       ListEmptyComponent={<EmptyState title={`Nenhum item em ${cat}`}
         body={cat==='Posts'?'Quando houver posts aqui, eles aparecem nesta lista.':`Nada em ${cat} por enquanto.`}/>}/>

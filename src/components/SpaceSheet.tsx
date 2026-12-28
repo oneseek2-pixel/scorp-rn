@@ -8,7 +8,7 @@ import { approveSpeaker, endSpace, joinSpace, leaveSpace, removeSharedPost, requ
 import type { User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
-import { Avatar, GlassSheetSurface, Seals } from './ui';
+import { Avatar, GlassSheetSurface, Seals, useModalMounted } from './ui';
 import { safePushAfterClose } from '@/state/nav';
 import { GrayBtn, Notice, SectionLabel } from './common';
 
@@ -30,9 +30,10 @@ function GlassSheet({ visible=true, onClose, children }: { visible?: boolean; on
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const y = useSharedValue(560);
-  useEffect(() => { y.value = withSpring(0, { damping: 26, stiffness: 260, mass: 0.9 }); }, [y]);
+  useEffect(() => { y.value = withSpring(0, { damping: 26, stiffness: 260, mass: 0.9 }); setTimeout(()=>{try{y.value=0;}catch{}},450); }, [y]);
   const anim = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   const close = () => { try { onClose(); } catch {} };
+  const mounted = useModalMounted(visible); if (!mounted) return null;
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}

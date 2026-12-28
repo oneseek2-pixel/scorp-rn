@@ -81,7 +81,7 @@ export default function Configuracoes(){
             style={{flex:1,color:A.text,paddingVertical:14,fontSize:fs(15),borderWidth:0}}/>
         </View>
       </View>
-      <Pressable onPress={()=>router.push('/(tabs)/perfil' as any)} accessibilityRole="button"
+      <Pressable onPress={()=>router.navigate('/(tabs)/perfil' as any)} accessibilityRole="button"
         style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:12,backgroundColor:A.field,
           borderRadius:14,borderWidth:0,marginHorizontal:spacing.lg,marginBottom:8,
           paddingHorizontal:16,paddingVertical:12,opacity:pressed?0.55:1})}>

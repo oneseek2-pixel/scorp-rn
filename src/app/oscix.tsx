@@ -116,7 +116,7 @@ async function askKilo(turns: Turn[]): Promise<string> {
   const data = await fetchJson('https://api.kilo.ai/api/gateway/v1/chat/completions', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: 'kilo-auto/free', messages: turns, max_tokens: 2000 }),
-  }, 90000);
+  }, 30000);
   const text = chatText(data);
   if (!text) throw new Error('resposta vazia');
   return text;
@@ -482,8 +482,7 @@ export default function OscixScreen() {
         text: 'Não consegui responder agora: a rota grátis e a pesquisa falharam. Confere a conexão e tenta de novo.',
       };
     }
-    persistMsgs([...history, answer]);
-    setBusy(false);
+    try { persistMsgs([...history, answer]); } finally { setBusy(false); }
   };
 
   const tabBarH = liquidGlass ? 64 + insets.bottom + 12 : 64 + insets.bottom;

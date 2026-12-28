@@ -137,8 +137,8 @@ export default function Carteira() {
       at: new Date().toISOString(), status: 'pendente',
     };
     const next = { ...program, withdrawals: [withdrawal, ...program.withdrawals] };
-    await saveProgram(me.id, next);
-    setProgram(next); setBusy(false); setSacarOpen(false);
+    try { await saveProgram(me.id, next); } finally { setBusy(false); }
+    setProgram(next); setSacarOpen(false);
     setAmount(''); setPixKey(''); setMsgOk(true);
     setMsg('Solicitação de saque registrada como pendente neste aparelho. No teste nenhum Pix é enviado e nenhum dinheiro real sai.');
   };

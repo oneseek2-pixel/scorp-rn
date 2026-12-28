@@ -170,7 +170,7 @@ export default function Conversa(){
     </View>
     </KeyboardAvoidingView>
     {/* topo flutuante sobre o fundo contínuo — sem barra */}
-    <View style={{position:'absolute',top:insets.top+8,left:spacing.md,right:spacing.md,
+    <View pointerEvents="box-none" style={{position:'absolute',top:insets.top+8,left:spacing.md,right:spacing.md,
       flexDirection:'row',alignItems:'center',gap:8}}>
       {circleBtn('Voltar',<ChevronLeft size={22} color={theme.text}/>,()=>safeBack())}
       <Glass style={{flex:1}}>

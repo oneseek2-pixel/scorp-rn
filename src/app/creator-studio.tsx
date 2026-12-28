@@ -72,7 +72,7 @@ export default function CreatorStudio(){
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Creator Studio" subtitle={`@${me.username}`}/>
     <ScrollView contentContainerStyle={{padding:spacing.lg,gap:20,paddingBottom:48,maxWidth:560,width:'100%',alignSelf:'center'}}>
-      <Pressable onPress={()=>router.push('/(tabs)/perfil' as any)} accessibilityRole="button"
+      <Pressable onPress={()=>router.navigate('/(tabs)/perfil' as any)} accessibilityRole="button"
         style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:12,opacity:pressed?0.6:1})}>
         <Avatar user={me} size={48}/>
         <View style={{flex:1,gap:1}}>

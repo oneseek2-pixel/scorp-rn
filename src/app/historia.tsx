@@ -79,7 +79,7 @@ export default function Historia(){
           <View style={{flex:1}}><GrayButton label="Criar conta" primary
             onPress={()=>router.push('/cadastro' as any)}/></View>
           <View style={{flex:1}}><GrayButton label="Explorar"
-            onPress={()=>router.push('/(tabs)/buscar' as any)}/></View>
+            onPress={()=>router.navigate('/(tabs)/buscar' as any)}/></View>
         </View>
       </View>
     </ScrollView>

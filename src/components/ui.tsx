@@ -178,12 +178,27 @@ export function SkeletonPosts({count=3}:{count?:number}){
  * baixo, rolagem quando o conteúdo é alto, fecha ao tocar fora ou no
  * voltar do Android. Um modal por vez: quem chama usa estado único.
  */
+/** Modal só existe na árvore enquanto aberto (+250ms do fade de fechar).
+ * Dezenas de Modal montados invisíveis (um por post da lista) pesam e,
+ * no Android, janela fantasma de modal fechado come toque da tela. */
+export function useModalMounted(visible:boolean){
+  const [mounted,setMounted]=useState(visible);
+  useEffect(()=>{
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- montar modal ao abrir
+    if(visible){ setMounted(true); return; }
+    const t=setTimeout(()=>setMounted(false),250);
+    return ()=>clearTimeout(t);
+  },[visible]);
+  return mounted||visible;
+}
 export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>void;children:React.ReactNode}){
   const {theme}=useTheme(); const insets=useSafeAreaInsets();
+  const mounted=useModalMounted(visible);
   const y=useSharedValue(560);
-  useEffect(()=>{ if(visible){ try{ y.value=560; y.value=withSpring(0,{damping:26,stiffness:260,mass:0.9}); }
+  useEffect(()=>{ if(visible){ try{ y.value=560; y.value=withSpring(0,{damping:26,stiffness:260,mass:0.9}); setTimeout(()=>{try{y.value=0;}catch{}},450); }
     catch{ try{ y.value=0; }catch{} } } },[visible,y]);
   const anim=useAnimatedStyle(()=>({transform:[{translateY:y.value}]}));
+  if(!mounted) return null;
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={0} style={{flex:1,justifyContent:'flex-end'}}>
       <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:theme.overlay}}
