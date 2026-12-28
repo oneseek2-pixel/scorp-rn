@@ -113,7 +113,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
   const doRepost=()=>once('repost',async()=>{ if(!post?.id) return;
     const next=!reposted; setReposted(next); setReposts(v=>Math.max(0,v+(next?1:-1)));
     try{ await repostPost(post.id); }catch(e:any){ setReposted(!next); setReposts(v=>Math.max(0,v+(next?-1:1))); notify(typeof e?.message==='string'?e.message:'Não foi possível repostar agora.'); } });
-  const pan=Gesture.Pan().enabled(swipeGestures).activeOffsetX([-24,24]).failOffsetY([-16,16])
+  const pan=Gesture.Pan().enabled(swipeGestures).activeOffsetX([-40,40]).failOffsetY([-12,12])
     .onUpdate(e=>{ x.value=Math.max(-96,Math.min(96,e.translationX)); })
     // eslint-disable-next-line react-hooks/refs -- handlers do gesto, não render
     .onEnd(e=>{ if(e.translationX>72) runOnJS(doLike)(); else if(e.translationX<-72) runOnJS(doRepost)(); x.value=withSpring(0); });
@@ -134,9 +134,9 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
         style={{color:theme.muted,fontSize:13,width:32,fontVariant:['tabular-nums']}}>{fmt(count)}</Text>:null}
     </Pressable>);
   return <View style={{backgroundColor:theme.bg}}>
-    <Animated.View style={[{position:'absolute',left:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},likeBox]}>
+    <Animated.View pointerEvents="none" style={[{position:'absolute',left:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},likeBox]}>
       <Heart size={22} color={likeColor} fill={likeColor}/></Animated.View>
-    <Animated.View style={[{position:'absolute',right:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},repostBox]}>
+    <Animated.View pointerEvents="none" style={[{position:'absolute',right:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},repostBox]}>
       <Repeat2 size={22} color="#1FA37A"/></Animated.View>
     <GestureDetector gesture={pan}>
       <Animated.View style={[{flexDirection:'row',gap:10,paddingHorizontal:16,paddingVertical:18,backgroundColor:theme.bg},cardAnim]}>
@@ -262,7 +262,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
     </GestureDetector>
     {/* Um modal por vez: menu/compartilhar/repostar/confirmação
         trocam o conteúdo da mesma folha de vidro transparente. */}
-    {modal?<GlassSheet visible onClose={()=>{ setModal(null); setConfirm(null); }}>
+    <GlassSheet visible={!!modal} onClose={()=>{ setModal(null); setConfirm(null); }}>
       {modal==='menu'?<View style={{gap:4}}>
         <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>Opções do post · @{post.author?.username??''}</Text>
         {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
@@ -337,8 +337,8 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
           <Text style={{color:theme.text,fontWeight:'600',fontSize:15}}>Cancelar</Text>
         </Pressable>
       </View>:null}
-    </GlassSheet>:null}
-    {lightbox&&!modal?<MediaFullscreen uri={lightbox} user={post.author??null} post={post} onClose={()=>setLightbox(null)}/>:null}
+    </GlassSheet>
+    <MediaFullscreen uri={modal?null:lightbox} user={post.author??null} post={post} onClose={()=>setLightbox(null)}/>
   </View>;
   function shareOpt(icon:React.ReactNode,label:string,message:string|null){
     return <Pressable key={label} onPress={()=>{ setModal(null);

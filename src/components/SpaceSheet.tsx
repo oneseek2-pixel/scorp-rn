@@ -26,7 +26,7 @@ function withAlpha(color: string, alpha: number): string {
   const n = parseInt(m[1], 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 }
-function GlassSheet({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+function GlassSheet({ visible=true, onClose, children }: { visible?: boolean; onClose: () => void; children: React.ReactNode }) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const y = useSharedValue(560);
@@ -34,7 +34,7 @@ function GlassSheet({ onClose, children }: { onClose: () => void; children: Reac
   const anim = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   const close = () => { try { onClose(); } catch {} };
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
@@ -73,14 +73,17 @@ export function SpaceSheet({spaceId,onClose}:{spaceId:string|null;onClose:()=>vo
     const t=setInterval(safeRefresh,10000); return ()=>clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[spaceId,signedIn]);
-  const space=(state.spaces??[]).find(s=>s?.id===spaceId);
+  const [lastSpaceId,setLastSpaceId]=useState<string|null>(spaceId);
+  if(spaceId&&spaceId!==lastSpaceId) setLastSpaceId(spaceId);
+  const effectiveId=spaceId??lastSpaceId;
+  const space=(state.spaces??[]).find(s=>s?.id===effectiveId);
   const byId=(pid?:string|null)=>pid?(state.users??[]).find(u=>u?.id===pid):undefined;
   const run=async(fn:()=>Promise<string>)=>{ if(busy) return; setBusy(true);
     try{ const m=await fn(); setNotice(typeof m==='string'&&m?m:null); safeRefresh(); }
     catch(e:any){ setNotice(typeof e?.message==='string'?e.message:'Não foi possível agora.'); }
     finally{ setBusy(false); } };
-  if(!spaceId) return null;
-  if(!space) return <GlassSheet onClose={onClose}><View style={{gap:12}}>
+  if(!effectiveId) return <GlassSheet visible={false} onClose={onClose}><View/></GlassSheet>;
+  if(!space) return <GlassSheet visible={!!spaceId} onClose={onClose}><View style={{gap:12}}>
     <Text style={{color:theme.text,fontWeight:'800',fontSize:19}}>Space</Text>
     <Text style={{color:theme.muted,lineHeight:20}}>Carregando a sala… se ela foi encerrada, volte para Spaces.</Text>
     <GrayBtn label="Fechar" onPress={()=>{ try{ onClose(); }catch{} }}/></View></GlassSheet>;
@@ -105,7 +108,7 @@ export function SpaceSheet({spaceId,onClose}:{spaceId:string|null;onClose:()=>vo
         <Text style={{color:theme.text,fontWeight:'700',fontSize:13}} numberOfLines={1}>{u.name??'Scorp'}</Text><Seals user={u}/></View>
       <Text style={{color:theme.muted,fontSize:13}}>{role}</Text>
     </Pressable>);
-  return <GlassSheet onClose={onClose}>
+  return <GlassSheet visible={!!spaceId} onClose={onClose}>
     {mode==='main'?<View style={{gap:12}}>
       <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
         {live?<View style={{width:9,height:9,borderRadius:5,backgroundColor:'#E5484D'}}/>:null}

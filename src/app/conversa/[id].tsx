@@ -273,6 +273,6 @@ export default function Conversa(){
             else setModal('confirmBlock'); },true)}
       </View>:null}
     </Sheet>
-    {full&&!modal?<MediaFullscreen uri={full} user={conv?.user} onClose={()=>setFull(null)}/>:null}
+    <MediaFullscreen uri={modal?null:full} user={conv?.user} onClose={()=>setFull(null)}/>
   </View>;
 }

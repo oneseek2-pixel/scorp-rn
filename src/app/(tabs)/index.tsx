@@ -129,12 +129,12 @@ export default function Home() {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => refresh()} tintColor={theme.muted} />}
         renderItem={({ item }) => <PostCard post={item} onActionError={setNotice} feed />}
         ListEmptyComponent={<EmptyState title={emptyTitle} body={emptyBody} />} />}
-    {picker ? <FeedPickerSheet visible active={cat} extraTabs={extraTabs}
+    <FeedPickerSheet visible={picker} active={cat} extraTabs={extraTabs}
       onClose={() => setPicker(false)}
       onPick={c => { setPicker(false); setCat(c); requestAnimationFrame(scrollTop); }}
       onToggleExtra={toggleExtra}
       onOpenRoute={route => { setPicker(false); safePushAfterClose(route); }}
-      onTop={() => { setPicker(false); scrollTop(); }} /> : null}
+      onTop={() => { setPicker(false); scrollTop(); }} />
     <SpaceSheet spaceId={spaceId} onClose={() => setSpaceId(null)} />
   </SafeAreaView>;
 }

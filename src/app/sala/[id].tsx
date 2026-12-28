@@ -299,6 +299,6 @@ export default function Sala(){
         {members.length>30?<Text style={{color:theme.muted,fontSize:13,paddingTop:4}}>e mais {members.length-30} membros</Text>:null}
       </View>:null}
     </Sheet>
-    {full&&!modal?<MediaFullscreen uri={full} onClose={()=>setFull(null)}/>:null}
+    <MediaFullscreen uri={modal?null:full} onClose={()=>setFull(null)}/>
   </View>;
 }

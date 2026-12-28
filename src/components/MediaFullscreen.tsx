@@ -61,7 +61,12 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
   const following = followOverride && user?.id && followOverride.userId === user.id
     ? followOverride.value : followingDerived;
   useEffect(() => () => { if (tapTimer.current) clearTimeout(tapTimer.current); }, []);
-  if (!uri || typeof uri !== 'string') return null;
+  // Modal nunca desmonta aberto (janela fantasma comendo toque no Android):
+  // guarda a ultima uri e fecha com visible=false.
+  const [lastUri,setLastUri]=useState<string|null>(null);
+  if(typeof uri==='string'&&uri&&uri!==lastUri) setLastUri(uri);
+  const shownUri=(typeof uri==='string'&&uri)?uri:lastUri;
+  if (!shownUri) return null;
   const close = () => { try { onClose(); } catch {} };
   const isMe = !!state.me && !!user?.id && user.id === state.me.id;
   const goProfile = () => {
@@ -122,14 +127,14 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
   );
   const text = caption ?? post?.text;
   return (
-    <Modal visible transparent={false} animationType="fade" onRequestClose={close} statusBarTranslucent>
+    <Modal visible={!!uri} transparent={false} animationType="fade" onRequestClose={close} statusBarTranslucent>
       <View style={{ flex: 1, backgroundColor: '#000' }}>
         <ScrollView style={{ flex: 1 }}
           contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center' }}
           maximumZoomScale={4} minimumZoomScale={1} centerContent
           showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
           <Pressable onPress={onTapPhoto} accessibilityLabel="Foto em tela cheia">
-            <Image source={{ uri }} style={{ width: win.width, height: win.height }} contentFit="contain" />
+            <Image source={{ uri: shownUri }} style={{ width: win.width, height: win.height }} contentFit="contain" />
           </Pressable>
         </ScrollView>
         {heartAt
@@ -226,7 +231,7 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
                       }), 'Salvar')
                   : null}
                 {btn(<ShareIcon size={23} color="#fff" />, 'Enviar',
-                  () => safeShare(post?.id ? postShareUrl(post.id) : uri), 'Compartilhar')}
+                  () => safeShare(post?.id ? postShareUrl(post.id) : shownUri), 'Compartilhar')}
               </View>
             </>
           : null}

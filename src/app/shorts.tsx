@@ -481,7 +481,7 @@ export default function Shorts() {
       </Text>
 
       {/* Comentários por cima do vídeo, vidro transparente, um modal só */}
-      {commentsFor ? <GlassSheet visible onClose={() => { setCommentsFor(null); setNotice(null); }}>
+      <GlassSheet visible={!!commentsFor} onClose={() => { setCommentsFor(null); setNotice(null); }}>
         <View style={{ gap: 12 }}>
           <Text style={{ color: theme.text, fontWeight: '700', fontSize: 17 }}>
             Comentários{replies.length ? ` · ${replies.length}` : ''}
@@ -543,7 +543,7 @@ export default function Shorts() {
               </Pressable>
             : null}
         </View>
-      </GlassSheet> : null}
+      </GlassSheet>
     </View>
   );
 }
