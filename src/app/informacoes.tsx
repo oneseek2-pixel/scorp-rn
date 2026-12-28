@@ -13,7 +13,7 @@ export default function Informacoes(){
   const {theme}=useTheme(); const {refresh,signedIn}=useAppState();
   const [subject,setSubject]=useState(''); const [message,setMessage]=useState('');
   const [notice,setNotice]=useState<string|null>(null); const [busy,setBusy]=useState(false);
-  useEffect(()=>{ refresh(true); },[]);
+  useEffect(()=>{ refresh(true); },[refresh]);
   const block=(title:string,body:string)=><View key={title} style={{paddingHorizontal:spacing.lg,paddingVertical:12,gap:4}}>
     <Text style={{color:theme.text,fontWeight:'800',fontSize:15.5}}>{title}</Text>
     <Text style={{color:theme.muted,lineHeight:20}}>{body}</Text></View>;

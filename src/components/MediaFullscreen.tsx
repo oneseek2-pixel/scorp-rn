@@ -23,22 +23,26 @@ export function MediaFullscreen({uri,user,post,caption,onClose}:
   const [liked,setLiked]=useState(!!post?.liked); const [likes,setLikes]=useState(post?.likes??0);
   const [reposted,setReposted]=useState(!!post?.reposted); const [reposts,setReposts]=useState(post?.reposts??0);
   const [saved,setSaved]=useState(!!post?.bookmarked);
-  const [following,setFollowing]=useState(false);
   const lastTap=useRef(0); const tapTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const [heartAt,setHeartAt]=useState<{x:number;y:number}|null>(null);
   const heartScale=useSharedValue(0); const heartOpacity=useSharedValue(0);
   const heartAnim=useAnimatedStyle(()=>({opacity:heartOpacity.value,transform:[{scale:heartScale.value}]}));
-  React.useEffect(()=>{ setLiked(!!post?.liked); setLikes(post?.likes??0);
-    setReposted(!!post?.reposted); setReposts(post?.reposts??0); setSaved(!!post?.bookmarked); },[post?.id]);
-  React.useEffect(()=>{ if(user&&state.me)
-    setFollowing((state.followEdges[state.me.id]??[]).includes(user.id)); },[user?.id,state.me?.id,state.followEdges]);
+  const [seenPostId,setSeenPostId]=useState(post?.id);
+  if(seenPostId!==post?.id){ setSeenPostId(post?.id);
+    setLiked(!!post?.liked); setLikes(post?.likes??0);
+    setReposted(!!post?.reposted); setReposts(post?.reposts??0); setSaved(!!post?.bookmarked); }
+  const [followOverride,setFollowOverride]=useState<{userId:string;value:boolean}|null>(null);
+  const followingDerived=!!user&&!!state.me&&(state.followEdges[state.me.id]??[]).includes(user.id);
+  const following=followOverride&&user&&followOverride.userId===user.id
+    ?followOverride.value:followingDerived;
   if(!uri) return null;
   const isMe=!!state.me&&user?.id===state.me.id;
   const goProfile=()=>{ if(user?.username){ onClose(); router.push(`/perfil/${user.username}` as any); } };
   const doFollow=async()=>{ if(!user) return;
     if(!signedIn){ onClose(); return router.push('/login' as any); }
-    const next=!following; setFollowing(next);
-    try{ await toggleFollow(user.id); refresh(true); }catch{ setFollowing(!next); } };
+    const next=!following; setFollowOverride({userId:user.id,value:next});
+    try{ await toggleFollow(user.id); refresh(true); }
+    catch{ setFollowOverride({userId:user.id,value:!next}); } };
   const doLike=async(onlyLike=false)=>{ if(!post||(onlyLike&&liked)) return;
     const next=!liked; setLiked(next); setLikes(v=>v+(next?1:-1));
     try{ await likePost(post.id); }catch{ setLiked(!next); setLikes(v=>v+(next?-1:1)); } };

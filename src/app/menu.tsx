@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { safeBack } from '@/state/nav';
-import { BadgeCheck, History, LayoutDashboard, List, LogOut, Newspaper, Settings, Sparkles, User, Users, X } from 'lucide-react-native';
+import { BadgeCheck, History, LayoutDashboard, List, LogOut, Newspaper, Settings, Sparkles, User, Users, UsersRound, Wallet, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logout } from '@/api/client';
 import { Avatar, ConfirmSheet, Seals } from '@/components/ui';
@@ -70,10 +70,10 @@ export default function Menu(){
         {item(List,'Listas','/listas')}
         {item(Users,'Amigos','/(tabs)/amigos')}
         {item(Sparkles,'Oscix','/oscix')}
-        {item(Users,'Comunidades','/comunidades')}
+        {item(UsersRound,'Comunidades','/comunidades')}
         {item(History,'História','/historia')}
         {item(LayoutDashboard,'Creator Studio','/creator-studio')}
-        {item(LayoutDashboard,'Carteira','/carteira')}
+        {item(Wallet,'Carteira','/carteira')}
         {item(Settings,'Configurações e privacidade','/configuracoes')}
         {item(LogOut,'Sair')}
       </ScrollView>

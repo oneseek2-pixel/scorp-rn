@@ -10,10 +10,13 @@ import { deleteMessage, markConversationRead, reactMessage, sendMessage, toggleB
 import type { Message } from '@/api/types';
 import { Avatar, EmptyState, Seals, Sheet } from '@/components/ui';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
+import { FeedVideo } from '@/components/FeedVideo';
 import { useAppState } from '@/state/AppState';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { radius, spacing, useTheme } from '@/theme';
 
+const pendingId = () => `pending-${Date.now()}`;
+const mediaName = (ext:string) => `dm-${Date.now()}.${ext}`;
 const REACTIONS=['❤️','😂','😮','😢','👍','🔥'];
 type ModalKind=null|'message'|'options'|'details'|'plus'|'call'|'confirmBlock';
 
@@ -44,8 +47,8 @@ export default function Conversa(){
   const [callKind,setCallKind]=useState<'video'|'audio'>('video');
   const [full,setFull]=useState<string|null>(null);
   const [pending,setPending]=useState<Message[]>([]);
-  const listRef=useRef<FlatList>(null);
-  useEffect(()=>{ refresh(true); if(id) markConversationRead(id); },[id]);
+  const listRef=useRef<FlatList>(null); const nearBottom=useRef(true);
+  useEffect(()=>{ refresh(true); if(id) markConversationRead(id); },[id,refresh]);
   const mutedConv=!!state.me&&!!conv?.mutedByIds.includes(state.me.id);
   const mutedUser=!!conv&&state.mutedUserIds.includes(conv.user.id);
   const blockedUser=!!conv&&state.blockedUserIds.includes(conv.user.id);
@@ -55,7 +58,7 @@ export default function Conversa(){
     finally{ setBusy(false); } };
   const send=async()=>{
     if(!text.trim()||!id) return; const body=text.trim(); const replyId=replyTo?.id;
-    const optimistic:Message={id:`pending-${Date.now()}`,text:body,mine:true,
+    const optimistic:Message={id:pendingId(),text:body,mine:true,
       createdAt:new Date().toISOString(),reactions:[],replyToId:replyId};
     setPending(prev=>[...prev,optimistic]);
     setText(''); setReplyTo(null); setBusy(true); setNotice(null);
@@ -74,7 +77,7 @@ export default function Conversa(){
     setBusy(true); setNotice(isVideo?'Enviando vídeo…':'Enviando foto…');
     try{
       const url=await uploadMedia(a.uri,a.mimeType??(isVideo?'video/mp4':'image/jpeg'),
-        a.fileName??`dm-${Date.now()}.${isVideo?'mp4':'jpg'}`);
+        a.fileName??mediaName(isVideo?'mp4':'jpg'));
       await sendMessage(id,text.trim(),{mediaUrl:url,mediaType:isVideo?'video':'image',replyToId:replyTo?.id});
       setText(''); setReplyTo(null); setNotice(null); await refresh(true);
     }catch(e:any){ setNotice(e?.message??'Não foi possível enviar a mídia agora.'); }
@@ -94,7 +97,10 @@ export default function Conversa(){
   return <View style={{flex:1,backgroundColor:theme.bg}}>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={{flex:1}}>
     <FlatList ref={listRef} data={[...(conv?.messages??[]),...pending]} keyExtractor={m=>m.id}
-      onContentSizeChange={()=>listRef.current?.scrollToEnd({animated:true})}
+      onScroll={e=>{ const {contentOffset,contentSize,layoutMeasurement}=e.nativeEvent;
+        nearBottom.current=contentSize.height-contentOffset.y-layoutMeasurement.height<160; }}
+      scrollEventThrottle={64}
+      onContentSizeChange={()=>{ if(nearBottom.current) listRef.current?.scrollToEnd({animated:true}); }}
       contentContainerStyle={{paddingHorizontal:spacing.lg,paddingTop:insets.top+72,paddingBottom:16,gap:12,flexGrow:1}}
       renderItem={({item})=>{ const q=quoted(item);
         const grouped:Record<string,number>={};
@@ -116,10 +122,7 @@ export default function Conversa(){
                   ?<Pressable onPress={()=>setFull(item.mediaUrl!)}>
                     <Image source={{uri:item.mediaUrl}} style={{width:220,height:220,borderRadius:14,backgroundColor:theme.surfaceMuted}} contentFit="cover"/></Pressable>:null}
                 {item.mediaUrl&&item.mediaType==='video'
-                  ?<Pressable onPress={()=>router.push('/shorts' as any)}
-                    style={{width:220,height:140,borderRadius:14,backgroundColor:'#000',alignItems:'center',justifyContent:'center'}}>
-                    <Text style={{color:'#fff',fontWeight:'800'}}>Vídeo</Text>
-                    <Text style={{color:'rgba(255,255,255,0.7)',fontSize:12.5}}>Toque para ver em vídeos curtos</Text></Pressable>:null}
+                  ?<View style={{width:220}}><FeedVideo url={item.mediaUrl} inline/></View>:null}
                 {item.text?<Text style={{color:item.mine?theme.bg:theme.text,lineHeight:20}}>{item.text}</Text>:null}
               </>}
           </Pressable>

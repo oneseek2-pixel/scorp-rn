@@ -15,14 +15,14 @@ export default function Spaces(){
   const {theme}=useTheme(); const {state,refresh,signedIn}=useAppState();
   const [tab,setTab]=useState('Ao vivo'); const [notice,setNotice]=useState<string|null>(null);
   const [open,setOpen]=useState(false); const [spaceId,setSpaceId]=useState<string|null>(null); const [title,setTitle]=useState(''); const [busy,setBusy]=useState(false);
-  useEffect(()=>{ refresh(true); },[]);
+  useEffect(()=>{ refresh(true); },[refresh]);
   const list=state.spaces.filter(s=>tab==='Ao vivo'?s.status==='live':s.status!=='live');
   const run=async(fn:()=>Promise<string>)=>{ setBusy(true);
     try{ setNotice(await fn()); await refresh(true); }catch(e:any){ setNotice(e?.message??'Não foi possível agora.'); }
     finally{ setBusy(false); } };
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Spaces" right={signedIn?<Pressable onPress={()=>setOpen(true)} hitSlop={8}
-      style={{backgroundColor:theme.button,borderRadius:999,padding:8}}><Plus size={20} color={theme.text}/></Pressable>:undefined}/>
+      style={{backgroundColor:theme.publish,borderRadius:999,padding:8}}><Plus size={20} color={theme.publishText}/></Pressable>:undefined}/>
     <Tabs items={['Ao vivo','Gravações']} value={tab} set={setTab}/>
     <View style={{paddingHorizontal:spacing.lg,paddingTop:16}}>
       {signedIn
@@ -32,7 +32,7 @@ export default function Spaces(){
     <Notice text={notice} onClose={()=>setNotice(null)}/>
     <FlatList data={list} keyExtractor={s=>s.id} contentContainerStyle={{paddingBottom:110}}
       renderItem={({item:s})=>{ const host=state.users.find(u=>u.id===s.hostId);
-        return <View style={{paddingHorizontal:spacing.lg,paddingVertical:16,gap:12,borderBottomWidth:0.5,borderBottomColor:theme.border}}>
+        return <View style={{paddingHorizontal:spacing.lg,paddingVertical:16,gap:12}}>
           <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
             <AudioLines size={18} color={theme.text}/>
             <Text style={{color:s.status==='live'?'#E5484D':theme.muted,fontWeight:'800',fontSize:12}}>{s.status==='live'?'AO VIVO':'ENCERRADO'}</Text>
@@ -50,7 +50,7 @@ export default function Spaces(){
       <Field label="Título" value={title} set={setTitle} ph="Sobre o que vocês vão falar?"/>
       <PrimaryBtn label="Iniciar ao vivo" busy={busy} disabled={!title.trim()} onPress={()=>run(async()=>{
         const id=await createSpace(title.trim()); setOpen(false); setTitle('');
-        setSpaceId(id); return 'Space iniciado ao vivo.'; })}/>
+        setTimeout(()=>setSpaceId(id),380); return 'Space iniciado ao vivo.'; })}/>
     </View></Sheet>
     <SpaceSheet spaceId={spaceId} onClose={()=>setSpaceId(null)}/>
   </SafeAreaView>;

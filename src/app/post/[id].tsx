@@ -29,7 +29,7 @@ export default function PostAberto(){
   const [sort,setSort]=useState<'recentes'|'populares'>('recentes');
   const [sortSheet,setSortSheet]=useState(false);
   const [media,setMedia]=useState<{uri:string;type:'image'|'video';mimeType:string;fileName:string}|null>(null);
-  useEffect(()=>{ refresh(true); if(id) registerView(id); },[id]);
+  useEffect(()=>{ refresh(true); if(id) registerView(id); },[id,refresh]);
   const post=state.allPosts.find(p=>p.id===id);
   const parent=post?.replyToId?state.allPosts.find(p=>p.id===post.replyToId):undefined;
   const replies=state.allPosts.filter(p=>p.replyToId===id)
@@ -75,8 +75,7 @@ export default function PostAberto(){
           Respondendo a @{parent.author.username}</Text>
           <PostCard post={parent} onActionError={setNotice}/></>:null}
         <PostCard post={post} onActionError={setNotice}/>
-        <View style={{paddingHorizontal:spacing.lg,paddingTop:12,gap:12,
-          borderBottomWidth:0.5,borderBottomColor:theme.border,paddingBottom:16}}>
+        <View style={{paddingHorizontal:spacing.lg,paddingTop:12,gap:12,paddingBottom:16}}>
           {post.createdAt?<Text style={{color:theme.muted,fontSize:13.5}}>{fullDate(post.createdAt)}</Text>:null}
           <View style={{flexDirection:'row',flexWrap:'wrap',gap:16}}>
             {stat('Curtidas',post.likes,post.likedByIds)}
@@ -101,7 +100,7 @@ export default function PostAberto(){
         const nested=state.allPosts.filter(p=>p.replyToId===item.id);
         return <View>
           <PostCard post={item} onActionError={setNotice}/>
-          {nested.map(n=><View key={n.id} style={{marginLeft:32,borderLeftWidth:2,borderLeftColor:theme.border}}>
+          {nested.map(n=><View key={n.id} style={{marginLeft:32}}>
             <PostCard post={n} onActionError={setNotice}/></View>)}
         </View>; }}
       ListEmptyComponent={<EmptyState title="Sem respostas ainda" body="Seja a primeira pessoa a responder."/>}/>
@@ -114,7 +113,7 @@ export default function PostAberto(){
         style={{position:'absolute',top:6,left:spacing.lg+104,backgroundColor:'rgba(0,0,0,0.6)',borderRadius:999,padding:4}}>
         <X size={15} color="#fff"/></Pressable>
     </View>:null}
-    <View style={{flexDirection:'row',gap:12,alignItems:'center',padding:spacing.md,borderTopWidth:0.5,borderTopColor:theme.border}}>
+    <View style={{flexDirection:'row',gap:12,alignItems:'center',padding:spacing.md}}>
       <Avatar user={state.me} size={36}/>
       <Pressable onPress={pick} hitSlop={8} accessibilityLabel="Anexar foto ou vídeo">
         <ImagePlus size={24} color={theme.text}/></Pressable>

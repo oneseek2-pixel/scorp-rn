@@ -40,11 +40,11 @@ export default function Artigos() {
     <Pressable key={key} onPress={() => setTab(key)} accessibilityRole="button"
       accessibilityLabel={label} accessibilityState={{ selected: tab === key }}
       style={({ pressed }) => ({
-        backgroundColor: tab === key ? theme.publish : theme.button,
+        backgroundColor: tab === key ? theme.publish : theme.surfaceMuted,
         borderRadius: radius.pill, paddingVertical: 8, paddingHorizontal: 16,
         opacity: pressed ? 0.7 : 1,
       })}>
-      <Text style={{ color: tab === key ? theme.publishText : theme.buttonText, fontWeight: '600', fontSize: 14 }}>
+      <Text style={{ color: tab === key ? theme.publishText : theme.text, fontWeight: '600', fontSize: 14 }}>
         {label}
       </Text>
     </Pressable>

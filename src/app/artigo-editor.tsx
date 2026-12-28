@@ -104,13 +104,13 @@ export default function ArtigoEditor() {
   } as const;
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.modal }}>
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.bg }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: spacing.lg, paddingBottom: 8 }}>
           <Pressable onPress={safeBack} hitSlop={10} accessibilityLabel="Fechar editor">
-            <X size={24} color="#F2F3F5" />
+            <X size={24} color={theme.text} />
           </Pressable>
-          <Text style={{ color: '#F2F3F5', fontWeight: '700', fontSize: 17 }}>Escrever artigo</Text>
+          <Text style={{ color: theme.text, fontWeight: '700', fontSize: 17 }}>Escrever artigo</Text>
         </View>
         <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 16, paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled">
@@ -118,16 +118,16 @@ export default function ArtigoEditor() {
             {label('Capa (URL da imagem, opcional)')}
             <TextInput value={cover} onChangeText={setCover} placeholder="https://…"
               placeholderTextColor={theme.faint} autoCapitalize="none" keyboardType="url"
-              style={[input, { height: 48, backgroundColor: '#34383F', color: '#F2F3F5' }]} />
+              style={[input, { height: 48, backgroundColor: theme.input, color: theme.text }]} />
             <Pressable onPress={pickCover} disabled={busy} accessibilityRole="button"
               accessibilityLabel="Escolher capa da galeria"
               style={({ pressed }) => ({
                 flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start',
-                backgroundColor: '#3A3E45', borderRadius: radius.pill,
+                backgroundColor: theme.surfaceMuted, borderRadius: radius.pill,
                 paddingVertical: 9, paddingHorizontal: 16, opacity: pressed || busy ? 0.6 : 1,
               })}>
-              <ImagePlus size={17} color="#F2F3F5" />
-              <Text style={{ color: '#F2F3F5', fontWeight: '600', fontSize: 13.5 }}>Escolher da galeria</Text>
+              <ImagePlus size={17} color={theme.text} />
+              <Text style={{ color: theme.text, fontWeight: '600', fontSize: 13.5 }}>Escolher da galeria</Text>
             </Pressable>
             {/^https?:\/\//.test(cover.trim())
               ? <Image source={{ uri: cover.trim() }} contentFit="cover"
@@ -138,37 +138,37 @@ export default function ArtigoEditor() {
             {label('Título')}
             <TextInput value={title} onChangeText={setTitle} maxLength={120}
               placeholderTextColor={theme.faint}
-              style={[input, { height: 48, backgroundColor: '#34383F', color: '#F2F3F5' }]} />
+              style={[input, { height: 48, backgroundColor: theme.input, color: theme.text }]} />
           </View>
           <View style={{ gap: 8 }}>
             {label('Texto')}
             <TextInput value={body} onChangeText={setBody} multiline
               placeholderTextColor={theme.faint} textAlignVertical="top"
-              style={[input, { minHeight: 200, paddingVertical: 14, lineHeight: 22, backgroundColor: '#34383F', color: '#F2F3F5' }]} />
+              style={[input, { minHeight: 200, paddingVertical: 14, lineHeight: 22, backgroundColor: theme.input, color: theme.text }]} />
           </View>
           {notice
             ? <Pressable onPress={() => setNotice(null)}>
-                <Text style={{ color: '#B9BFC7', lineHeight: 19 }}>{notice}</Text>
+                <Text style={{ color: theme.muted, lineHeight: 19 }}>{notice}</Text>
               </Pressable>
             : null}
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Pressable onPress={saveDraft} disabled={busy} accessibilityRole="button"
               accessibilityLabel="Salvar rascunho"
               style={({ pressed }) => ({
-                flex: 1, backgroundColor: '#3A3E45', borderRadius: radius.pill, height: 50,
+                flex: 1, backgroundColor: theme.surfaceMuted, borderRadius: radius.pill, height: 50,
                 alignItems: 'center', justifyContent: 'center', opacity: pressed || busy ? 0.6 : 1,
               })}>
-              <Text style={{ color: '#F2F3F5', fontWeight: '600', fontSize: 15 }}>Salvar rascunho</Text>
+              <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15 }}>Salvar rascunho</Text>
             </Pressable>
             <Pressable onPress={publish} disabled={busy} accessibilityRole="button"
               accessibilityLabel="Publicar artigo"
               style={({ pressed }) => ({
-                flex: 1, backgroundColor: '#F2F3F5', borderRadius: radius.pill, height: 50,
+                flex: 1, backgroundColor: theme.publish, borderRadius: radius.pill, height: 50,
                 alignItems: 'center', justifyContent: 'center', opacity: pressed || busy ? 0.6 : 1,
               })}>
               {busy
-                ? <ActivityIndicator color="#17191D" />
-                : <Text style={{ color: '#17191D', fontWeight: '700', fontSize: 15 }}>Publicar</Text>}
+                ? <ActivityIndicator color={theme.publishText} />
+                : <Text style={{ color: theme.publishText, fontWeight: '700', fontSize: 15 }}>Publicar</Text>}
             </Pressable>
           </View>
         </ScrollView>

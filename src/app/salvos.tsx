@@ -6,11 +6,11 @@ import { PostCard } from '@/components/PostCard';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { EmptyState } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
-import { spacing, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 export default function Salvos(){
   const {theme}=useTheme(); const {state,refresh}=useAppState();
   const [notice,setNotice]=useState<string|null>(null);
-  useEffect(()=>{ refresh(true); },[]);
+  useEffect(()=>{ refresh(true); },[refresh]);
   const saved=state.allPosts.filter(p=>p.bookmarked);
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Salvos"/>

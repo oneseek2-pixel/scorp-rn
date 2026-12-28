@@ -13,7 +13,7 @@ import { spacing, useTheme } from '@/theme';
 export default function AoVivo(){
   const {theme}=useTheme(); const {state,refresh,signedIn}=useAppState();
   const [title,setTitle]=useState(''); const [notice,setNotice]=useState<string|null>(null); const [busy,setBusy]=useState(false);
-  useEffect(()=>{ refresh(true); },[]);
+  useEffect(()=>{ refresh(true); },[refresh]);
   const live=state.liveStudio??{};
   const isLive=!!live.isLive&&live.hostId===state.me?.id;
   const liveSpaces=state.spaces.filter(s=>s.status==='live');

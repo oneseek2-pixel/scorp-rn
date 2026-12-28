@@ -11,7 +11,7 @@ import { spacing, useTheme } from '@/theme';
 /** Notificacoes como o site: header 52, abas Todas/Mencoes 50px, vazio com sino. */
 export default function Notificacoes(){
   const {theme}=useTheme(); const {state,error,refresh}=useAppState();
-  useEffect(()=>{ refresh(true); },[]);
+  useEffect(()=>{ refresh(true); },[refresh]);
   const [tab,setTab]=useState<'todas'|'mencoes'>('todas');
   const [notice,setNotice]=useState<string|null>(null); const [busy,setBusy]=useState(false);
   const answerCollab=async(postId:string,accept:boolean)=>{ setBusy(true);
@@ -22,13 +22,15 @@ export default function Notificacoes(){
   const list=tab==='todas'?state.notifications
     :state.notifications.filter(n=>n.collabPostId||n.text.includes('@')||n.text.includes('mencionou')||n.text.includes('respondeu'));
   const tabBtn=(key:'todas'|'mencoes',label:string)=>(
-    <Pressable key={key} onPress={()=>setTab(key)} style={{flex:1,alignItems:'center',justifyContent:'center',height:50}}>
+    <Pressable key={key} onPress={()=>setTab(key)} accessibilityRole="tab"
+      accessibilityState={{selected:tab===key}}
+      style={{flex:1,alignItems:'center',justifyContent:'center',height:40,borderRadius:999,
+        backgroundColor:tab===key?theme.surfaceMuted:'transparent'}}>
       <Text style={{color:tab===key?theme.text:theme.muted,fontWeight:tab===key?'800':'500',fontSize:15}}>{label}</Text>
-      {tab===key?<View style={{position:'absolute',bottom:0,height:3,width:64,borderRadius:2,backgroundColor:theme.tabIndicator}}/>:null}
     </Pressable>);
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Notificações" right={<Pressable onPress={()=>router.push('/configuracoes' as any)} hitSlop={8}><Settings size={23} color={theme.text}/></Pressable>}/>
-    <View style={{flexDirection:'row',borderBottomWidth:0.5,borderBottomColor:theme.border}}>
+    <View style={{flexDirection:'row',gap:8,paddingHorizontal:spacing.lg,paddingVertical:8}}>
       {tabBtn('todas','Todas')}{tabBtn('mencoes','Menções')}
     </View>
     {notice?<Pressable onPress={()=>setNotice(null)}>
@@ -46,8 +48,8 @@ export default function Notificacoes(){
             style={{backgroundColor:theme.publish,borderRadius:999,paddingVertical:8,paddingHorizontal:24}}>
             <Text style={{color:theme.publishText,fontWeight:'800'}}>Aceitar collab</Text></Pressable>
           <Pressable disabled={busy} onPress={()=>answerCollab(item.collabPostId!,false)}
-            style={{backgroundColor:theme.button,borderRadius:999,paddingVertical:8,paddingHorizontal:24}}>
-            <Text style={{color:theme.buttonText,fontWeight:'800'}}>Recusar</Text></Pressable>
+            style={{backgroundColor:theme.surfaceMuted,borderRadius:999,paddingVertical:8,paddingHorizontal:24}}>
+            <Text style={{color:theme.text,fontWeight:'800'}}>Recusar</Text></Pressable>
         </View>:null}
       </View>}
       ListEmptyComponent={<View>

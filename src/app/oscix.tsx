@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  FlatList, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform,
+  FlatList, Keyboard, KeyboardAvoidingView, Linking, Platform,
   Pressable, ScrollView, Text, TextInput, View,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { BlurTargetView, BlurView } from 'expo-blur';
+import { BlurTargetView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowUp, Bot, Check, ChevronDown, EllipsisVertical, Globe, KeyRound, MessagesSquare,
@@ -12,17 +12,18 @@ import {
 } from 'lucide-react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
 import Animated, {
-  useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming,
+  useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming,
 } from 'react-native-reanimated';
 import { radius, spacing, useTheme } from '@/theme';
 import { useAppState } from '@/state/AppState';
 import type { ScorpState } from '@/api/types';
-import { QuietUniverse } from '@/components/QuietUniverse';
 import { GradientBlurHeader } from '@/components/GradientBlurHeader';
+import { Sheet } from '@/components/ui';
+import { useLocalSearchParams } from 'expo-router';
 
 /**
- * Oscix — IA oficial da Scorp (aba no centro da barra).
- * Fundo Quiet Universe no Escuro (branco puro no Branco) e topbar com
+ * Oscix — IA oficial da Scorp (fora da barra: menu/@oscix).
+ * Fundo opaco na cor do tema, sem estrelas, e topbar com
  * Gradient Blur progressivo sobre a conversa.
  * Sem chave no caminho: padrão é a rota grátis do Kilo (sem chave); se cair,
  * responde no modo Pesquisa (Wikipedia, com fonte declarada). Gemini/ChatGPT
@@ -192,42 +193,6 @@ async function askPesquisa(question: string, state: ScorpState): Promise<{ text:
   };
 }
 
-/**
- * Sheet cinza opaco, arredondado e DESCOLADO de baixo (margens em volta),
- * subindo com spring, fundo escurecido + blur. Botões limpos, sem caixa.
- */
-function DetachedSheet({ visible, onClose, children }: {
-  visible: boolean; onClose: () => void; children: React.ReactNode;
-}) {
-  const { theme } = useTheme(); const insets = useSafeAreaInsets();
-  const y = useSharedValue(560);
-  useEffect(() => { if (visible) { y.value = 560; y.value = withSpring(0, { damping: 26, stiffness: 260, mass: 0.9 }); } }, [visible, y]);
-  const anim = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <BlurView intensity={theme.dark ? 36 : 28} tint={theme.dark ? 'dark' : 'light'}
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-        <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: theme.overlay }}
-          onPress={onClose} accessibilityLabel="Fechar" />
-        <Animated.View style={[{
-          maxHeight: '84%', marginHorizontal: 12, marginBottom: insets.bottom + 12,
-          borderRadius: 26, backgroundColor: theme.modal, paddingTop: 10, overflow: 'hidden',
-        }, anim]}>
-          <View style={{
-            alignSelf: 'center', width: 42, height: 5, borderRadius: 3,
-            backgroundColor: theme.dark ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.22)', marginBottom: 6,
-          }} />
-          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: spacing.xl, paddingBottom: spacing.xl }}>
-            {children}
-          </ScrollView>
-        </Animated.View>
-      </KeyboardAvoidingView>
-    </Modal>
-  );
-}
-
 /** Linha limpa de sheet: ícone + título/sub, sem caixa em volta. */
 function SheetRow({ Icon, title, sub, right, danger, onPress }: {
   Icon?: any; title: string; sub?: string; right?: React.ReactNode; danger?: boolean; onPress: () => void;
@@ -268,7 +233,7 @@ function MsgRow({ msg }: { msg: ChatMsg }) {
     return (
       <Animated.View style={[{ alignItems: 'flex-end', paddingHorizontal: spacing.lg, paddingVertical: 5 }, anim]}>
         <View style={{
-          maxWidth: '84%', backgroundColor: theme.dark ? 'rgba(43,46,52,0.85)' : theme.button, borderRadius: 20, borderBottomRightRadius: 6,
+          maxWidth: '84%', backgroundColor: theme.surfaceMuted, borderRadius: 20, borderBottomRightRadius: 6,
           paddingHorizontal: 14, paddingVertical: 10,
         }}>
           <Text style={{ color: theme.text, fontSize: 15.5, lineHeight: 22 }}>{msg.text}</Text>
@@ -281,7 +246,7 @@ function MsgRow({ msg }: { msg: ChatMsg }) {
     <Animated.View style={[{ paddingHorizontal: spacing.lg, paddingVertical: 7 }, anim]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 5 }}>
         <View style={{
-          width: 26, height: 26, borderRadius: 13, backgroundColor: theme.button,
+          width: 26, height: 26, borderRadius: 13, backgroundColor: theme.surfaceMuted,
           alignItems: 'center', justifyContent: 'center',
         }}>
           <OscixMark size={16} color={theme.text} strokeWidth={2} />
@@ -295,19 +260,18 @@ function MsgRow({ msg }: { msg: ChatMsg }) {
         ) : null}
       </View>
       {msg.note ? <Text style={{ color: theme.faint, fontSize: 12.5, marginBottom: 4 }}>{msg.note}</Text> : null}
-      <Text style={{ color: theme.text, fontSize: 15.5, lineHeight: 23,
-        ...(theme.dark ? { textShadowColor: 'rgba(0,0,0,0.65)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } } : null) }}>{msg.text}</Text>
+      <Text style={{ color: theme.text, fontSize: 15.5, lineHeight: 23 }}>{msg.text}</Text>
       {msg.sources?.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
           {msg.sources.map((s) => (
             <Pressable key={s.url} onPress={() => Linking.openURL(s.url).catch(() => {})}
               accessibilityLabel={`Fonte: ${s.title}`}
               style={({ pressed }) => ({
-                flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.button,
+                flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.surfaceMuted,
                 borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 7, opacity: pressed ? 0.7 : 1,
               })}>
               <Globe size={14} color={theme.muted} strokeWidth={1.9} />
-              <Text numberOfLines={1} style={{ color: theme.buttonText, fontSize: 13, maxWidth: 180 }}>{s.title}</Text>
+              <Text numberOfLines={1} style={{ color: theme.text, fontSize: 13, maxWidth: 180 }}>{s.title}</Text>
             </Pressable>
           ))}
         </View>
@@ -331,11 +295,12 @@ function TypingDots() {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: spacing.lg, paddingVertical: 10 }}>
       <View style={{
-        width: 26, height: 26, borderRadius: 13, backgroundColor: theme.button,
+        width: 26, height: 26, borderRadius: 13, backgroundColor: theme.surfaceMuted,
         alignItems: 'center', justifyContent: 'center',
       }}>
         <OscixMark size={16} color={theme.text} strokeWidth={2} />
       </View>
+      <Text style={{ color: theme.muted, fontSize: 14.5 }}>Pensando...</Text>
       <View style={{ flexDirection: 'row', gap: 5 }}>
         <TypingDot delay={0} /><TypingDot delay={160} /><TypingDot delay={320} />
       </View>
@@ -354,6 +319,8 @@ const SUGGESTIONS = [
 
 export default function OscixScreen() {
   const { theme, liquidGlass } = useTheme();
+  const params = useLocalSearchParams<{ postId?: string; postText?: string; author?: string }>();
+  const postPrefilled = useRef<string | null>(null);
   const insets = useSafeAreaInsets();
   const { state } = useAppState();
   const listRef = useRef<FlatList<ChatMsg>>(null);
@@ -361,6 +328,12 @@ export default function OscixScreen() {
 
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState('');
+  useEffect(() => {
+    if (params.postId && postPrefilled.current !== params.postId) {
+      postPrefilled.current = params.postId;
+      setInput(`Analisa este post${params.author ? ` de @${params.author}` : ''}: "${(params.postText ?? '').slice(0, 400)}"`);
+    }
+  }, [params.postId, params.postText, params.author]);
   const [busy, setBusy] = useState(false);
   const [model, setModel] = useState<ModelId>('kilo');
   const [agents, setAgents] = useState<AgentDef[]>([]);
@@ -513,7 +486,7 @@ export default function OscixScreen() {
   };
 
   const tabBarH = liquidGlass ? 64 + insets.bottom + 12 : 64 + insets.bottom;
-  const pageBg = theme.dark ? '#020203' : '#FFFFFF';
+  const pageBg = theme.bg;
   const M = modelOf(model);
   const canSend = input.trim().length > 0 && !busy;
 
@@ -529,7 +502,7 @@ export default function OscixScreen() {
   const saveBtn = (label: string, onPress: () => void, enabled: boolean) => (
     <Pressable onPress={onPress} disabled={!enabled} accessibilityLabel={label}
       style={({ pressed }) => ({
-        backgroundColor: enabled ? theme.publish : theme.button, borderRadius: radius.pill,
+        backgroundColor: enabled ? theme.publish : theme.surfaceMuted, borderRadius: radius.pill,
         height: 50, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1,
       })}>
       <Text style={{ color: enabled ? theme.publishText : theme.muted, fontSize: 15, fontWeight: '600' }}>{label}</Text>
@@ -539,7 +512,6 @@ export default function OscixScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: pageBg }}>
       <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
-      <QuietUniverse />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1, paddingTop: insets.top + 52 }}>
         {msgs.length === 0 ? (
@@ -557,10 +529,10 @@ export default function OscixScreen() {
               {SUGGESTIONS.map((s) => (
                 <Pressable key={s} onPress={() => send(s)} accessibilityLabel={s}
                   style={({ pressed }) => ({
-                    alignSelf: 'flex-start', backgroundColor: theme.dark ? 'rgba(43,46,52,0.82)' : theme.button, borderRadius: radius.pill,
+                    alignSelf: 'flex-start', backgroundColor: theme.surfaceMuted, borderRadius: radius.pill,
                     paddingHorizontal: 16, paddingVertical: 11, opacity: pressed ? 0.7 : 1,
                   })}>
-                  <Text style={{ color: theme.buttonText, fontSize: 14.5 }}>{s}</Text>
+                  <Text style={{ color: theme.text, fontSize: 14.5 }}>{s}</Text>
                 </Pressable>
               ))}
             </View>
@@ -581,8 +553,7 @@ export default function OscixScreen() {
               Skills ativas: {activeSkills.map((s) => s.name).join(' · ')}
             </Text>
           ) : null}
-          <View style={{ backgroundColor: theme.dark ? 'rgba(23,25,29,0.9)' : theme.surface, borderRadius: 26, padding: 10,
-            borderWidth: 0.5, borderColor: theme.border }}>
+          <View style={{ backgroundColor: theme.surface, borderRadius: 26, padding: 10 }}>
             <TextInput value={input} onChangeText={setInput} multiline
               placeholder="Pergunte qualquer coisa" placeholderTextColor={theme.faint}
               style={{
@@ -592,25 +563,25 @@ export default function OscixScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
               <Pressable onPress={() => setSheet('plus')} accessibilityLabel="Agentes e skills"
                 style={({ pressed }) => ({
-                  width: 38, height: 38, borderRadius: 19, backgroundColor: theme.button,
+                  width: 38, height: 38, borderRadius: 19, backgroundColor: theme.surfaceMuted,
                   alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1,
                 })}>
-                <Plus size={21} color={theme.buttonText} strokeWidth={1.9} />
+                <Plus size={21} color={theme.text} strokeWidth={1.9} />
               </Pressable>
               <Pressable onPress={() => setSheet('model')} accessibilityLabel={`Modelo: ${M.label}`}
                 style={({ pressed }) => ({
                   flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, borderRadius: radius.pill,
-                  backgroundColor: theme.button, paddingHorizontal: 13, opacity: pressed ? 0.7 : 1,
+                  backgroundColor: theme.surfaceMuted, paddingHorizontal: 13, opacity: pressed ? 0.7 : 1,
                 })}>
-                <M.Icon size={16} color={theme.buttonText} strokeWidth={1.9} />
-                <Text style={{ color: theme.buttonText, fontSize: 14 }}>{M.label}</Text>
+                <M.Icon size={16} color={theme.text} strokeWidth={1.9} />
+                <Text style={{ color: theme.text, fontSize: 14 }}>{M.label}</Text>
                 <ChevronDown size={15} color={theme.muted} strokeWidth={1.9} />
               </Pressable>
               <View style={{ flex: 1 }} />
               <Pressable onPress={() => send()} disabled={!canSend} accessibilityLabel="Enviar"
                 style={({ pressed }) => ({
                   width: 38, height: 38, borderRadius: 19,
-                  backgroundColor: canSend ? theme.publish : theme.button,
+                  backgroundColor: canSend ? theme.publish : theme.surfaceMuted,
                   alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1,
                 })}>
                 <ArrowUp size={20} color={canSend ? theme.publishText : theme.muted} strokeWidth={2.2} />
@@ -643,8 +614,9 @@ export default function OscixScreen() {
         </View>
       </GradientBlurHeader>
 
-      {/* Três pontinhos */}
-      <DetachedSheet visible={sheet === 'menu'} onClose={() => setSheet('none')}>
+      {/* UM modal por vez: conteúdo troca na mesma folha */}
+      <Sheet visible={sheet !== 'none'} onClose={() => setSheet('none')}>
+      {sheet === 'menu' ? <>
         <SheetTitle>Oscix</SheetTitle>
         <SheetRow Icon={SquarePen} title="Nova conversa" onPress={clearChat} />
         <SheetRow Icon={Bot} title="Criar agente" sub="Muda o jeito do Oscix responder"
@@ -654,10 +626,10 @@ export default function OscixScreen() {
         <SheetRow Icon={KeyRound} title="Chave do Gemini" sub={geminiKey ? 'Salva neste aparelho' : 'Opcional · só a sua, no aparelho'}
           onPress={() => { setDraftKey(''); setSheet('keyGemini'); }} />
         <SheetRow Icon={Trash2} title="Limpar conversa" danger onPress={clearChat} />
-      </DetachedSheet>
+      </> : null}
 
       {/* Botão + : agentes e skills selecionáveis + criar */}
-      <DetachedSheet visible={sheet === 'plus'} onClose={() => setSheet('none')}>
+      {sheet === 'plus' ? <>
         <SheetTitle>Agentes</SheetTitle>
         <SheetRow Icon={Bot} title="Oscix padrão" sub="IA oficial da Scorp"
           right={!activeAgent ? <Check size={20} color={theme.text} /> : undefined}
@@ -694,20 +666,20 @@ export default function OscixScreen() {
           ))}
         <SheetRow Icon={Plus} title="Criar skill de pesquisa"
           onPress={() => { setDraftName(''); setDraftInstruction(''); setSheet('createSkill'); }} />
-      </DetachedSheet>
+      </> : null}
 
       {/* Seletor de modelo */}
-      <DetachedSheet visible={sheet === 'model'} onClose={() => setSheet('none')}>
+      {sheet === 'model' ? <>
         <SheetTitle>Modelo</SheetTitle>
         {MODELS.map((m) => (
           <SheetRow key={m.id} Icon={m.Icon} title={m.label} sub={m.sub}
             right={model === m.id ? <Check size={20} color={theme.text} /> : undefined}
             onPress={() => pickModel(m.id)} />
         ))}
-      </DetachedSheet>
+      </> : null}
 
       {/* Criar agente */}
-      <DetachedSheet visible={sheet === 'createAgent'} onClose={() => setSheet('none')}>
+      {sheet === 'createAgent' ? <>
         <SheetTitle>Criar agente</SheetTitle>
         <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20, marginBottom: 14 }}>
           O agente muda o jeito do Oscix responder. Fica salvo neste aparelho.
@@ -715,10 +687,10 @@ export default function OscixScreen() {
         {field(draftName, setDraftName, 'Nome do agente')}
         {field(draftInstruction, setDraftInstruction, 'Instrução — ex.: responde como um repórter esportivo, curto e animado', true)}
         {saveBtn('Salvar agente', () => saveDef('agent'), !!draftName.trim() && !!draftInstruction.trim())}
-      </DetachedSheet>
+      </> : null}
 
       {/* Criar skill de pesquisa */}
-      <DetachedSheet visible={sheet === 'createSkill'} onClose={() => setSheet('none')}>
+      {sheet === 'createSkill' ? <>
         <SheetTitle>Criar skill de pesquisa</SheetTitle>
         <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20, marginBottom: 14 }}>
           Instrução que o Oscix segue ao pesquisar e responder. Fica salva neste aparelho.
@@ -726,10 +698,10 @@ export default function OscixScreen() {
         {field(draftName, setDraftName, 'Nome da skill')}
         {field(draftInstruction, setDraftInstruction, 'Instrução — ex.: sempre cite a fonte e resuma em 3 linhas', true)}
         {saveBtn('Salvar skill', () => saveDef('skill'), !!draftName.trim() && !!draftInstruction.trim())}
-      </DetachedSheet>
+      </> : null}
 
       {/* Chave do Gemini (opcional, só a do usuário, no aparelho) */}
-      <DetachedSheet visible={sheet === 'keyGemini'} onClose={() => setSheet('none')}>
+      {sheet === 'keyGemini' ? <>
         <SheetTitle>Gemini com a sua chave</SheetTitle>
         <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20, marginBottom: 14 }}>
           Opcional. Sem chave, o Oscix usa a rota grátis. A sua chave fica só neste aparelho e nunca sai daqui.
@@ -737,10 +709,10 @@ export default function OscixScreen() {
         {field(draftKey, setDraftKey, geminiKey ? 'Nova chave do Gemini' : 'Cole a sua chave do Gemini', false, true)}
         {saveBtn('Salvar no aparelho', () => saveKey('gemini'), !!draftKey.trim())}
         {geminiKey ? <SheetRow Icon={Trash2} title="Remover chave" danger onPress={() => removeKey('gemini')} /> : null}
-      </DetachedSheet>
+      </> : null}
 
       {/* Chave do ChatGPT (opcional, só a do usuário, no aparelho) */}
-      <DetachedSheet visible={sheet === 'keyChatgpt'} onClose={() => setSheet('none')}>
+      {sheet === 'keyChatgpt' ? <>
         <SheetTitle>ChatGPT com a sua chave</SheetTitle>
         <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20, marginBottom: 14 }}>
           Opcional. Sem chave, o Oscix usa a rota grátis. A sua chave fica só neste aparelho e nunca sai daqui.
@@ -748,7 +720,8 @@ export default function OscixScreen() {
         {field(draftKey, setDraftKey, chatgptKey ? 'Nova chave do ChatGPT' : 'Cole a sua chave do ChatGPT', false, true)}
         {saveBtn('Salvar no aparelho', () => saveKey('chatgpt'), !!draftKey.trim())}
         {chatgptKey ? <SheetRow Icon={Trash2} title="Remover chave" danger onPress={() => removeKey('chatgpt')} /> : null}
-      </DetachedSheet>
+      </> : null}
+      </Sheet>
     </View>
   );
 }

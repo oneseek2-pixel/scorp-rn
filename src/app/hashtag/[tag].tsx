@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Hash } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,13 +8,13 @@ import { PostCard } from '@/components/PostCard';
 import { EmptyState } from '@/components/ui';
 import { Notice } from '@/components/common';
 import { useAppState } from '@/state/AppState';
-import { spacing, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 export default function Hashtag(){
   const {theme}=useTheme(); const {state,refresh}=useAppState();
   const {tag}=useLocalSearchParams<{tag:string}>();
   const [notice,setNotice]=useState<string|null>(null);
-  useEffect(()=>{ refresh(true); },[]);
+  useEffect(()=>{ refresh(true); },[refresh]);
   const t=(()=>{ const raw=String(tag??'');
     try{ return decodeURIComponent(raw); }catch{ return raw; } })().replace(/^#/,'').toLowerCase();
   const posts=state.allPosts.filter(p=>p.text.toLowerCase().includes('#'+t));

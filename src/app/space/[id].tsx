@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { safeBack } from '@/state/nav';
 import { SpaceSheet } from '@/components/SpaceSheet';
 import { useTheme } from '@/theme';

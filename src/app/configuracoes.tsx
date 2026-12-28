@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { AudioLines, BadgeDollarSign, BarChart3, Bookmark, ChevronLeft, ChevronRight, CircleHelp, Clapperboard, Download, FileText, Info, LogOut, Radio, Rows3, Search, UserPlus, UsersRound, Wallet } from 'lucide-react-native';
+import { AudioLines, BadgeDollarSign, BarChart3, Bookmark, ChevronLeft, ChevronRight, CircleHelp, Clapperboard, FileText, Info, LogOut, Radio, Rows3, Search, UserPlus, UsersRound, Wallet } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Avatar } from '@/components/ui';
+import { Avatar, ConfirmSheet } from '@/components/ui';
 import { SETTINGS_META } from '@/components/SettingsSections';
 import { logout } from '@/api/client';
 import { useAppState } from '@/state/AppState';
@@ -36,17 +36,16 @@ const MORE:{label:string;sub:string;href:string;Icon?:any;oscix?:boolean}[]=[
   {label:'Informações',sub:'Legal, transparência e confiança',href:'/informacoes',Icon:Info},
   {label:'Sobre',sub:'O que é a Scorp e a versão do app',href:'/sobre',Icon:Info},
   {label:'Timelines',sub:'Suas linhas do tempo',href:'/timelines',Icon:Rows3},
-  {label:'Baixar o app',sub:'Scorp no seu aparelho',href:'/sobre',Icon:Download},
 ];
 
 export default function Configuracoes(){
   const {textScale}=useTheme(); const {state,setSignedIn}=useAppState();
   const fs=(n:number)=>Math.round(n*textScale*2)/2;
-  const [q,setQ]=useState('');
+  const [q,setQ]=useState(''); const [confirmOut,setConfirmOut]=useState(false);
   const me=state.me;
   const query=q.trim().toLowerCase();
-  const shown=SETTINGS_META.filter(r=>!query||r.title.toLowerCase().includes(query));
-  const shownMore=MORE.filter(r=>!query||r.label.toLowerCase().includes(query));
+  const shown=SETTINGS_META.filter(r=>!query||r.title.toLowerCase().includes(query)||r.sub.toLowerCase().includes(query));
+  const shownMore=MORE.filter(r=>!query||r.label.toLowerCase().includes(query)||r.sub.toLowerCase().includes(query));
 
   const sectionLabel=(title:string)=>(
     <Text style={{color:A.muted,fontWeight:'500',fontSize:12,letterSpacing:0.8,
@@ -116,7 +115,7 @@ export default function Configuracoes(){
           Nada encontrado para “{q.trim()}”.</Text>:null}
 
       <View style={{paddingHorizontal:spacing.lg,paddingTop:28,gap:16}}>
-        <Pressable onPress={async()=>{await logout();setSignedIn(false);router.replace('/login' as any);}}
+        <Pressable onPress={()=>setConfirmOut(true)}
           accessibilityRole="button" accessibilityLabel="Sair da conta"
           style={({pressed})=>({flexDirection:'row',gap:12,alignItems:'center',backgroundColor:A.field,
             borderRadius:14,borderWidth:0,paddingHorizontal:16,paddingVertical:14,opacity:pressed?0.55:1})}>
@@ -126,5 +125,11 @@ export default function Configuracoes(){
         <Text style={{color:A.faint,fontSize:12}}>SCORP · app React Native (sem WebView)</Text>
       </View>
     </ScrollView>
+    <ConfirmSheet visible={confirmOut} title="Sair da conta?"
+      body={me?`Você sai de @${me.username} neste aparelho. Para voltar, é só entrar de novo.`
+        :'Você está como visitante. Quer ir para a tela de entrada?'}
+      confirmLabel="Sair" danger onClose={()=>setConfirmOut(false)}
+      onConfirm={async()=>{ setConfirmOut(false); await logout(); setSignedIn(false);
+        router.replace('/login' as any); }}/>
   </SafeAreaView>;
 }

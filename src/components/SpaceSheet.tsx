@@ -7,18 +7,20 @@ import { approveSpeaker, endSpace, joinSpace, leaveSpace, removeSharedPost, requ
 import type { User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
 import { radius, useTheme } from '@/theme';
-import { Avatar, ConfirmSheet, Seals, Sheet } from './ui';
+import { Avatar, Seals, Sheet } from './ui';
 import { GrayBtn, Notice, SectionLabel } from './common';
 
 /** Space em modal/sheet igual ao site (não página completa). */
 export function SpaceSheet({spaceId,onClose}:{spaceId:string|null;onClose:()=>void}){
   const {theme}=useTheme(); const {state,refresh,signedIn}=useAppState();
   const [notice,setNotice]=useState<string|null>(null);
-  const [muted,setMuted]=useState(true); const [confirmEnd,setConfirmEnd]=useState(false);
-  const [picker,setPicker]=useState(false);
+  const [muted,setMuted]=useState(true);
+  const [mode,setMode]=useState<'main'|'picker'|'confirmEnd'>('main');
   const [busy,setBusy]=useState(false);
-  useEffect(()=>{ if(spaceId){ refresh(true); joinSpace(spaceId).then(()=>refresh(true)).catch(()=>{});
-    const t=setInterval(()=>refresh(true),10000); return ()=>clearInterval(t); } },[spaceId]);
+  const [seenSpaceId,setSeenSpaceId]=useState(spaceId);
+  if(seenSpaceId!==spaceId){ setSeenSpaceId(spaceId); setMode('main'); }
+  useEffect(()=>{ if(spaceId){ refresh(true); if(signedIn) joinSpace(spaceId).then(()=>refresh(true)).catch(()=>{});
+    const t=setInterval(()=>refresh(true),10000); return ()=>clearInterval(t); } },[spaceId,signedIn,refresh]);
   const space=state.spaces.find(s=>s.id===spaceId);
   const byId=(pid:string)=>state.users.find(u=>u.id===pid);
   const run=async(fn:()=>Promise<string>)=>{ setBusy(true);
@@ -41,7 +43,7 @@ export function SpaceSheet({spaceId,onClose}:{spaceId:string|null;onClose:()=>vo
     <Pressable key={u.id} onPress={()=>{ onClose(); router.push(`/perfil/${u.username}` as any); }}
       style={{alignItems:'center',gap:4,width:76}}>
       <View><Avatar user={u} size={58}/>
-        {role!=='Ouvindo'?<View style={{position:'absolute',right:-3,bottom:-3,backgroundColor:theme.button,
+        {role!=='Ouvindo'?<View style={{position:'absolute',right:-3,bottom:-3,backgroundColor:theme.surfaceMuted,
           borderRadius:999,padding:4,borderWidth:2,borderColor:theme.modal}}>
           {muted&&u.id===state.me?.id?<MicOff size={12} color={theme.muted}/>:<Mic size={12} color={theme.text}/>}</View>:null}
       </View>
@@ -49,16 +51,15 @@ export function SpaceSheet({spaceId,onClose}:{spaceId:string|null;onClose:()=>vo
         <Text style={{color:theme.text,fontWeight:'700',fontSize:12}} numberOfLines={1}>{u.name}</Text><Seals user={u}/></View>
       <Text style={{color:theme.muted,fontSize:12}}>{role}</Text>
     </Pressable>);
-  return <>
-  <Sheet visible onClose={onClose}>
-    <View style={{gap:12}}>
+  return <Sheet visible onClose={onClose}>
+    {mode==='main'?<View style={{gap:12}}>
       <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
         {live?<View style={{width:9,height:9,borderRadius:5,backgroundColor:'#E5484D'}}/>:null}
         <Text style={{color:live?'#E5484D':theme.muted,fontWeight:'800',fontSize:12.5}}>
           {live?'AO VIVO':'ENCERRADO'} · {space.participantIds.length} na sala</Text>
         <View style={{flex:1}}/>
         <Pressable hitSlop={8} accessibilityLabel="Compartilhar Space"
-          onPress={()=>Share.share({message:`${space.title}\nhttps://oneseek2-pixel.github.io/scorp-teste/#spaces`}).catch(()=>{})}>
+          onPress={()=>Share.share({message:`${space.title}\nhttps://scorp-teste.pages.dev/#spaces`}).catch(()=>{})}>
           <ShareIcon size={20} color={theme.text}/></Pressable>
       </View>
       <Text style={{color:theme.text,fontWeight:'800',fontSize:20,lineHeight:27}}>{space.title}</Text>
@@ -78,10 +79,10 @@ export function SpaceSheet({spaceId,onClose}:{spaceId:string|null;onClose:()=>vo
             <Text style={{color:theme.muted}}>@{u.username} quer falar</Text></View>
           <Pressable hitSlop={8} accessibilityLabel={`Aprovar ${u.name}`}
             onPress={()=>run(async()=>{ await approveSpeaker(space.id,u.id,true); return `${u.name} agora pode falar.`; })}
-            style={{backgroundColor:theme.button,borderRadius:999,padding:8}}><Check size={19} color={theme.text}/></Pressable>
+            style={{backgroundColor:theme.surfaceMuted,borderRadius:999,padding:8}}><Check size={19} color={theme.text}/></Pressable>
           <Pressable hitSlop={8} accessibilityLabel={`Recusar ${u.name}`}
             onPress={()=>run(async()=>{ await approveSpeaker(space.id,u.id,false); return `Pedido de ${u.name} recusado.`; })}
-            style={{backgroundColor:theme.button,borderRadius:999,padding:8}}><X size={19} color={theme.danger}/></Pressable>
+            style={{backgroundColor:theme.surfaceMuted,borderRadius:999,padding:8}}><X size={19} color={theme.danger}/></Pressable>
         </View>)}
       </>:null}
       <SectionLabel>OUVINDO</SectionLabel>
@@ -93,24 +94,24 @@ export function SpaceSheet({spaceId,onClose}:{spaceId:string|null;onClose:()=>vo
         {!signedIn?<GrayBtn label="Entrar para participar" onPress={()=>{ onClose(); router.push('/login' as any); }}/>:null}
         {signedIn&&!iSpeak?<Pressable disabled={busy}
           onPress={()=>run(async()=> (await requestToSpeak(space.id))?'Pedido enviado. O anfitrião aprova aqui na sala.':'Pedido cancelado.')}
-          style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:iRequested?theme.publish:theme.button,
+          style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:iRequested?theme.publish:theme.surfaceMuted,
             borderRadius:radius.pill,paddingVertical:12,paddingHorizontal:16}}>
-          <Hand size={18} color={iRequested?theme.publishText:theme.buttonText}/>
-          <Text style={{color:iRequested?theme.publishText:theme.buttonText,fontWeight:'800'}}>
+          <Hand size={18} color={iRequested?theme.publishText:theme.text}/>
+          <Text style={{color:iRequested?theme.publishText:theme.text,fontWeight:'800'}}>
             {iRequested?'Pedido enviado':'Pedir para falar'}</Text></Pressable>:null}
         {signedIn&&iSpeak?<GrayBtn label={muted?'Ativar microfone':'Silenciar microfone'} onPress={()=>setMuted(!muted)}/>:null}
-        {signedIn?<Pressable disabled={busy} onPress={()=>setPicker(true)}
+        {signedIn?<Pressable disabled={busy} onPress={()=>setMode('picker')}
           style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:theme.publish,
             borderRadius:radius.pill,paddingVertical:12,paddingHorizontal:16}}>
           <Plus size={18} color={theme.publishText}/>
           <Text style={{color:theme.publishText,fontWeight:'800'}}>Enviar post</Text></Pressable>:null}
         {signedIn&&!isHost?<Pressable disabled={busy}
           onPress={()=>run(async()=>{ await leaveSpace(space.id); onClose(); return ''; })}
-          style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:theme.button,
+          style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:theme.surfaceMuted,
             borderRadius:radius.pill,paddingVertical:12,paddingHorizontal:16}}>
           <LogOut size={18} color={theme.danger}/>
           <Text style={{color:theme.danger,fontWeight:'800'}}>Sair do Space</Text></Pressable>:null}
-        {isHost?<Pressable disabled={busy} onPress={()=>setConfirmEnd(true)}
+        {isHost?<Pressable disabled={busy} onPress={()=>setMode('confirmEnd')}
           style={{backgroundColor:theme.danger,borderRadius:radius.pill,paddingVertical:12,paddingHorizontal:16}}>
           <Text style={{color:'#fff',fontWeight:'800'}}>Encerrar Space</Text></Pressable>:null}
       </View>:null}
@@ -120,8 +121,8 @@ export function SpaceSheet({spaceId,onClose}:{spaceId:string|null;onClose:()=>vo
         const sender=byId(sp.senderId??'');
         if(!p) return <View key={sp.id} style={{paddingVertical:8}}>
           <Text style={{color:theme.muted}}>Post não está mais disponível.</Text></View>;
-        return <View key={sp.id} style={{flexDirection:'row',gap:12,paddingVertical:8,
-            borderWidth:1,borderColor:theme.border,borderRadius:16,paddingHorizontal:12,marginBottom:8}}>
+        return <View key={sp.id} style={{flexDirection:'row',gap:12,paddingVertical:12,
+            backgroundColor:theme.surface,borderRadius:16,paddingHorizontal:12,marginBottom:8}}>
           <Avatar user={p.author} size={38} onPress={()=>{ onClose(); router.push(`/perfil/${p.author.username}` as any); }}/>
           <Pressable style={{flex:1,minWidth:0}} onPress={()=>{ onClose(); router.push(`/post/${p.id}` as any); }}>
             <View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
@@ -140,14 +141,12 @@ export function SpaceSheet({spaceId,onClose}:{spaceId:string|null;onClose:()=>vo
         :<Text style={{color:theme.muted,textAlign:'center',padding:12}}>
           Nenhum post na sala ainda. Toque em Enviar post para compartilhar um aqui.</Text>}
     </View>
-  </Sheet>
-  <Sheet visible={picker} onClose={()=>setPicker(false)}>
-    <View style={{gap:4}}>
+    :mode==='picker'?<View style={{gap:4}}>
       <Text style={{color:theme.text,fontWeight:'800',fontSize:19,paddingBottom:4}}>Enviar post para a sala</Text>
       <Text style={{color:theme.muted,paddingBottom:12,lineHeight:19}}>
         Escolha um post: ele aparece na sala para todo mundo que está no Space.</Text>
       {state.allPosts.filter(p=>!p.replyToId).slice(0,20).map(p=>(
-        <Pressable key={p.id} disabled={busy} onPress={async()=>{ setPicker(false);
+        <Pressable key={p.id} disabled={busy} onPress={async()=>{ setMode('main');
             await run(async()=>{ await sharePostToSpace(space.id,p.id);
               return 'Post enviado para a sala.'; }); }}
           style={({pressed})=>({flexDirection:'row',gap:12,alignItems:'center',paddingVertical:12,opacity:pressed?0.6:1})}>
@@ -161,12 +160,18 @@ export function SpaceSheet({spaceId,onClose}:{spaceId:string|null;onClose:()=>vo
           <Plus size={20} color={theme.text}/>
         </Pressable>))}
       {!state.allPosts.length?<Text style={{color:theme.muted}}>Nenhum post para enviar ainda.</Text>:null}
+      <Pressable onPress={()=>setMode('main')} style={{alignItems:'center',paddingVertical:10}}>
+        <Text style={{color:theme.muted,fontWeight:'600'}}>Voltar</Text></Pressable>
     </View>
-  </Sheet>
-  <ConfirmSheet visible={confirmEnd} title="Encerrar este Space?"
-    body="A sala fecha para todo mundo e fica em Spaces → Gravações com os posts compartilhados."
-    confirmLabel="Encerrar" danger busy={busy} onClose={()=>setConfirmEnd(false)}
-    onConfirm={()=>{ setConfirmEnd(false);
-      run(async()=>{ await endSpace(space.id); return 'Space encerrado.'; }); }}/>
-  </>;
+    :<View style={{gap:12}}>
+      <Text style={{color:theme.text,fontWeight:'800',fontSize:19}}>Encerrar este Space?</Text>
+      <Text style={{color:theme.muted,lineHeight:20}}>A sala fecha para todo mundo e fica em Spaces → Gravações com os posts compartilhados.</Text>
+      <Pressable disabled={busy} onPress={()=>{ setMode('main');
+          run(async()=>{ await endSpace(space.id); return 'Space encerrado.'; }); }}
+        style={{backgroundColor:theme.danger,borderRadius:radius.pill,height:50,alignItems:'center',justifyContent:'center'}}>
+        <Text style={{color:'#fff',fontWeight:'700',fontSize:15}}>Encerrar</Text></Pressable>
+      <Pressable onPress={()=>setMode('main')} style={{alignItems:'center',paddingVertical:6}}>
+        <Text style={{color:theme.muted,fontWeight:'600'}}>Voltar</Text></Pressable>
+    </View>}
+  </Sheet>;
 }

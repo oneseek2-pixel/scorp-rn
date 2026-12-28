@@ -1,15 +1,12 @@
 /**
- * Design system centralizado da Scorp (regras do Italo, site 51adab1).
- * Temas SÓ Branco e Escuro: Escuro = preto de verdade (bg #000, superfícies
- * pretas neutras, sem cinza/azulado), Branco = #FFFFFF. Quem estava em
- * "preto"/"cinza" migra para Escuro na leitura do AsyncStorage.
- * Botões padronizados: primário azul #1D9BF0 (publish), secundário branco
- * no Escuro / claro no Branco (button). Modal cinza opaco #2A2D31 é a
- * única exceção e continua nos dois temas.
+ * Design system centralizado da Scorp (regras do Italo 27-28/12, site atual).
+ * Três temas: Cinza escuro, Preto de verdade e Branco. Botão primário
+ * BRANCO texto escuro nos escuros, PRETO texto branco no Branco — sem azul
+ * no chrome (azul só no selo Premium e na cor de destaque escolhida).
+ * Modal/sheet na cor do tema (theme.modal), fundo só escurecido de leve
+ * (theme.overlay), sem blur. Abas em pílula, sem linha indicadora.
  * Personalização: cor de destaque grátis (azul/vermelho/roxo/laranja/verde)
- * exposta como `accent` no contexto E em theme.accent/tabIndicator (linha
- * das abas já consome tabIndicator); coração do curtir colorido só Premium
- * (heartColor — quem consome decide pelo state.me.premium, padrão vermelho).
+ * em theme.accent (@/#/links); coração colorido só Premium (heartColor).
  * Ícones: Lucide como família ÚNICA (lucide-react-native).
  */
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
@@ -52,11 +49,11 @@ export const themes: Record<ThemeName, Theme> = {
   // Regras 27-28/12: tres temas. Cinza escuro fundo #26292f elevado #2f333a;
   // Preto #000 modal #141518; Branco #fff elevado #f7f9fa. Botao primario
   // BRANCO texto escuro nos escuros, PRETO texto branco no Branco (sem azul).
-  cinza: { name:'cinza', dark:true, bg:'#26292F', surface:'#2F333A', surfaceMuted:'#363B44', modal:'#2F333A', text:'#FFFFFF', muted:'#B8BDC4', faint:'#8A9099', border:'#3A3F47', button:'#FFFFFF', buttonText:'#111111', publish:'#FFFFFF', publishText:'#111111', input:'#2F333A', skeleton:'#363B44', overlay:'rgba(0,0,0,0.55)', danger:'#F4212E', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#2F333A', accent:'#1D9BF0' },
-  preto: { name:'preto', dark:true, bg:'#000000', surface:'#0D0E10', surfaceMuted:'#16181B', modal:'#141518', text:'#FFFFFF', muted:'#A3A3A3', faint:'#737373', border:'#262626', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#141414', skeleton:'#1A1A1A', overlay:'rgba(0,0,0,0.62)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#141414', accent:'#1D9BF0' },
-  branco: { name:'branco', dark:false, bg:'#FFFFFF', surface:'#F7F9FA', surfaceMuted:'#EFF3F4', modal:'#FFFFFF', text:'#0F1419', muted:'#536471', faint:'#8A9099', border:'#EFF3F4', button:'#0F1419', buttonText:'#FFFFFF', publish:'#0F1419', publishText:'#FFFFFF', input:'#EFF3F4', skeleton:'#EBEBEB', overlay:'rgba(0,0,0,0.40)', danger:'#C62F3B', human:'#9333EA', tabIndicator:'#0F1419', logo:'#0F1419', verifiedBlue:'#1D9BF0', bannerEmpty:'#EFF3F4', accent:'#1D9BF0' },
+  cinza: { name:'cinza', dark:true, bg:'#26292F', surface:'#2F333A', surfaceMuted:'#363B44', modal:'#2F333A', text:'#FFFFFF', muted:'#B8BDC4', faint:'#8A9099', border:'#3A3F47', button:'#FFFFFF', buttonText:'#111111', publish:'#FFFFFF', publishText:'#111111', input:'#2F333A', skeleton:'#363B44', overlay:'rgba(0,0,0,0.32)', danger:'#F4212E', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#2F333A', accent:'#1D9BF0' },
+  preto: { name:'preto', dark:true, bg:'#000000', surface:'#0D0E10', surfaceMuted:'#16181B', modal:'#141518', text:'#FFFFFF', muted:'#A3A3A3', faint:'#737373', border:'#262626', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#141414', skeleton:'#1A1A1A', overlay:'rgba(0,0,0,0.42)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#141414', accent:'#1D9BF0' },
+  branco: { name:'branco', dark:false, bg:'#FFFFFF', surface:'#F7F9FA', surfaceMuted:'#EFF3F4', modal:'#FFFFFF', text:'#0F1419', muted:'#536471', faint:'#8A9099', border:'#EFF3F4', button:'#0F1419', buttonText:'#FFFFFF', publish:'#0F1419', publishText:'#FFFFFF', input:'#EFF3F4', skeleton:'#EBEBEB', overlay:'rgba(0,0,0,0.24)', danger:'#C62F3B', human:'#9333EA', tabIndicator:'#0F1419', logo:'#0F1419', verifiedBlue:'#1D9BF0', bannerEmpty:'#EFF3F4', accent:'#1D9BF0' },
   // legado: 'escuro' antigo = Preto de verdade
-  escuro: { name:'escuro', dark:true, bg:'#000000', surface:'#0D0E10', surfaceMuted:'#16181B', modal:'#141518', text:'#FFFFFF', muted:'#A3A3A3', faint:'#737373', border:'#262626', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#141414', skeleton:'#1A1A1A', overlay:'rgba(0,0,0,0.62)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#141414', accent:'#1D9BF0' },
+  escuro: { name:'escuro', dark:true, bg:'#000000', surface:'#0D0E10', surfaceMuted:'#16181B', modal:'#141518', text:'#FFFFFF', muted:'#A3A3A3', faint:'#737373', border:'#262626', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#141414', skeleton:'#1A1A1A', overlay:'rgba(0,0,0,0.42)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#141414', accent:'#1D9BF0' },
 };
 /** Escala única de espaçamento (sistema visual do Italo): só 4/8/12/16/24/32. */
 export const spacing = { xs:4, sm:8, md:12, lg:16, xl:24, xxl:32 } as const;
@@ -82,13 +79,6 @@ export const ThemeCtx = createContext<Ctx>({ theme:themes.escuro, themeName:'esc
   swipeGestures:true, setSwipeGestures:()=>{}, hideFeedMetrics:false, setHideFeedMetrics:()=>{},
   liquidGlass:false, setLiquidGlass:()=>{}, ready:false });
 export const useTheme = () => useContext(ThemeCtx);
-/** Modal/sheet: cinza opaco #2A2D31 nos DOIS temas (exceção do Italo).
- *  Dentro do sheet o texto é sempre claro, mesmo no tema branco.
- *  Primário dentro do sheet também é o azul padronizado. */
-export const sheetColors = { bg:'#2A2D31', text:'#F2F3F5', muted:'#B9BFC7', faint:'#9BA1A8',
-  button:'#3A3E45', buttonText:'#F2F3F5', surface:'#34383F', surfaceMuted:'#3A3E45',
-  input:'#34383F', skeleton:'#3A3E45', border:'rgba(255,255,255,0.12)',
-  publish:'#FFFFFF', publishText:'#111111' } as const;
 
 const isAccent = (v:string|null): v is AccentName => ACCENTS.some(a=>a.key===v);
 const isHeart = (v:string|null): v is HeartColorName => HEART_COLORS.some(c=>c.key===v);
@@ -126,8 +116,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<Ctx>(() => {
     const accent = accentColor(accentName);
     return {
-      // accent embutido no tema: tabIndicator (linha das abas) e theme.accent
-      // (@/#/links/destaques) seguem a cor escolhida sem mudar quem consome.
+      // accent embutido no tema: theme.accent (@/#/links/destaques)
+      // segue a cor escolhida sem mudar quem consome.
       theme: { ...themes[themeName], accent },
       themeName, ready, accent, accentName,
       heartColor: heartColorOf(heartColorName), heartColorName,

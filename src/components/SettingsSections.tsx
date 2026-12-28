@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -53,7 +53,10 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
   const [newUsername,setNewUsername]=useState(''); const [curPw,setCurPw]=useState(''); const [newPw,setNewPw]=useState('');
   const [closeIds,setCloseIds]=useState<string[]>(state.closeFriendIds);
   const [prefs,setPrefs]=useState<Record<string,any>>({});
-  useEffect(()=>{ setPrefs(state.settings??{}); },[state.settings]);
+  const prefsInit=useRef<string|null>(null);
+  useEffect(()=>{ const key=state.me?.id??'visitante';
+    if(prefsInit.current!==key&&state.settings){ prefsInit.current=key; setPrefs(state.settings); } },
+    [state.settings,state.me?.id]);
   useEffect(()=>{ getCloseFriends().then(setCloseIds).catch(()=>{}); },[]);
   const me=state.me;
   const run=async(fn:()=>Promise<string>)=>{ setBusy(true); setNotice(null);
@@ -92,7 +95,12 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
         <Text style={{color:A.text,fontWeight:'700'}}>{u.name}</Text><Seals user={u}/></View>
         <Text style={{color:A.muted}}>@{u.username}</Text></View>{right}</View>;
   };
+  const needsAccount=['conta','amigos','seguranca','privacidade','notificacoes','privacidade2','seguranca2'];
   const body=(()=>{
+    if(!me&&needsAccount.includes(sectionKey)) return <View style={{gap:12}}>
+      <Text style={{color:A.muted,lineHeight:20}}>Entre na sua conta para ver e mudar isto. Como visitante, nada aqui fica editável.</Text>
+      {actionBtn('Entrar',()=>router.push('/login' as any))}
+    </View>;
     switch(sectionKey){
       case 'perfil': return <View style={{gap:12}}>
         {me?.bannerUrl?<Image source={{uri:me.bannerUrl}} style={{width:'100%',height:110,borderRadius:16,backgroundColor:A.field}} contentFit="cover"/>

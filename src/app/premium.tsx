@@ -80,13 +80,6 @@ export default function Premium() {
       {busy ? <ActivityIndicator color={theme.publishText} />
         : <Text style={{ color: theme.publishText, fontWeight: '600', fontSize: 15 }}>{label}</Text>}
     </Pressable>);
-  const blueBtn = (label: string, onPress: () => void, disabled = false) => (
-    <Pressable onPress={onPress} disabled={disabled || busy} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => ({ backgroundColor: theme.verifiedBlue, borderRadius: radius.pill, height: 50,
-        alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : pressed || busy ? 0.75 : 1 })}>
-      {busy ? <ActivityIndicator color="#FFFFFF" />
-        : <Text style={{ color: '#FFFFFF', fontWeight: '600', fontSize: 15 }}>{label}</Text>}
-    </Pressable>);
 
   const benefit = (key: string, icon: React.ReactNode, title: string, body: string, onPress: () => void) => (
     <Pressable key={key} onPress={onPress} accessibilityRole="button" accessibilityLabel={title}
@@ -117,13 +110,13 @@ export default function Premium() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {benefit('selo', <SealIcon color="#1D9BF0" size={26} />, 'Selo azul',
           'Verificação pessoal ao lado do seu nome em todo o app.',
-          () => setSealsOpen(true))}
+          () => { setOscixOpen(false); setSealsOpen(true); })}
         {benefit('monetizacao', <BadgeDollarSign size={26} strokeWidth={1.7} color={theme.text} />, 'Monetização',
-          'US$ 0,10 por publicação aprovada no Programa de Criadores.',
+          'R$ 0,54 por publicação aprovada no Programa de Criadores.',
           () => router.push('/monetizacao' as any))}
         {benefit('oscix', <Sparkles size={26} strokeWidth={1.7} color={theme.text} />, 'Oscix',
           'A IA da Scorp para pesquisar, criar agentes e responder menções.',
-          () => setOscixOpen(true))}
+          () => { setSealsOpen(false); setOscixOpen(true); })}
         {benefit('studio', <LayoutDashboard size={26} strokeWidth={1.7} color={theme.text} />, 'Creator Studio',
           'Seus números, posts em destaque, gorjetas e assinantes.',
           () => router.push('/creator-studio' as any))}
@@ -142,7 +135,7 @@ export default function Premium() {
           editable={!premiumActive}
           style={{ backgroundColor: theme.input, color: theme.text, borderRadius: radius.pill,
             paddingHorizontal: 16, height: 50, fontSize: 15, opacity: premiumActive ? 0.5 : 1 }} />
-        {blueBtn('Ativa agora', askRedeem, premiumActive)}
+        {whiteBtn('Ativa agora', askRedeem, premiumActive)}
         {premiumActive
           ? <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 18 }}>
               Premium já ativo: o resgate fica bloqueado para você não gastar um código à toa.</Text>
@@ -192,8 +185,14 @@ export default function Premium() {
         <Text style={{ color: theme.text, fontWeight: '700', fontSize: 19 }}>Oscix</Text>
         <Text style={{ color: theme.muted, lineHeight: 20 }}>
           A IA da Scorp: chat que pesquisa na internet, agentes e Skills de
-          pesquisa e respostas a menções como @oscix. Ela mora no botão do
-          meio da barra inferior do app.</Text>
+          pesquisa e respostas a menções como @oscix. Você abre pelo menu
+          ou mencionando @oscix num post.</Text>
+        <Pressable onPress={() => { setOscixOpen(false); router.push('/oscix' as any); }}
+          accessibilityRole="button" accessibilityLabel="Abrir o Oscix"
+          style={({ pressed }) => ({ backgroundColor: theme.publish, borderRadius: radius.pill, height: 50,
+            alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+          <Text style={{ color: theme.publishText, fontWeight: '600', fontSize: 15 }}>Abrir o Oscix</Text>
+        </Pressable>
       </View>
     </Sheet>
   </SafeAreaView>;

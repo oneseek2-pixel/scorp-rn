@@ -18,7 +18,7 @@ const FAQ=[
  ['Como silencio ou bloqueio alguém?','Nos três pontinhos de qualquer post da pessoa, ou no perfil dela. Dá para desfazer em Configurações → Privacidade.'],
 ];
 export default function Ajuda(){
-  const {theme}=useTheme(); const {state,refresh,signedIn}=useAppState();
+  const {theme}=useTheme(); const {refresh,signedIn}=useAppState();
   const [open,setOpen]=useState<string|null>(null); const [notice,setNotice]=useState<string|null>(null);
   const [subject,setSubject]=useState(''); const [message,setMessage]=useState(''); const [busy,setBusy]=useState(false);
   const [status,setStatus]=useState('Conferindo o servidor…');
@@ -26,7 +26,7 @@ export default function Ajuda(){
     apiFetch<any>(ENDPOINTS.health).then(h=>setStatus(
       `Servidor no ar · ${h.users??0} contas · ${h.posts??0} posts${h.persistent?' · dados persistentes':''}`))
       .catch(()=>setStatus('Servidor não respondeu agora. Tente de novo em instantes.'));
-  },[]);
+  },[refresh]);
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Central de Ajuda"/>
     <ScrollView contentContainerStyle={{paddingBottom:110}}>

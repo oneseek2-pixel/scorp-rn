@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, Pressable, Text } from 'react-native';
 import { router } from 'expo-router';
 import { List, Pin } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';

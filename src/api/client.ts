@@ -29,8 +29,8 @@ export async function getToken():Promise<string|null>{
 }
 export async function setToken(t:string|null){
   try{
-    if(Platform.OS==='web'){ t?await AsyncStorage.setItem(TOKEN_KEY,t):await AsyncStorage.removeItem(TOKEN_KEY); }
-    else { t?await SecureStore.setItemAsync(TOKEN_KEY,t):await SecureStore.deleteItemAsync(TOKEN_KEY); }
+    if(Platform.OS==='web'){ if(t) await AsyncStorage.setItem(TOKEN_KEY,t); else await AsyncStorage.removeItem(TOKEN_KEY); }
+    else { if(t) await SecureStore.setItemAsync(TOKEN_KEY,t); else await SecureStore.deleteItemAsync(TOKEN_KEY); }
   }catch{}
 }
 export class ApiError extends Error { status?:number; constructor(m:string,s?:number){super(m);this.status=s;} }
@@ -632,7 +632,7 @@ export async function lgpdRequest(kind:string){
 export async function setLiveStudio(patch:Record<string,any>){
   await syncCollections({liveStudio:{...(lastRawState?.liveStudio??{}),...patch}});
 }
-export const postShareUrl=(id:string)=>`https://oneseek2-pixel.github.io/scorp-teste/#post/${id}`;
+export const postShareUrl=(id:string)=>`https://scorp-teste.pages.dev/#post/${id}`;
 
 export const dislikePost=(id:string)=>toggleInPost(id,'dislikedByUserIds','dislikedByMe','dislikesCount');
 /** Votar na enquete (mesmo formato do site: poll.options[].voterIds/votes). */

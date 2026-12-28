@@ -10,7 +10,7 @@ import { EmptyState, Sheet } from '@/components/ui';
 import { Field, GrayBtn, Notice, PrimaryBtn, Tabs } from '@/components/common';
 import { createCommunity, toggleCommunity, uploadMedia } from '@/api/client';
 import { useAppState } from '@/state/AppState';
-import { radius, spacing, useTheme } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 
 export default function Comunidades(){
   const {theme}=useTheme(); const {state,refresh,signedIn}=useAppState();
@@ -26,7 +26,7 @@ export default function Comunidades(){
     try{ const url=await uploadMedia(a.uri,a.mimeType??'image/jpeg',a.fileName??`${kind}-${Date.now()}.jpg`);
       if(kind==='banner') setBanner(url); else setAvatar(url); setNotice('Imagem enviada.'); }
     catch(e:any){ setNotice(e?.message??'Não foi possível enviar a imagem.'); } finally{ setBusy(false); } };
-  useEffect(()=>{ refresh(true); },[]);
+  useEffect(()=>{ refresh(true); },[refresh]);
   const me=state.me?.id;
   const list=tab==='Suas comunidades'?state.communities.filter(c=>me&&c.memberIds.includes(me)):state.communities;
   const run=async(fn:()=>Promise<string>)=>{ setBusy(true);

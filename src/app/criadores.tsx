@@ -14,7 +14,7 @@ export default function Criadores(){
   const {theme}=useTheme(); const {state,refresh,signedIn}=useAppState();
   const [notice,setNotice]=useState<string|null>(null);
   const [tipTo,setTipTo]=useState<any>(null); const [busy,setBusy]=useState(false);
-  useEffect(()=>{ refresh(true); },[]);
+  useEffect(()=>{ refresh(true); },[refresh]);
   const mySubs=new Set(state.creatorSubscriptions
     .filter((x:any)=>String(x.subscriberId)===state.me?.id&&x.status!=='cancelled')
     .map((x:any)=>String(x.creatorId)));

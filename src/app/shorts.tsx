@@ -56,11 +56,11 @@ function ShortPlayerReady({ src, active, playingRef }: {
 }) {
   const player = useVideoPlayer(src, (p) => { p.loop = true; if (active) p.play(); });
   useEffect(() => {
-    try { active ? player.play() : player.pause(); } catch {}
+    try { if(active) player.play(); else player.pause(); } catch {}
   }, [active, player]);
   useEffect(() => {
     playingRef.current = {
-      toggle: () => { try { player.playing ? player.pause() : player.play(); } catch {} },
+      toggle: () => { try { if(player.playing) player.pause(); else player.play(); } catch {} },
       setMuted: (m: boolean) => { try { player.muted = m; } catch {} },
     };
     return () => { playingRef.current = null; };
@@ -105,6 +105,7 @@ function ShortItem({ item, height, active, near, onComments }: {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- volta a tocar ao ficar ativo
   useEffect(() => { if (active) setPaused(false); }, [active]);
   useEffect(() => () => { if (tapTimer.current) clearTimeout(tapTimer.current); }, []);
+  useEffect(() => { playerRef.current?.setMuted(muted); }, [muted]);
 
   const doLike = async (onlyLike = false) => {
     if (onlyLike && liked) return;
@@ -118,6 +119,7 @@ function ShortItem({ item, height, active, near, onComments }: {
     setHeartAt({ x, y });
     // eslint-disable-next-line react-hooks/immutability -- shared value do reanimated
     heartScale.value = 0.4;
+    // eslint-disable-next-line react-hooks/immutability -- shared value do reanimated
     heartOpacity.value = 1;
     // pulsa aproximando e encaixa no lugar, depois some (sem círculo)
     heartScale.value = withSequence(
@@ -249,9 +251,8 @@ function ShortItem({ item, height, active, near, onComments }: {
               try { await bookmarkPost(item.id); } catch { setSaved(!next); }
             }, 'Salvar')}
           {btn(muted ? <VolumeX size={25} color="#fff" /> : <Volume2 size={25} color="#fff" />,
-            muted ? 'Sem som' : 'Som', () => {
-              const next = !muted; setMuted(next); playerRef.current?.setMuted(next); // eslint-disable-line react-hooks/refs -- controle do player
-            }, muted ? 'Ativar som' : 'Silenciar')}
+            muted ? 'Sem som' : 'Som', () => setMuted(!muted),
+            muted ? 'Ativar som' : 'Silenciar')}
           {btn(<ShareIcon size={25} color="#fff" />, 'Enviar',
             () => Share.share({ message: postShareUrl(item.id) }).catch(() => {}), 'Compartilhar')}
         </View>
@@ -287,10 +288,9 @@ export default function Shorts() {
   }, [boxH, state.shorts.length, initialIndex]);
 
   // callback estável exigido pelo FlatList
-  const onView = useRef(({ viewableItems }: { viewableItems: any[] }) => {
+  const onView = React.useCallback(({ viewableItems }: { viewableItems: any[] }) => {
     if (viewableItems[0]) setIndex(viewableItems[0].index ?? 0);
-    // eslint-disable-next-line react-hooks/refs
-  }).current;
+  }, []);
 
   const replies = commentsFor
     ? state.allPosts.filter((p) => p.replyToId === commentsFor.id)

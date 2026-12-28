@@ -93,16 +93,15 @@ export default function Personalizacao() {
       </View>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 60, gap: 28 }}>
 
-        {/* Prévia viva: @/#/linha das abas na cor de destaque, corpo ~14 */}
+        {/* Prévia viva: @/# na cor de destaque, aba em pílula, corpo ~14 */}
         <View style={{ backgroundColor: A.field, borderRadius: 16, borderWidth: 0, padding: 14, gap: 8 }}>
           <Text style={{ color: A.text, fontSize: fs(14), lineHeight: fs(20) }}>
             Assim fica seu feed, <Text style={{ color: accent, fontWeight: '700' }}>@voce</Text>
             {' '}<Text style={{ color: accent, fontWeight: '700' }}>#scorp</Text>
           </Text>
-          <View style={{ flexDirection: 'row', gap: 20 }}>
-            <View style={{ alignItems: 'center', gap: 5 }}>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <View style={{ backgroundColor: A.chip, borderRadius: radius.pill, paddingHorizontal: 14, height: 32, justifyContent: 'center' }}>
               <Text style={{ color: A.text, fontWeight: '700', fontSize: fs(13.5) }}>Seu feed</Text>
-              <View style={{ height: 3, width: 56, borderRadius: 2, backgroundColor: accent }} />
             </View>
             <Text style={{ color: A.muted, fontSize: fs(13.5) }}>Seguindo</Text>
           </View>

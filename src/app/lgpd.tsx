@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, Share, Switch, Text, View } from 'react-native';
 import { Download, FileLock2, Trash2 } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { GrayBtn, Notice, Row, SectionLabel } from '@/components/common';
-import { lgpdRequest, rawState, saveSettings } from '@/api/client';
+import { lgpdRequest, saveSettings } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import { spacing, useTheme } from '@/theme';
 
@@ -12,8 +12,10 @@ export default function Lgpd(){
   const {theme}=useTheme(); const {state,refresh}=useAppState();
   const [notice,setNotice]=useState<string|null>(null);
   const [consent,setConsent]=useState<Record<string,boolean>>({});
-  useEffect(()=>{ refresh(true); },[]);
-  useEffect(()=>{ setConsent(state.settings?.lgpdConsent??{}); },[state.settings]);
+  useEffect(()=>{ refresh(true); },[refresh]);
+  const consentInit=useRef(false);
+  useEffect(()=>{ if(!consentInit.current&&state.settings){ consentInit.current=true;
+    setConsent(state.settings?.lgpdConsent??{}); } },[state.settings]);
   const toggle=async(key:string,v:boolean)=>{
     const next={...consent,[key]:v}; setConsent(next);
     try{ await saveSettings({lgpdConsent:next}); setNotice('Preferência de consentimento LGPD atualizada.'); await refresh(true); }

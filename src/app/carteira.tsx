@@ -10,10 +10,9 @@ import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 
 /**
- * Carteira (site atual): saldo do Programa de Criadores em USD
- * (US$ 0,10 por publicação aprovada, só Premium) e gorjetas em BRL
- * vindas do estado real. Sem conversão inventada: os dois saldos são
- * mostrados separados.
+ * Carteira (site atual): tudo em R$ — Programa de Criadores
+ * (R$ 0,54 por publicação aprovada, só Premium) e gorjetas vindas do
+ * estado real, em cards separados.
  *
  * Limite honesto do teste: ainda não há backend de pagamentos. As
  * aprovações e as solicitações de saque ficam registradas só neste
@@ -38,7 +37,8 @@ async function loadProgram(userId: string): Promise<ProgramData> {
 async function saveProgram(userId: string, data: ProgramData) {
   await AsyncStorage.setItem(PROGRAM_KEY(userId), JSON.stringify(data)).catch(() => {});
 }
-const fmtUSD = (cents: number) => `US$ ${(cents / 100).toFixed(2).replace('.', ',')}`;
+const fmtBRLcents = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace('.', ',')}`;
+const PER_POST_CENTS = 54; // R$ 0,54 por publicação aprovada (site atual, só R$)
 const fmtBRL = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`;
 
 /** Mascara a chave Pix; a chave completa nunca é guardada. */
@@ -53,6 +53,7 @@ function maskPix(key: string): string {
   return k.length <= 4 ? '***' : `${k.slice(0, 2)}***${k.slice(-2)}`;
 }
 
+const uid = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const PIX_TYPES = ['CPF', 'CNPJ', 'E-mail', 'Telefone', 'Aleatória'];
 type InfoKind = 'programa' | 'studio' | 'premium' | null;
 
@@ -79,7 +80,7 @@ export default function Carteira() {
   const approved = useMemo(
     () => Object.entries(program.reviews).filter(([, r]) => r.status === 'aprovada'),
     [program.reviews]);
-  const earnedCents = approved.length * 10; // US$ 0,10 por publicação aprovada
+  const earnedCents = approved.length * PER_POST_CENTS;
   const pendingCents = program.withdrawals
     .filter(w => w.status === 'pendente')
     .reduce((a, w) => a + w.amountCents, 0);
@@ -95,13 +96,13 @@ export default function Carteira() {
     const rows: { id: string; at: string; title: string; sub: string; value: string; withdrawalId?: string }[] = [];
     for (const [postId, r] of approved) rows.push({
       id: `cred-${postId}`, at: r.at, title: 'Publicação aprovada',
-      sub: r.snippet || 'Programa de Criadores', value: `+ ${fmtUSD(10)}`,
+      sub: r.snippet || 'Programa de Criadores', value: `+ ${fmtBRLcents(PER_POST_CENTS)}`,
     });
     for (const w of program.withdrawals) rows.push({
       id: `saq-${w.id}`, at: w.at,
       title: w.status === 'pendente' ? 'Saque solicitado · pendente' : 'Saque cancelado',
       sub: `Pix ${w.pixType} · ${w.pixMasked}`,
-      value: w.status === 'pendente' ? `- ${fmtUSD(w.amountCents)}` : fmtUSD(w.amountCents),
+      value: w.status === 'pendente' ? `- ${fmtBRLcents(w.amountCents)}` : fmtBRLcents(w.amountCents),
       withdrawalId: w.status === 'pendente' ? w.id : undefined,
     });
     for (const t of tips) rows.push({
@@ -126,11 +127,11 @@ export default function Carteira() {
     const cents = amount.trim() ? parseAmountCents(amount) : balanceCents;
     setMsgOk(false);
     if (!Number.isFinite(cents) || cents <= 0) return setMsg('Informe um valor de saque maior que zero.');
-    if (cents > balanceCents) return setMsg(`Valor maior que o saldo disponível (${fmtUSD(balanceCents)}).`);
+    if (cents > balanceCents) return setMsg(`Valor maior que o saldo disponível (${fmtBRLcents(balanceCents)}).`);
     if (pixKey.trim().length < 5) return setMsg('Informe sua chave Pix para registrar a solicitação.');
     setBusy(true);
     const withdrawal: ProgramWithdrawal = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      id: uid(),
       amountCents: cents, pixType, pixMasked: maskPix(pixKey),
       at: new Date().toISOString(), status: 'pendente',
     };
@@ -157,14 +158,8 @@ export default function Carteira() {
       {busy ? <ActivityIndicator color={theme.publishText} />
         : <Text style={{ color: theme.publishText, fontWeight: '600', fontSize: 15 }}>{label}</Text>}
     </Pressable>);
-  const blueBtn = (label: string, onPress: () => void) => (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => ({ backgroundColor: theme.verifiedBlue, borderRadius: radius.pill, height: 50,
-        alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
-      <Text style={{ color: '#FFFFFF', fontWeight: '600', fontSize: 15 }}>{label}</Text>
-    </Pressable>);
   const infoRow = (Icon: any, label: string, sub: string, kind: Exclude<InfoKind, null>) => (
-    <Pressable key={label} onPress={() => setInfo(kind)} accessibilityRole="button"
+    <Pressable key={label} onPress={() => { setSacarOpen(false); setInfo(kind); }} accessibilityRole="button"
       accessibilityLabel={`Informações sobre ${label}`}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 13, opacity: pressed ? 0.55 : 1 })}>
       <Icon size={23} strokeWidth={1.7} color={theme.text} />
@@ -192,17 +187,17 @@ export default function Carteira() {
       keyboardShouldPersistTaps="handled">
       <View style={{ ...card, gap: 6 }}>
         <Text style={{ color: theme.muted, fontSize: 13 }}>Saldo do Programa de Criadores</Text>
-        <Text style={{ color: theme.text, fontWeight: '700', fontSize: 34 }}>{fmtUSD(balanceCents)}</Text>
+        <Text style={{ color: theme.text, fontWeight: '700', fontSize: 34 }}>{fmtBRLcents(balanceCents)}</Text>
         <Text style={{ color: theme.muted, lineHeight: 19, fontSize: 13.5 }}>
-          {approved.length} publicação(ões) aprovada(s) × US$ 0,10
-          {pendingCents > 0 ? ` · ${fmtUSD(pendingCents)} em saque pendente` : ''}</Text>
+          {approved.length} publicação(ões) aprovada(s) × R$ 0,54
+          {pendingCents > 0 ? ` · ${fmtBRLcents(pendingCents)} em saque pendente` : ''}</Text>
         <View style={{ paddingTop: 6 }}>
-          {whiteBtn('Sacar', () => { setMsg(null); setSacarOpen(true); }, balanceCents <= 0)}
+          {whiteBtn('Sacar', () => { setMsg(null); setInfo(null); setSacarOpen(true); }, balanceCents <= 0)}
         </View>
         {balanceCents <= 0
           ? <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 18 }}>
               Sem saldo para sacar ainda. Publique com Premium ativo e envie a publicação
-              para revisão em Monetização: cada aprovada credita US$ 0,10.</Text>
+              para revisão em Monetização: cada aprovada credita R$ 0,54.</Text>
           : null}
       </View>
 
@@ -212,10 +207,9 @@ export default function Carteira() {
           <Text style={{ color: theme.text, fontWeight: '700', fontSize: 20 }}>{fmtBRL(brlBalance)}</Text>
         </View>
         <Text style={{ color: theme.muted, lineHeight: 19, fontSize: 13.5 }}>
-          Saldo em reais das gorjetas registradas no servidor, menos repasses já
-          solicitados. Fica separado do saldo em dólar: nenhuma conversão é
-          inventada aqui — a cotação só existe no processamento real.</Text>
-        {blueBtn('Ver gorjetas e assinaturas', () => router.push('/monetizacao' as any))}
+          Saldo das gorjetas registradas no servidor, menos repasses já
+          solicitados.</Text>
+        {whiteBtn('Ver gorjetas e assinaturas', () => router.push('/monetizacao' as any))}
       </View>
 
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
@@ -229,7 +223,7 @@ export default function Carteira() {
       {msg ? <Text style={{ color: msgOk ? theme.text : theme.danger, lineHeight: 20, textAlign: 'center' }}>{msg}</Text> : null}
 
       <View style={{ ...card, paddingVertical: 6 }}>
-        {infoRow(BadgeDollarSign, 'Programa de Criadores', 'US$ 0,10 por publicação aprovada', 'programa')}
+        {infoRow(BadgeDollarSign, 'Programa de Criadores', 'R$ 0,54 por publicação aprovada', 'programa')}
         {infoRow(LayoutDashboard, 'Creator Studio', 'Seus números, posts e ganhos', 'studio')}
         {infoRow(BadgeCheck, 'Premium', 'Selo azul e monetização liberada', 'premium')}
       </View>
@@ -253,7 +247,7 @@ export default function Carteira() {
                   ? <Pressable onPress={() => cancelSaque(r.withdrawalId!)} accessibilityRole="button"
                       accessibilityLabel="Cancelar solicitação de saque" hitSlop={8}
                       style={({ pressed }) => ({ opacity: pressed ? 0.55 : 1, paddingTop: 2 })}>
-                      <Text style={{ color: theme.verifiedBlue, fontWeight: '600', fontSize: 13 }}>Cancelar solicitação</Text>
+                      <Text style={{ color: theme.text, fontWeight: '600', fontSize: 13 }}>Cancelar solicitação</Text>
                     </Pressable>
                   : null}
               </View>
@@ -267,12 +261,12 @@ export default function Carteira() {
       <View style={{ gap: 14 }}>
         <Text style={{ color: theme.text, fontWeight: '700', fontSize: 19 }}>Sacar saldo</Text>
         <Text style={{ color: theme.muted, lineHeight: 20 }}>
-          Saldo disponível: {fmtUSD(balanceCents)}. A solicitação fica pendente
+          Saldo disponível: {fmtBRLcents(balanceCents)}. A solicitação fica pendente
           registrada neste aparelho; no teste nenhum Pix é enviado e nenhum
           dinheiro real sai. Sua chave é guardada só mascarada.</Text>
         <View style={{ gap: 6 }}>
-          <Text style={{ color: theme.muted, fontSize: 13, fontWeight: '600' }}>Valor em dólar (vazio = saldo todo)</Text>
-          <TextInput value={amount} onChangeText={setAmount} placeholder={fmtUSD(balanceCents)}
+          <Text style={{ color: theme.muted, fontSize: 13, fontWeight: '600' }}>Valor em reais (vazio = saldo todo)</Text>
+          <TextInput value={amount} onChangeText={setAmount} placeholder={fmtBRLcents(balanceCents)}
             placeholderTextColor={theme.faint} keyboardType="decimal-pad"
             style={{ backgroundColor: theme.input, color: theme.text, borderRadius: radius.pill, paddingHorizontal: 16, height: 50, fontSize: 15 }} />
         </View>
@@ -281,9 +275,9 @@ export default function Carteira() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {PIX_TYPES.map(t => (
               <Pressable key={t} onPress={() => setPixType(t)} accessibilityRole="button" accessibilityLabel={`Chave ${t}`}
-                style={({ pressed }) => ({ backgroundColor: pixType === t ? theme.publish : theme.button,
+                style={({ pressed }) => ({ backgroundColor: pixType === t ? theme.publish : theme.surfaceMuted,
                   borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 9, opacity: pressed ? 0.75 : 1 })}>
-                <Text style={{ color: pixType === t ? theme.publishText : theme.buttonText, fontWeight: '600', fontSize: 13.5 }}>{t}</Text>
+                <Text style={{ color: pixType === t ? theme.publishText : theme.text, fontWeight: '600', fontSize: 13.5 }}>{t}</Text>
               </Pressable>))}
           </View>
         </View>
@@ -298,9 +292,9 @@ export default function Carteira() {
         {msg && !msgOk ? <Text style={{ color: theme.danger, lineHeight: 19 }}>{msg}</Text> : null}
         {whiteBtn('Solicitar saque', confirmSaque)}
         <Pressable onPress={() => setSacarOpen(false)} accessibilityRole="button" accessibilityLabel="Cancelar"
-          style={({ pressed }) => ({ backgroundColor: theme.button, borderRadius: radius.pill, height: 50,
+          style={({ pressed }) => ({ backgroundColor: theme.surfaceMuted, borderRadius: radius.pill, height: 50,
             alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
-          <Text style={{ color: theme.buttonText, fontWeight: '600', fontSize: 15 }}>Cancelar</Text>
+          <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15 }}>Cancelar</Text>
         </Pressable>
       </View>
     </Sheet>
@@ -310,9 +304,9 @@ export default function Carteira() {
       {info === 'programa' ? <View style={{ gap: 12 }}>
         <Text style={{ color: theme.text, fontWeight: '700', fontSize: 19 }}>Programa de Criadores</Text>
         <Text style={{ color: theme.muted, lineHeight: 20 }}>
-          Quem tem Premium ganha US$ 0,10 por publicação aprovada na revisão.
+          Quem tem Premium ganha R$ 0,54 por publicação aprovada na revisão.
           O saldo acumula aqui na Carteira e o saque é solicitado via Pix.</Text>
-        {[[1, 'US$ 0,10'], [10, 'US$ 1,00'], [100, 'US$ 10,00']].map(([n, v]) => (
+        {[[1, 'R$ 0,54'], [10, 'R$ 5,40'], [100, 'R$ 54,00']].map(([n, v]) => (
           <View key={String(n)} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
             <Text style={{ color: theme.text, fontSize: 15 }}>{n} publicação(ões) aprovada(s)</Text>
             <Text style={{ color: theme.text, fontWeight: '700', fontSize: 15 }}>{v}</Text>
@@ -321,14 +315,14 @@ export default function Carteira() {
           Anti-fraude: um crédito por publicação, só conteúdo próprio e original,
           texto duplicado não aprova e há teto de aprovações por dia no teste.
           No teste nenhum dinheiro real é pago.</Text>
-        {blueBtn('Abrir Monetização', () => { setInfo(null); router.push('/monetizacao' as any); })}
+        {whiteBtn('Abrir Monetização', () => { setInfo(null); router.push('/monetizacao' as any); })}
       </View> : null}
       {info === 'studio' ? <View style={{ gap: 12 }}>
         <Text style={{ color: theme.text, fontWeight: '700', fontSize: 19 }}>Creator Studio</Text>
         <Text style={{ color: theme.muted, lineHeight: 20 }}>
           Seus números reais: posts, visualizações, curtidas, seguidores,
           gorjetas, assinantes e atalhos para monetização, análises e afiliados.</Text>
-        {blueBtn('Abrir Creator Studio', () => { setInfo(null); router.push('/creator-studio' as any); })}
+        {whiteBtn('Abrir Creator Studio', () => { setInfo(null); router.push('/creator-studio' as any); })}
       </View> : null}
       {info === 'premium' ? <View style={{ gap: 12 }}>
         <Text style={{ color: theme.text, fontWeight: '700', fontSize: 19 }}>Premium</Text>
@@ -336,7 +330,7 @@ export default function Carteira() {
           {me.premium
             ? `Premium ativo nesta conta${me.premiumExpiresAt ? ` até ${new Date(me.premiumExpiresAt).toLocaleDateString('pt-BR')}` : ''}: selo azul, monetização e Creator Studio liberados.`
             : 'Premium libera o selo azul e a monetização de criadores. Entra por código de acesso de 1 mês ou pela fila gratuita de 30 dias.'}</Text>
-        {blueBtn('Ver Premium', () => { setInfo(null); router.push('/premium' as any); })}
+        {whiteBtn('Ver Premium', () => { setInfo(null); router.push('/premium' as any); })}
       </View> : null}
     </Sheet>
   </SafeAreaView>;

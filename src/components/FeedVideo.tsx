@@ -95,7 +95,7 @@ function InlinePlayerReady({ src, onAspect }: { src: string; onAspect: (a: numbe
     return () => subs.forEach((s) => s.remove());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [player]);
-  const toggle = () => { try { playing ? player.pause() : player.play(); } catch {} };
+  const toggle = () => { try { if(playing) player.pause(); else player.play(); } catch {} };
   const toggleMute = () => {
     const next = !muted; setMuted(next);
     // eslint-disable-next-line react-hooks/immutability -- player do expo-video é mutável

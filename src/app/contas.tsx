@@ -1,20 +1,19 @@
-import React, { useEffect } from 'react';
-import { ScrollView, Text } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { LogOut, Plus, Settings, UserRound, UsersRound } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logout } from '@/api/client';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { Avatar, Seals } from '@/components/ui';
+import { Avatar, ConfirmSheet, Seals } from '@/components/ui';
 import { Row, SectionLabel } from '@/components/common';
 import { useAppState } from '@/state/AppState';
 import { spacing, useTheme } from '@/theme';
-import { Pressable, View } from 'react-native';
 /** Contas (site #accounts): conta atual, secundária e sair. */
 export default function Contas(){
   const {theme}=useTheme(); const {state,refresh,setSignedIn}=useAppState();
-  useEffect(()=>{ refresh(true); },[]);
-  const me=state.me;
+  useEffect(()=>{ refresh(true); },[refresh]);
+  const me=state.me; const [confirmOut,setConfirmOut]=useState(false);
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Contas"/>
     <ScrollView contentContainerStyle={{paddingBottom:110}}>
@@ -38,7 +37,12 @@ export default function Contas(){
       <Row icon={<Settings size={24} color={theme.text}/>} title="Configurações"
         sub="Conta, privacidade, exibição" onPress={()=>router.push('/configuracoes' as any)}/>
       {me?<Row icon={<LogOut size={24} color={theme.danger}/>} title="Sair desta conta"
-        onPress={async()=>{ await logout(); setSignedIn(false); router.replace('/login' as any); }}/>:null}
+        onPress={()=>setConfirmOut(true)}/>:null}
     </ScrollView>
+    <ConfirmSheet visible={confirmOut} title="Sair desta conta?"
+      body={me?`Você sai de @${me.username} neste aparelho. Para voltar, é só entrar de novo.`:undefined}
+      confirmLabel="Sair" danger onClose={()=>setConfirmOut(false)}
+      onConfirm={async()=>{ setConfirmOut(false); await logout(); setSignedIn(false);
+        router.replace('/login' as any); }}/>
   </SafeAreaView>;
 }

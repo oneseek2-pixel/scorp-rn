@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CircleUserRound, RotateCcw } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
-import { radius, sheetColors, spacing, ThemeCtx, useTheme, type Theme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import type { User } from '@/api/types';
 
 /** Logo oficial "S" geométrico (favicon.svg do APK original, viewBox 340x440, fill #fff1e7). */
@@ -34,12 +34,12 @@ export const sealTag=(user?:User|null):string|null=>{
   if(k==='gray') return 'Organização';
   return null; };
 export function Avatar({user,size=42,onPress}:{user?:User|null;size?:number;onPress?:()=>void}){
-  const {theme}=useTheme(); const [failed,setFailed]=useState(false);
-  useEffect(()=>setFailed(false),[user?.avatarUrl]);
+  const {theme}=useTheme(); const [failedUrl,setFailedUrl]=useState<string|null>(null);
+  const failed=!!user?.avatarUrl&&failedUrl===user.avatarUrl;
   // dourado: quadrado bordas arredondadas (28%); demais bolota redonda
   const rad=sealKind(user)==='gold'?size*0.28:size/2;
   const inner=user?.avatarUrl&&!failed
-    ? <Image source={{uri:user.avatarUrl}} onError={()=>setFailed(true)} style={{width:size,height:size,borderRadius:rad,backgroundColor:theme.surfaceMuted}} contentFit="cover"/>
+    ? <Image source={{uri:user.avatarUrl}} onError={()=>setFailedUrl(user.avatarUrl??null)} style={{width:size,height:size,borderRadius:rad,backgroundColor:theme.surfaceMuted}} contentFit="cover"/>
     : <View style={{width:size,height:size,borderRadius:rad,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
         <CircleUserRound size={size*0.72} color={theme.muted}/></View>;
   return onPress?<Pressable onPress={onPress} hitSlop={6}>{inner}</Pressable>:inner;
@@ -74,7 +74,9 @@ export function PressableScale({onPress,children,style,disabled,accessibilityLab
   const s=useSharedValue(1);
   const anim=useAnimatedStyle(()=>({transform:[{scale:s.value}]}));
   return <Animated.View style={anim}><Pressable onPress={onPress} disabled={disabled} accessibilityLabel={accessibilityLabel}
+    // eslint-disable-next-line react-hooks/immutability -- shared value do reanimated é mutável por design
     onPressIn={()=>{s.value=withTiming(0.96,{duration:90});}}
+    // eslint-disable-next-line react-hooks/immutability -- shared value do reanimated é mutável por design
     onPressOut={()=>{s.value=withSpring(1,{damping:18,stiffness:320});}}
     style={style}>{children}</Pressable></Animated.View>;
 }
@@ -99,8 +101,8 @@ export function GrayButton({label,onPress,primary}:{label:string;onPress:()=>voi
   if(liquidGlass&&!primary) return <PressableScale onPress={onPress}>
     <GlassSurface style={{paddingVertical:12,paddingHorizontal:24,alignItems:'center'}}>
       <Text style={{color:theme.text,fontWeight:'600',fontSize:15}}>{label}</Text></GlassSurface></PressableScale>;
-  return <PressableScale onPress={onPress} style={{backgroundColor:primary?theme.text:theme.button,borderRadius:radius.pill,paddingVertical:12,paddingHorizontal:24,alignItems:'center'}}>
-    <Text style={{color:primary?theme.bg:theme.buttonText,fontWeight:'600',fontSize:15}}>{label}</Text></PressableScale>;
+  return <PressableScale onPress={onPress} style={{backgroundColor:primary?theme.publish:theme.surfaceMuted,borderRadius:radius.pill,paddingVertical:12,paddingHorizontal:24,alignItems:'center'}}>
+    <Text style={{color:primary?theme.publishText:theme.text,fontWeight:'600',fontSize:15}}>{label}</Text></PressableScale>;
 }
 export function EmptyState({title,body,icon}:{title:string;body?:string;icon?:React.ReactNode}){
   const {theme}=useTheme();
@@ -113,8 +115,8 @@ export function ErrorState({message,onRetry}:{message:string;onRetry:()=>void}){
   return <View style={{padding:spacing.xl,alignItems:'center',gap:12}}>
     <Text style={{color:theme.text,fontWeight:'700',fontSize:17,textAlign:'center'}}>Não deu para carregar</Text>
     <Text style={{color:theme.muted,textAlign:'center',lineHeight:20}}>{message}</Text>
-    <Pressable onPress={onRetry} style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:theme.button,borderRadius:radius.pill,paddingVertical:12,paddingHorizontal:16}}>
-      <RotateCcw size={16} color={theme.buttonText}/><Text style={{color:theme.buttonText,fontWeight:'600'}}>Tentar de novo</Text></Pressable>
+    <Pressable onPress={onRetry} style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:theme.surfaceMuted,borderRadius:radius.pill,paddingVertical:12,paddingHorizontal:16}}>
+      <RotateCcw size={16} color={theme.text}/><Text style={{color:theme.text,fontWeight:'600'}}>Tentar de novo</Text></Pressable>
   </View>;
 }
 /** Bloco do skeleton com brilho deslizando (shimmer) só dentro dele. */
@@ -137,9 +139,8 @@ function SkeletonBlock({style,delay=0}:{style:any;delay?:number}){
   </View>;
 }
 export function SkeletonPosts({count=3}:{count?:number}){
-  const {theme}=useTheme();
   return <View>{Array.from({length:count}).map((_,i)=>(
-    <View key={i} style={{flexDirection:'row',gap:12,padding:spacing.lg,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:theme.border}}>
+    <View key={i} style={{flexDirection:'row',gap:12,padding:spacing.lg}}>
       <SkeletonBlock delay={i*140} style={{width:48,height:48,borderRadius:24}}/>
       <View style={{flex:1,gap:8}}>
         <SkeletonBlock delay={i*140+60} style={{height:13,width:'55%',borderRadius:7}}/>
@@ -149,94 +150,34 @@ export function SkeletonPosts({count=3}:{count?:number}){
       </View></View>))}</View>;
 }
 /**
- * Dentro do sheet (cinza #2A2D31) o conteúdo é sempre claro, mesmo no
- * tema branco: quem usa Sheet escreve com theme.text/muted/button do tema
- * atual, então no tema claro as cores já calculadas são remapeadas para a
- * paleta do sheet e os componentes filhos recebem o tema do sheet via
- * contexto. Nos temas escuros nada muda (texto já é claro).
- */
-function sheetStyle(style:any,theme:Theme):any{
-  if(!style||typeof style!=='object') return style;
-  if(Array.isArray(style)) return style.map(x=>sheetStyle(x,theme));
-  const out={...style};
-  const eq=(v:any,c:string)=>typeof v==='string'&&v.toLowerCase()===c.toLowerCase();
-  const darkBg=eq(out.backgroundColor,theme.text)||eq(out.backgroundColor,theme.publish);
-  if(eq(out.backgroundColor,theme.button)||eq(out.backgroundColor,theme.surfaceMuted)
-    ||eq(out.backgroundColor,theme.input)||eq(out.backgroundColor,theme.skeleton))
-    out.backgroundColor=sheetColors.button;
-  else if(eq(out.backgroundColor,theme.surface)) out.backgroundColor=sheetColors.surface;
-  else if(darkBg) out.backgroundColor=sheetColors.publish;
-  else if(eq(out.backgroundColor,theme.bg)) out.backgroundColor=sheetColors.bg;
-  if(darkBg&&(eq(out.color,theme.publishText)||eq(out.color,theme.bg)
-    ||eq(out.color,'#fff')||eq(out.color,'#ffffff'))) out.color=sheetColors.publishText;
-  else if(eq(out.color,theme.text)||eq(out.color,theme.buttonText)
-    ||eq(out.color,'#000')||eq(out.color,'#000000')) out.color=sheetColors.text;
-  else if(eq(out.color,theme.muted)) out.color=sheetColors.muted;
-  else if(eq(out.color,theme.faint)) out.color=sheetColors.faint;
-  for(const k of Object.keys(out)){
-    if(k==='borderColor'||k.startsWith('border')&&k.endsWith('Color')){
-      if(eq(out[k],theme.border)) out[k]=sheetColors.border;
-    }
-  }
-  return out;
-}
-function sheetNode(node:React.ReactNode,theme:Theme):React.ReactNode{
-  return React.Children.map(node,child=>{
-    if(!React.isValidElement(child)) return child;
-    const props:any={...(child.props as any)};
-    if(props.style!==undefined)
-      props.style=typeof props.style==='function'
-        ?(st:any)=>sheetStyle(props.style(st),theme)
-        :sheetStyle(props.style,theme);
-    for(const k of ['color','fill','stroke']){
-      if(typeof props[k]==='string'){
-        const v=props[k].toLowerCase();
-        if(v===theme.text.toLowerCase()||v===theme.buttonText.toLowerCase()
-          ||v==='#000'||v==='#000000') props[k]=sheetColors.text;
-        else if(v===theme.muted.toLowerCase()) props[k]=sheetColors.muted;
-        else if(v===theme.faint.toLowerCase()) props[k]=sheetColors.faint;
-      }
-    }
-    if(typeof props.placeholderTextColor==='string') props.placeholderTextColor=sheetColors.faint;
-    if(props.children!==undefined) props.children=sheetNode(props.children,theme);
-    return React.cloneElement(child,props);
-  });
-}
-/**
- * Modal/sheet igual ao site: cinza opaco #2A2D31 independente do tema
- * (também sem Liquid Glass), arredondado (cantos 24) e descolado de baixo
- * com margem lateral/inferior, backdrop escurecido + blur, subindo de
+ * Modal/sheet igual ao site atual (regras 28/12): folha na cor do tema
+ * (Cinza escuro/Preto/Branco — theme.modal), arredondada e descolada de
+ * baixo com margem, fundo só escurecido de leve SEM blur, subindo de
  * baixo, rolagem quando o conteúdo é alto, fecha ao tocar fora ou no
- * voltar do Android.
+ * voltar do Android. Um modal por vez: quem chama usa estado único.
  */
 export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>void;children:React.ReactNode}){
-  const ctx=useTheme(); const {theme}=ctx; const insets=useSafeAreaInsets();
+  const {theme}=useTheme(); const insets=useSafeAreaInsets();
   const y=useSharedValue(560);
   useEffect(()=>{ if(visible){ y.value=560; y.value=withSpring(0,{damping:26,stiffness:260,mass:0.9}); } },[visible,y]);
   const anim=useAnimatedStyle(()=>({transform:[{translateY:y.value}]}));
-  const content=theme.dark?children:sheetNode(children,theme);
-  const inner=<ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-      contentContainerStyle={{paddingHorizontal:spacing.xl,paddingBottom:spacing.xl}}>
-      {content}
-    </ScrollView>;
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={0} style={{flex:1,justifyContent:'flex-end'}}>
-      <BlurView intensity={theme.dark?36:28} tint={theme.dark?'dark':'light'}
-        style={{position:'absolute',top:0,left:0,right:0,bottom:0}}/>
       <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:theme.overlay}}
         onPress={onClose} accessibilityLabel="Fechar"/>
       <Animated.View style={[{maxHeight:'88%',paddingTop:12,marginHorizontal:12,
         marginBottom:insets.bottom+12,borderRadius:24,overflow:'hidden',
         backgroundColor:theme.modal},anim]}>
         <View style={{alignSelf:'center',width:42,height:5,borderRadius:3,
-          backgroundColor:'rgba(255,255,255,0.28)',marginBottom:8}}/>
-        {theme.dark?inner
-          :<ThemeCtx.Provider value={{...ctx,theme:{...theme,...sheetColors,dark:true,
-              bg:sheetColors.bg,modal:sheetColors.bg}}}>{inner}</ThemeCtx.Provider>}
+          backgroundColor:theme.dark?'rgba(255,255,255,0.28)':'rgba(0,0,0,0.22)',marginBottom:8}}/>
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+          contentContainerStyle={{paddingHorizontal:spacing.xl,paddingBottom:spacing.xl}}>
+          {children}
+        </ScrollView>
       </Animated.View>
     </KeyboardAvoidingView></Modal>;
 }
-/** Confirmação no mesmo sheet cinza do site (excluir, bloquear, encerrar…). */
+/** Confirmação no mesmo sheet do site (excluir, bloquear, encerrar…). */
 export function ConfirmSheet({visible,title,body,confirmLabel,danger,onConfirm,onClose,busy}:
   {visible:boolean;title:string;body?:string;confirmLabel:string;danger?:boolean;
    onConfirm:()=>void;onClose:()=>void;busy?:boolean}){
@@ -251,9 +192,9 @@ export function ConfirmSheet({visible,title,body,confirmLabel,danger,onConfirm,o
         <Text style={{color:danger?'#fff':theme.publishText,fontWeight:'600',fontSize:15}}>{confirmLabel}</Text>
       </Pressable>
       <Pressable onPress={onClose} disabled={busy}
-        style={({pressed})=>({backgroundColor:theme.button,borderRadius:radius.pill,height:50,
+        style={({pressed})=>({backgroundColor:theme.surfaceMuted,borderRadius:radius.pill,height:50,
           alignItems:'center',justifyContent:'center',opacity:pressed?0.7:1})}>
-        <Text style={{color:theme.buttonText,fontWeight:'600',fontSize:15}}>Cancelar</Text>
+        <Text style={{color:theme.text,fontWeight:'600',fontSize:15}}>Cancelar</Text>
       </Pressable>
     </View>
   </Sheet>;

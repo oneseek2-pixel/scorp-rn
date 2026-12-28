@@ -13,7 +13,7 @@ import { spacing, useTheme } from '@/theme';
 export default function Rascunhos(){
   const {theme}=useTheme(); const {state,refresh}=useAppState();
   const [tab,setTab]=useState('Rascunhos'); const [notice,setNotice]=useState<string|null>(null);
-  useEffect(()=>{ refresh(true); },[]);
+  useEffect(()=>{ refresh(true); },[refresh]);
   const scheduled=tab==='Agendados';
   const list=scheduled?state.scheduledPosts:state.drafts;
   const run=async(fn:()=>Promise<string>)=>{ try{ setNotice(await fn()); await refresh(true); }
@@ -23,7 +23,7 @@ export default function Rascunhos(){
     <Tabs items={['Rascunhos','Agendados']} value={tab} set={setTab}/>
     <Notice text={notice} onClose={()=>setNotice(null)}/>
     <FlatList data={list} keyExtractor={d=>d.id} contentContainerStyle={{paddingBottom:110}}
-      renderItem={({item:d})=><View style={{paddingHorizontal:spacing.lg,paddingVertical:16,gap:12,borderBottomWidth:0.5,borderBottomColor:theme.border}}>
+      renderItem={({item:d})=><View style={{paddingHorizontal:spacing.lg,paddingVertical:16,gap:12}}>
         <Text style={{color:theme.text,lineHeight:21,fontSize:15}}>{d.text}</Text>
         <Text style={{color:theme.muted,fontSize:13}}>
           {scheduled&&d.scheduledAt?`Agendado para ${new Date(d.scheduledAt).toLocaleString('pt-BR')}`:

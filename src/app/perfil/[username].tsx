@@ -10,13 +10,15 @@ export default function PerfilPublico(){
   const handle=String(username??'').replace(/^@/,'').toLowerCase();
   const fromState=state.users.find(u=>u.username.toLowerCase()===handle)
     ??(state.me?.username.toLowerCase()===handle?state.me:null);
-  const [fetched,setFetched]=useState<User|null>(null);
-  const [fetching,setFetching]=useState(false);
-  useEffect(()=>{ refresh(true); },[]);
-  useEffect(()=>{ if(fromState||!handle) return; let alive=true; setFetching(true);
-    fetchUserByHandle(handle).then(u=>{ if(alive){ setFetched(u); setFetching(false); } });
-    return ()=>{ alive=false; }; },[handle,!!fromState]);
-  const user=fromState??fetched;
+  const [fetched,setFetched]=useState<{handle:string;user:User|null}|null>(null);
+  useEffect(()=>{ refresh(true); },[refresh]);
+  const hasFromState=!!fromState;
+  useEffect(()=>{ if(hasFromState||!handle||fetched?.handle===handle) return; let alive=true;
+    fetchUserByHandle(handle).then(u=>{ if(alive) setFetched({handle,user:u}); })
+      .catch(()=>{ if(alive) setFetched({handle,user:null}); });
+    return ()=>{ alive=false; }; },[handle,hasFromState,fetched?.handle]);
+  const fetching=!fromState&&!!handle&&fetched?.handle!==handle;
+  const user=fromState??(fetched?.handle===handle?fetched.user:null);
   const posts=user?state.allPosts.filter(p=>p.author.id===user.id||p.coAuthorIds.includes(user.id)):[];
   return <ProfileView user={user??null} posts={posts} isMe={!!user&&state.me?.id===user.id}
     loading={loading||fetching} onRetry={()=>refresh()}

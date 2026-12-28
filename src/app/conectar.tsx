@@ -13,7 +13,7 @@ import { useTheme } from '@/theme';
 export default function Conectar(){
   const {theme}=useTheme(); const {state,refresh,signedIn}=useAppState();
   const [notice,setNotice]=useState<string|null>(null);
-  useEffect(()=>{ refresh(true); },[]);
+  useEffect(()=>{ refresh(true); },[refresh]);
   const following=new Set(state.me?state.followEdges[state.me.id]??[]:[]);
   const people=[...state.suggestedUsers].sort((a,b)=>(b.followers??0)-(a.followers??0));
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>

@@ -18,16 +18,19 @@ export function AppStateProvider({children}:{children:React.ReactNode}){
   const refresh=useCallback(async(silent=false)=>{
     if(busy.current){ pending.current=true; return; } busy.current=true;
     if(!silent) setLoading(true);
-    try{ const s=await fetchState(); setState(s); setError(null); setFromCache(false);
-      hasData.current=true;
-      setSignedIn(!!s.me||!!(await getToken())); }
-    catch(e:any){
-      // falha silenciosa com tela vazia vira erro visível (nada de página em branco)
-      if(!silent||!hasData.current){ setError(e?.message??'Não foi possível carregar a Scorp.');
-        const cached=await loadCachedState(); if(cached){ setState(cached); setFromCache(true); hasData.current=true; } } }
-    finally{ busy.current=false; if(!silent) setLoading(false);
-      if(pending.current){ pending.current=false; refresh(true); } }
+    try{
+      do{ pending.current=false;
+        try{ const s=await fetchState(); setState(s); setError(null); setFromCache(false);
+          hasData.current=true;
+          setSignedIn(!!s.me||!!(await getToken())); }
+        catch(e:any){
+          // falha silenciosa com tela vazia vira erro visível (nada de página em branco)
+          if(!silent||!hasData.current){ setError(e?.message??'Não foi possível carregar a Scorp.');
+            const cached=await loadCachedState(); if(cached){ setState(cached); setFromCache(true); hasData.current=true; } } }
+      }while(pending.current);
+    }finally{ busy.current=false; if(!silent) setLoading(false); }
   },[]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial do estado ao abrir o app
   useEffect(()=>{ getToken().then(t=>setSignedIn(!!t)); refresh();
     // estado é pesado (MBs): só atualiza com o app na frente, a cada 30s
     const t=setInterval(()=>{ if(RNAppState.currentState==='active') refresh(true); },30000);

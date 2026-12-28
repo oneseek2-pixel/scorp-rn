@@ -3,7 +3,7 @@ import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-na
 import { router } from 'expo-router';
 import { AudioLines, Search, Settings } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { saveRecentSearch } from '@/api/client';
+import { saveRecentSearch, toggleFollow } from '@/api/client';
 import { PostCard } from '@/components/PostCard';
 import { Avatar, EmptyState, Seals, SkeletonPosts } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
@@ -59,8 +59,8 @@ export default function Buscar(){
             <Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>Buscas recentes</Text>
             <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
               {state.recentSearches.map(r=><Pressable key={r} onPress={()=>setQ(r)}
-                style={{backgroundColor:theme.button,borderRadius:999,paddingHorizontal:16,paddingVertical:8}}>
-                <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:13}}>{r}</Text></Pressable>)}
+                style={{backgroundColor:theme.surfaceMuted,borderRadius:999,paddingHorizontal:16,paddingVertical:8}}>
+                <Text style={{color:theme.text,fontWeight:'700',fontSize:13}}>{r}</Text></Pressable>)}
             </View>
           </View>:null}
           {!query&&state.trends.length?<View style={{paddingHorizontal:spacing.lg,paddingVertical:12,gap:8}}>
@@ -76,6 +76,14 @@ export default function Buscar(){
             <Avatar user={u}/><View style={{flex:1}}>
               <View style={{flexDirection:'row',gap:4,alignItems:'center'}}><Text style={{color:theme.text,fontWeight:'800'}}>{u.name}</Text><Seals user={u}/></View>
               <Text style={{color:theme.muted}}>@{u.username}</Text></View>
+            {state.me&&u.id!==state.me.id?(()=>{ const following=(state.followEdges[state.me.id]??[]).includes(u.id);
+              return <Pressable accessibilityLabel={following?`Deixar de seguir @${u.username}`:`Seguir @${u.username}`}
+                onPress={async()=>{ try{ await toggleFollow(u.id); refresh(true); }
+                  catch(e:any){ setNotice(e?.message??'Não foi possível seguir agora.'); } }}
+                style={{backgroundColor:following?theme.surfaceMuted:theme.publish,borderRadius:999,
+                  paddingHorizontal:16,height:34,alignItems:'center',justifyContent:'center'}}>
+                <Text style={{color:following?theme.text:theme.publishText,fontWeight:'700',fontSize:13}}>
+                  {following?'Seguindo':'Seguir'}</Text></Pressable>; })():null}
           </Pressable>))}</View>:null}</View>}
         renderItem={({item})=><PostCard post={item} onActionError={setNotice}/>}
         ListEmptyComponent={users.length&&(!query||qtab!=='Posts'&&qtab!=='Mídia')?<View/>:<EmptyState title="Nada encontrado" body="Tente outro nome, @ ou assunto."/>}/>}

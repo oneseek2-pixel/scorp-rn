@@ -14,16 +14,16 @@ export default function Listas(){
   const {theme}=useTheme(); const {state,refresh,signedIn}=useAppState();
   const [notice,setNotice]=useState<string|null>(null); const [open,setOpen]=useState(false);
   const [name,setName]=useState(''); const [desc,setDesc]=useState(''); const [busy,setBusy]=useState(false);
-  useEffect(()=>{ refresh(true); },[]);
+  useEffect(()=>{ refresh(true); },[refresh]);
   const mine=state.lists.filter(l=>!state.me||l.ownerId===state.me.id)
     .sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned));
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Listas" right={signedIn?<Pressable onPress={()=>setOpen(true)} hitSlop={8}
-      style={{backgroundColor:theme.button,borderRadius:999,padding:8}}><Plus size={20} color={theme.text}/></Pressable>:undefined}/>
+      style={{backgroundColor:theme.publish,borderRadius:999,padding:8}}><Plus size={20} color={theme.publishText}/></Pressable>:undefined}/>
     <Notice text={notice} onClose={()=>setNotice(null)}/>
     <FlatList data={mine} keyExtractor={l=>l.id} contentContainerStyle={{paddingBottom:110}}
       renderItem={({item:l})=><Pressable onPress={()=>router.push(`/lista/${l.id}` as any)}
-        style={{flexDirection:'row',gap:16,alignItems:'center',paddingHorizontal:spacing.lg,paddingVertical:16,borderBottomWidth:0.5,borderBottomColor:theme.border}}>
+        style={{flexDirection:'row',gap:16,alignItems:'center',paddingHorizontal:spacing.lg,paddingVertical:16}}>
         <View style={{width:48,height:48,borderRadius:14,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
           <List size={24} color={theme.text}/></View>
         <View style={{flex:1,gap:4}}><Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>{l.name}</Text>

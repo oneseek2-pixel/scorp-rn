@@ -1,12 +1,12 @@
 import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Clapperboard, HandCoins, ShieldCheck, Sparkles, Users } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { GrayButton, Logo } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
-import { radius, spacing, useTheme } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 
 /**
  * História da Scorp: texto curto e linha do tempo simples, sem datas

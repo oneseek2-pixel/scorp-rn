@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, Share, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { BarChart3, Bookmark, ChartNoAxesColumn, Copy, EyeOff, Flag, Heart, Link2, MessageCircle, MoreHorizontal, Pin, Play, Quote, Repeat2, Rocket, Share as ShareIcon, ThumbsDown, Trash2, UserMinus, UserPlus, Users, VolumeX } from 'lucide-react-native';
+import { BarChart3, Bookmark, Copy, EyeOff, Flag, Heart, Link2, MessageCircle, MoreHorizontal, Pin, Play, Quote, Repeat2, Rocket, Share as ShareIcon, ThumbsDown, Trash2, UserMinus, UserPlus, Users, VolumeX } from 'lucide-react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { bookmarkPost, boostPost, deletePost, dislikePost, hidePost, likePost, postShareUrl, reportPost, repostPost, toggleBlockUser, toggleFollow, toggleMuteUser, togglePinPost, votePoll } from '@/api/client';
@@ -76,13 +76,12 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
   // repostar etc. nunca empurram os vizinhos nem fazem o post subir/descer.
   const action=(icon:React.ReactNode,count:number|null,onPress:()=>void,label:string)=>(
     <Pressable onPress={onPress} hitSlop={6} accessibilityLabel={label}
-      style={{flexDirection:'row',alignItems:'center',gap:4,height:36,
-        ...(count===null?{width:30}:{flex:1})}}>
+      style={{flexDirection:'row',alignItems:'center',gap:4,height:36,flex:1}}>
       <View style={{width:20,height:22,alignItems:'center',justifyContent:'center'}}>{icon}</View>
       {count!==null?<Text numberOfLines={1}
         style={{color:theme.muted,fontSize:13,width:32,fontVariant:['tabular-nums']}}>{fmt(count)}</Text>:null}
     </Pressable>);
-  return <View style={{borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:theme.border,backgroundColor:theme.bg}}>
+  return <View style={{backgroundColor:theme.bg}}>
     <Animated.View style={[{position:'absolute',left:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},likeBox]}>
       <Heart size={22} color={likeColor} fill={likeColor}/></Animated.View>
     <Animated.View style={[{position:'absolute',right:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},repostBox]}>
@@ -102,9 +101,9 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
               onPress={()=>router.push({pathname:'/oscix',params:{postId:post.id,
                 postText:post.text,author:post.author.username,
                 authorName:post.author.name}} as any)}
-              style={{width:28,height:28,borderRadius:999,backgroundColor:theme.button,
+              style={{width:28,height:28,borderRadius:999,backgroundColor:theme.surfaceMuted,
                 alignItems:'center',justifyContent:'center',marginLeft:4}}>
-              <Text style={{color:theme.buttonText,fontSize:15,lineHeight:18}}>Ø</Text>
+              <Text style={{color:theme.text,fontSize:15,lineHeight:18}}>Ø</Text>
             </Pressable>
             <Pressable onPress={()=>setMenu(true)} hitSlop={10} accessibilityLabel="Opções do post"
               style={{width:28,height:28,alignItems:'center',justifyContent:'center'}}>
@@ -174,7 +173,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
                   setVoted(o.id);
                   try{ await votePoll(post.id,o.id); refresh(true); }
                   catch(e:any){ setVoted(undefined); onActionError?.(e?.message??'Não foi possível votar.'); } }}
-                style={{borderWidth:1,borderColor:mine?theme.text:theme.border,borderRadius:12,padding:12,overflow:'hidden'}}>
+                style={{backgroundColor:mine?theme.surfaceMuted:theme.surface,borderRadius:12,padding:12,overflow:'hidden'}}>
                 {voted?<View style={{position:'absolute',left:0,top:0,bottom:0,width:`${pct}%`,backgroundColor:theme.surfaceMuted}}/>:null}
                 <View style={{flexDirection:'row',justifyContent:'space-between'}}>
                   <Text style={{color:theme.text,fontWeight:mine?'800':'600'}}>{o.text}</Text>
@@ -183,10 +182,10 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
             <Text style={{color:theme.muted,fontSize:13}}>{post.poll.options.reduce((a,x)=>a+x.votes,0)} votos</Text>
           </View>:null}
           {post.quotePostId?(()=>{ const q=state.allPosts.find(x=>x.id===post.quotePostId);
-            if(!q) return <View style={{borderWidth:1,borderColor:theme.border,borderRadius:16,padding:16,marginTop:12}}>
+            if(!q) return <View style={{backgroundColor:theme.surface,borderRadius:16,padding:16,marginTop:12}}>
               <Text style={{color:theme.muted}}>Post citado não está mais disponível.</Text></View>;
             return <Pressable onPress={()=>router.push(`/post/${q.id}` as any)}
-              style={{borderWidth:1,borderColor:theme.border,borderRadius:16,padding:16,marginTop:12,gap:4}}>
+              style={{backgroundColor:theme.surface,borderRadius:16,padding:16,marginTop:12,gap:4}}>
               <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
                 <Avatar user={q.author} size={24}/>
                 <Text numberOfLines={1} style={{color:theme.text,fontWeight:'700',fontSize:14,flexShrink:1}}>{q.author.name}</Text>
@@ -264,7 +263,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
           <Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>Citar post</Text></Pressable>
       </View>
     </Sheet>
-    <MediaFullscreen uri={lightbox} user={post.author} post={post} onClose={()=>setLightbox(null)}/>
+    <MediaFullscreen uri={menu||share||repostSheet||confirm?null:lightbox} user={post.author} post={post} onClose={()=>setLightbox(null)}/>
     <ConfirmSheet visible={!!confirm} title={confirm?.title??''} body={confirm?.body}
       confirmLabel={confirm?.label??'Confirmar'} danger onClose={()=>setConfirm(null)}
       onConfirm={async()=>{ const c=confirm; setConfirm(null); if(!c) return;

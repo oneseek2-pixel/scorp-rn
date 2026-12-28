@@ -89,10 +89,10 @@ export default function ArtigoLeitura() {
         <Pressable onPress={() => router.push(`/post/${post.id}` as any)}
           accessibilityRole="button" accessibilityLabel="Abrir post original"
           style={({ pressed }) => ({
-            alignSelf: 'flex-start', backgroundColor: theme.button, borderRadius: radius.pill,
+            alignSelf: 'flex-start', backgroundColor: theme.surfaceMuted, borderRadius: radius.pill,
             paddingVertical: 11, paddingHorizontal: 20, opacity: pressed ? 0.7 : 1,
           })}>
-          <Text style={{ color: theme.buttonText, fontWeight: '600', fontSize: 14.5 }}>Abrir post original</Text>
+          <Text style={{ color: theme.text, fontWeight: '600', fontSize: 14.5 }}>Abrir post original</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>

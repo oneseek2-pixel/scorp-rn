@@ -10,9 +10,11 @@ import { fetchRoom, joinRoom, leaveRoom, sendRoomMessage, uploadMedia } from '@/
 import type { Room, User } from '@/api/types';
 import { Avatar, EmptyState, SealIcon, Seals, Sheet } from '@/components/ui';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
+import { FeedVideo } from '@/components/FeedVideo';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 
+const mediaName = (ext:string) => `sala-${Date.now()}.${ext}`;
 type RoomMsg=NonNullable<Room['messages']>[number];
 type ModalKind=null|'details'|'options'|'plus'|'message'|'confirmLeave';
 
@@ -58,13 +60,14 @@ export default function Sala(){
   const [selected,setSelected]=useState<RoomMsg|null>(null);
   const [full,setFull]=useState<string|null>(null);
   const [pending,setPending]=useState<RoomMsg[]>([]);
-  const listRef=useRef<FlatList>(null);
+  const listRef=useRef<FlatList>(null); const nearBottom=useRef(true);
   const load=useCallback(async()=>{
     if(!id) return;
     try{ const raw:any=await fetchRoom(id); setRoom(normRoom(raw?.room??raw)); setLoadError(null); }
     catch(e:any){ setLoadError(e?.message??'Não foi possível abrir esta sala agora.'); }
     finally{ setLoading(false); }
   },[id]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga assíncrona da sala ao abrir/trocar de id
   useEffect(()=>{ load(); },[load]);
   const me=state.me;
   const isOwner=!!room&&(room.myRole==='owner'||(!!me&&room.ownerId===me.id));
@@ -96,7 +99,7 @@ export default function Sala(){
     setBusy(true); setNotice(isVideo?'Enviando vídeo…':'Enviando foto…');
     try{
       const url=await uploadMedia(a.uri,a.mimeType??(isVideo?'video/mp4':'image/jpeg'),
-        a.fileName??`sala-${Date.now()}.${isVideo?'mp4':'jpg'}`);
+        a.fileName??mediaName(isVideo?'mp4':'jpg'));
       await sendRoomMessage(id,text.trim(),{mediaUrl:url,mediaType:isVideo?'video':'image'});
       setText(''); setNotice(null); await load();
     }catch(e:any){ setNotice(e?.message??'Não foi possível enviar a mídia agora.'); }
@@ -139,7 +142,10 @@ export default function Sala(){
             style={{backgroundColor:theme.publish,borderRadius:radius.pill,height:42,paddingHorizontal:24,justifyContent:'center'}}>
             <Text style={{color:theme.publishText,fontWeight:'700'}}>Tentar de novo</Text></Pressable></View></View>
       :<FlatList ref={listRef} data={[...(room.messages??[]),...pending]} keyExtractor={m=>m.id}
-        onContentSizeChange={()=>listRef.current?.scrollToEnd({animated:true})}
+        onScroll={e=>{ const {contentOffset,contentSize,layoutMeasurement}=e.nativeEvent;
+          nearBottom.current=contentSize.height-contentOffset.y-layoutMeasurement.height<160; }}
+        scrollEventThrottle={64}
+        onContentSizeChange={()=>{ if(nearBottom.current) listRef.current?.scrollToEnd({animated:true}); }}
         contentContainerStyle={{paddingHorizontal:spacing.lg,paddingTop:insets.top+72,paddingBottom:16,gap:12,flexGrow:1}}
         renderItem={({item})=>{ const sender=senderOf(item); const mine=!!item.mine||(!!me&&item.senderId===me.id);
           const grouped:Record<string,number>={};
@@ -160,8 +166,7 @@ export default function Sala(){
                     ?<Pressable onPress={()=>setFull(item.mediaUrl!)}>
                       <Image source={{uri:item.mediaUrl}} style={{width:220,height:220,borderRadius:14,backgroundColor:theme.surfaceMuted}} contentFit="cover"/></Pressable>:null}
                   {item.mediaUrl&&item.mediaType==='video'
-                    ?<View style={{width:220,height:140,borderRadius:14,backgroundColor:'#000',alignItems:'center',justifyContent:'center'}}>
-                      <Text style={{color:'#fff',fontWeight:'800'}}>Vídeo</Text></View>:null}
+                    ?<View style={{width:220}}><FeedVideo url={item.mediaUrl} inline/></View>:null}
                   {item.text?<Text style={{color:mine?theme.bg:theme.text,lineHeight:20}}>{item.text}</Text>:null}
                 </>}
             </Pressable>

@@ -4,7 +4,6 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { Post } from '@/api/types';
-import { useTheme } from '@/theme';
 import { Avatar, Logo, Seals } from './ui';
 
 /** Artigo = post.article do site ou texto longo (>280, como no site). */
@@ -33,7 +32,6 @@ export const articleDate = (p: Post) => p.createdAt
  * autor com avatar 24 + @ · data. Sem capa: fundo cinza escuro.
  */
 export function ArticleCard({ post, onDelete }: { post: Post; onDelete?: () => void }) {
-  const { theme } = useTheme();
   const cover = articleCover(post);
   const excerpt = articleExcerpt(post);
   return (
@@ -42,7 +40,7 @@ export function ArticleCard({ post, onDelete }: { post: Post; onDelete?: () => v
       accessibilityRole="button"
       accessibilityLabel={`Ler artigo: ${articleTitle(post)}`}
       style={({ pressed }) => ({
-        position: 'relative', width: '100%', borderWidth: 1, borderColor: theme.border,
+        position: 'relative', width: '100%',
         borderRadius: 18, overflow: 'hidden', backgroundColor: '#101317',
         opacity: pressed ? 0.85 : 1,
       })}>
@@ -94,8 +92,8 @@ export function ArticleCard({ post, onDelete }: { post: Post; onDelete?: () => v
         {onDelete
           ? <Pressable onPress={onDelete} accessibilityRole="button" accessibilityLabel="Excluir artigo"
               style={({ pressed }) => ({
-                alignSelf: 'flex-start', marginTop: 8, borderWidth: 1,
-                borderColor: 'rgba(255,255,255,0.35)', borderRadius: 999,
+                alignSelf: 'flex-start', marginTop: 8,
+                backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 999,
                 paddingVertical: 6, paddingHorizontal: 14, opacity: pressed ? 0.6 : 1,
               })}>
               <Text style={{ color: '#fff', fontSize: 13, fontWeight: '600' }}>Excluir</Text>

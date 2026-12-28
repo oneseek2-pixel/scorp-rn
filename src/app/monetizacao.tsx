@@ -12,7 +12,7 @@ import { radius, spacing, useTheme } from '@/theme';
 
 /**
  * Monetização — Programa de Criadores (site atual): só com Premium,
- * US$ 0,10 por publicação aprovada, histórico e contestação.
+ * R$ 0,54 por publicação aprovada (só R$), histórico e contestação.
  *
  * Limite honesto do teste: ainda não há revisão no servidor nem
  * pagamento real. A revisão aqui é uma pré-checagem automática local
@@ -34,8 +34,10 @@ async function loadProgram(userId: string): Promise<ProgramData> {
     return { reviews: p.reviews ?? {}, disputes: p.disputes ?? [], withdrawals: p.withdrawals ?? [] };
   } catch { return emptyProgram; }
 }
-const fmtUSD = (cents: number) => `US$ ${(cents / 100).toFixed(2).replace('.', ',')}`;
+const fmtBRLcents = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace('.', ',')}`;
+const PER_POST_CENTS = 54; // R$ 0,54 por publicação aprovada (site atual, só R$)
 const fmtBRL = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`;
+const uid = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const DAILY_CAP = 10; // teto de aprovações por dia no teste (anti-fraude declarado)
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 
@@ -104,7 +106,7 @@ export default function Monetizacao() {
     await persist({ ...program, reviews: { ...program.reviews, [postId]: review } });
     setMsgOk(review.status === 'aprovada');
     setMsg(review.status === 'aprovada'
-      ? `Publicação aprovada na pré-checagem do teste: + ${fmtUSD(10)} na Carteira.`
+      ? `Publicação aprovada na pré-checagem do teste: + ${fmtBRLcents(PER_POST_CENTS)} na Carteira.`
       : review.reason ?? 'Publicação não aprovada.');
   };
 
@@ -112,7 +114,7 @@ export default function Monetizacao() {
     if (!me || !disputePostId) return;
     if (disputeText.trim().length < 10) { setMsgOk(false); return setMsg('Conte em poucas palavras por que a recusa foi injusta (mínimo de 10 caracteres).'); }
     const dispute: Dispute = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      id: uid(),
       postId: disputePostId, message: disputeText.trim(),
       at: new Date().toISOString(), status: 'aberta',
     };
@@ -141,15 +143,9 @@ export default function Monetizacao() {
       {busy ? <ActivityIndicator color={theme.publishText} />
         : <Text style={{ color: theme.publishText, fontWeight: '600', fontSize: 15 }}>{label}</Text>}
     </Pressable>);
-  const blueBtn = (label: string, onPress: () => void) => (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => ({ backgroundColor: theme.verifiedBlue, borderRadius: radius.pill, height: 50,
-        alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
-      <Text style={{ color: '#FFFFFF', fontWeight: '600', fontSize: 15 }}>{label}</Text>
-    </Pressable>);
   const statusLabel = (r?: Review) =>
     !r ? 'Não enviada para revisão'
-    : r.status === 'aprovada' ? `Aprovada · + ${fmtUSD(10)}`
+    : r.status === 'aprovada' ? `Aprovada · + ${fmtBRLcents(PER_POST_CENTS)}`
     : r.status === 'em_fila' ? 'Na fila · teto do dia atingido'
     : 'Não aprovada';
 
@@ -158,7 +154,7 @@ export default function Monetizacao() {
     <View style={{ padding: spacing.lg, gap: 16, alignItems: 'center' }}>
       <EmptyState icon={<BadgeDollarSign size={34} strokeWidth={1.5} color={theme.muted} />}
         title="Entre para monetizar"
-        body="Com Premium ativo, cada publicação aprovada credita US$ 0,10 na sua Carteira." />
+        body="Com Premium ativo, cada publicação aprovada credita R$ 0,54 na sua Carteira." />
       <GrayButton label="Entrar" primary onPress={() => router.push('/login' as any)} />
     </View>
   </SafeAreaView>;
@@ -169,9 +165,9 @@ export default function Monetizacao() {
       keyboardShouldPersistTaps="handled">
       <View style={{ gap: 6 }}>
         <Text style={{ color: theme.text, fontWeight: '700', fontSize: 24, lineHeight: 30 }}>
-          US$ 0,10 por publicação aprovada</Text>
+          R$ 0,54 por publicação aprovada</Text>
         <Text style={{ color: theme.muted, lineHeight: 20 }}>
-          1 aprovada = US$ 0,10 · 10 = US$ 1,00 · 100 = US$ 10,00. O saldo
+          1 aprovada = R$ 0,54 · 10 = R$ 5,40 · 100 = R$ 54,00. O saldo
           acumula na Carteira e o saque é solicitado via Pix.</Text>
       </View>
 
@@ -185,11 +181,11 @@ export default function Monetizacao() {
         <View style={{ alignSelf: 'stretch' }}>{whiteBtn('Ver Premium', () => router.push('/premium' as any))}</View>
       </View> : <View style={{ ...card, gap: 6 }}>
         <Text style={{ color: theme.muted, fontSize: 13 }}>Ganho no programa (teste)</Text>
-        <Text style={{ color: theme.text, fontWeight: '700', fontSize: 30 }}>{fmtUSD(approvedCount * 10)}</Text>
+        <Text style={{ color: theme.text, fontWeight: '700', fontSize: 30 }}>{fmtBRLcents(approvedCount * PER_POST_CENTS)}</Text>
         <Text style={{ color: theme.muted, fontSize: 13.5, lineHeight: 19 }}>
           {approvedCount} publicação(ões) aprovada(s) · Premium ativo
           {me.premiumExpiresAt ? ` até ${new Date(me.premiumExpiresAt).toLocaleDateString('pt-BR')}` : ''}</Text>
-        <View style={{ paddingTop: 6 }}>{blueBtn('Abrir Carteira', () => router.push('/carteira' as any))}</View>
+        <View style={{ paddingTop: 6 }}>{whiteBtn('Abrir Carteira', () => router.push('/carteira' as any))}</View>
       </View>}
 
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
@@ -229,14 +225,14 @@ export default function Monetizacao() {
               {dispute ? <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 18 }}>
                 Contestação aberta em {new Date(dispute.at).toLocaleDateString('pt-BR')}: “{dispute.message}”</Text> : null}
               {premium && (!r || r.status === 'em_fila')
-                ? blueBtn(r ? 'Enviar de novo para revisão' : 'Enviar para revisão', () => submitForReview(p.id))
+                ? whiteBtn(r ? 'Enviar de novo para revisão' : 'Enviar para revisão', () => submitForReview(p.id))
                 : null}
               {premium && r?.status === 'recusada' && !dispute
                 ? <Pressable onPress={() => { setMsg(null); setDisputePostId(p.id); }} accessibilityRole="button"
                     accessibilityLabel="Contestar recusa" hitSlop={8}
                     style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.55 : 1 })}>
-                    <Flag size={15} strokeWidth={1.8} color={theme.verifiedBlue} />
-                    <Text style={{ color: theme.verifiedBlue, fontWeight: '600', fontSize: 13.5 }}>Contestar recusa</Text>
+                    <Flag size={15} strokeWidth={1.8} color={theme.text} />
+                    <Text style={{ color: theme.text, fontWeight: '600', fontSize: 13.5 }}>Contestar recusa</Text>
                   </Pressable>
                 : null}
             </View>;
@@ -253,7 +249,7 @@ export default function Monetizacao() {
               .sort((a, b) => b[1].at.localeCompare(a[1].at))
               .map(([postId, r]) => (
                 <View key={postId} style={{ flexDirection: 'row', gap: 12, paddingVertical: 10, alignItems: 'flex-start' }}>
-                  <BadgeCheck size={19} strokeWidth={1.8} color={r.status === 'aprovada' ? theme.verifiedBlue : theme.faint} />
+                  <BadgeCheck size={19} strokeWidth={1.8} color={r.status === 'aprovada' ? theme.text : theme.faint} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={{ color: theme.text, fontWeight: '500', fontSize: 14.5 }}>{statusLabel(r)}</Text>
                     <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 17 }} numberOfLines={2}>{r.snippet}</Text>
@@ -306,7 +302,7 @@ export default function Monetizacao() {
           style={{ backgroundColor: theme.input, color: theme.text, borderRadius: 16,
             paddingHorizontal: 16, paddingVertical: 12, minHeight: 96, fontSize: 15, textAlignVertical: 'top' }} />
         {msg && !msgOk ? <Text style={{ color: theme.danger, lineHeight: 19 }}>{msg}</Text> : null}
-        {blueBtn('Enviar contestação', submitDispute)}
+        {whiteBtn('Enviar contestação', submitDispute)}
         <Pressable onPress={() => setDisputePostId(null)} accessibilityRole="button" accessibilityLabel="Cancelar"
           style={({ pressed }) => ({ backgroundColor: theme.button, borderRadius: radius.pill, height: 50,
             alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>

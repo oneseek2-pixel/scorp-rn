@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -57,16 +57,17 @@ export default function Compor(){
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',padding:spacing.lg}}>
       <Pressable onPress={()=>safeBack()} hitSlop={10}><X size={26} color={theme.text}/></Pressable>
       <Pressable onPress={publish} disabled={busy||(!text.trim()&&!media)}
-        style={{backgroundColor:theme.publish,borderWidth:1,borderColor:theme.border,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:24,opacity:!text.trim()&&!media?0.45:1}}>
+        style={{backgroundColor:theme.publish,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:24,opacity:!text.trim()&&!media?0.45:1}}>
         {busy?<ActivityIndicator color={theme.publishText}/>:<Text style={{color:theme.publishText,fontWeight:'800'}}>Publicar</Text>}
       </Pressable>
     </View>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:40}}>
     <View style={{flexDirection:'row',gap:12,paddingHorizontal:spacing.lg}}>
       <Avatar user={state.me}/>
       <TextInput value={text} onChangeText={setText} placeholder="O que está acontecendo?" placeholderTextColor={theme.faint}
         multiline autoFocus maxLength={280} style={{flex:1,color:theme.text,fontSize:18,lineHeight:24,minHeight:120,textAlignVertical:'top'}}/>
     </View>
-    {quoted?<View style={{marginHorizontal:spacing.lg,marginTop:12,borderWidth:1,borderColor:theme.border,borderRadius:16,padding:16,gap:4}}>
+    {quoted?<View style={{marginHorizontal:spacing.lg,marginTop:12,backgroundColor:theme.surface,borderRadius:16,padding:16,gap:4}}>
       <Text style={{color:theme.muted,fontSize:13,fontWeight:'700'}}>Citando @{quoted.author.username}</Text>
       <Text style={{color:theme.text,lineHeight:20}} numberOfLines={3}>{quoted.text}</Text></View>:null}
     {pollOn?<View style={{paddingHorizontal:spacing.lg,paddingTop:12,gap:8}}>
@@ -96,13 +97,13 @@ export default function Compor(){
     <View style={{paddingHorizontal:spacing.xl,paddingTop:16,gap:12}}>
       <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
         <Pressable onPress={()=>setAudience(audience==='everyone'?'closeFriends':'everyone')}
-          style={{backgroundColor:theme.button,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:16}}>
-          <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:13}}>
+          style={{backgroundColor:theme.surfaceMuted,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:16}}>
+          <Text style={{color:theme.text,fontWeight:'700',fontSize:13}}>
             Quem pode ver: {audience==='everyone'?'Todos':'Amigos próximos'}</Text></Pressable>
         {myCommunities.map(c=><Pressable key={c.id} onPress={()=>setCommunityId(communityId===c.id?null:c.id)}
-          style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:communityId===c.id?theme.publish:theme.button,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:16}}>
-          <Users size={14} color={communityId===c.id?theme.publishText:theme.buttonText}/>
-          <Text style={{color:communityId===c.id?theme.publishText:theme.buttonText,fontWeight:'700',fontSize:13}}>{c.name}</Text></Pressable>)}
+          style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:communityId===c.id?theme.publish:theme.surfaceMuted,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:16}}>
+          <Users size={14} color={communityId===c.id?theme.publishText:theme.text}/>
+          <Text style={{color:communityId===c.id?theme.publishText:theme.text,fontWeight:'700',fontSize:13}}>{c.name}</Text></Pressable>)}
       </View>
       <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
         <MapPin size={18} color={theme.muted}/>
@@ -115,8 +116,8 @@ export default function Compor(){
           {state.suggestedUsers.slice(0,12).map(u=>(
             <Pressable key={u.id} onPress={()=>setCoAuthors(coAuthors.includes(u.id)
                 ?coAuthors.filter(i=>i!==u.id):coAuthors.length<3?[...coAuthors,u.id]:coAuthors)}
-              style={{backgroundColor:coAuthors.includes(u.id)?theme.publish:theme.button,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:12}}>
-              <Text style={{color:coAuthors.includes(u.id)?theme.publishText:theme.buttonText,fontWeight:'700',fontSize:13}}>@{u.username}</Text>
+              style={{backgroundColor:coAuthors.includes(u.id)?theme.publish:theme.surfaceMuted,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:12}}>
+              <Text style={{color:coAuthors.includes(u.id)?theme.publishText:theme.text,fontWeight:'700',fontSize:13}}>@{u.username}</Text>
             </Pressable>))}
         </View></View>:null}
       <View style={{flexDirection:'row',gap:16}}>
@@ -136,5 +137,6 @@ export default function Compor(){
     {media?.type==='video'?<Text style={{color:theme.muted,paddingHorizontal:spacing.xl,paddingTop:8}}>
       Vídeos publicados aparecem em Vídeos curtos, em tela cheia.</Text>:null}
     {error?<Text style={{color:theme.danger,padding:spacing.xl,lineHeight:20}}>{error}</Text>:null}
+    </ScrollView>
   </SafeAreaView>;
 }

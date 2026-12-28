@@ -11,9 +11,9 @@ import { useTheme } from '@/theme';
 
 export default function Seguidores(){
   const {theme}=useTheme(); const {state,refresh,signedIn}=useAppState();
-  const {username}=useLocalSearchParams<{username:string}>();
-  const [tab,setTab]=useState('Seguidores'); const [notice,setNotice]=useState<string|null>(null);
-  useEffect(()=>{ refresh(true); },[]);
+  const {username,tab:tabParam}=useLocalSearchParams<{username:string;tab?:string}>();
+  const [tab,setTab]=useState(tabParam==='seguindo'?'Seguindo':'Seguidores'); const [notice,setNotice]=useState<string|null>(null);
+  useEffect(()=>{ refresh(true); },[refresh]);
   const user=state.users.find(u=>u.username.toLowerCase()===String(username??'').toLowerCase())
     ??(state.me?.username.toLowerCase()===String(username??'').toLowerCase()?state.me:undefined);
   const followerIds=user?Object.entries(state.followEdges).filter(([,l])=>l.includes(user.id)).map(([k])=>k):[];

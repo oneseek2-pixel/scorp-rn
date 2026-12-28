@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, Text } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -14,7 +14,7 @@ export default function ListaDetalhe(){
   const {theme}=useTheme(); const {state,refresh}=useAppState();
   const {id}=useLocalSearchParams<{id:string}>();
   const [tab,setTab]=useState('Posts'); const [notice,setNotice]=useState<string|null>(null);
-  useEffect(()=>{ refresh(true); },[]);
+  useEffect(()=>{ refresh(true); },[refresh]);
   const list=state.lists.find(l=>l.id===id);
   if(!list) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Lista"/><EmptyState title="Lista não encontrada" body="Confira e tente de novo."/></SafeAreaView>;
