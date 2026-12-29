@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { AudioLines, BadgeCheck, BarChart3, Bookmark, Building2, ChevronLeft, ChevronRight, CircleHelp, FileText, Info, LogOut, Megaphone, Radio, Search, UserPlus, UsersRound } from 'lucide-react-native';
+import { AudioLines, BarChart3, Bookmark, Building2, ChevronLeft, ChevronRight, CircleHelp, FileText, Info, LogOut, Megaphone, Radio, Search, UserPlus, UsersRound } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Avatar } from '@/components/ui';
+import { Avatar, PremiumLogo } from '@/components/ui';
 import { SETTINGS_META } from '@/components/SettingsSections';
 import { logout } from '@/api/client';
 import { useAppState } from '@/state/AppState';
@@ -22,7 +22,7 @@ const A = { bg: '#000000', field: '#1C1C1C', chip: '#2A2A2A', text: '#FFFFFF',
 
 const MORE:{label:string;sub:string;href:string;Icon:any}[]=[
   {label:'Ads',sub:'Anuncie na Scorp',href:'/ads',Icon:Megaphone},
-  {label:'Premium',sub:'Selo azul por código ou fila gratuita',href:'/premium',Icon:BadgeCheck},
+  {label:'Premium',sub:'Selo azul por código ou fila gratuita',href:'/premium',Icon:PremiumLogo},
   {label:'Empresas',sub:'Selo dourado e afiliados',href:'/empresas',Icon:Building2},
   {label:'Spaces',sub:'Salas de áudio ao vivo',href:'/spaces',Icon:AudioLines},
   {label:'Ao vivo',sub:'Lives e estúdio ao vivo',href:'/ao-vivo',Icon:Radio},

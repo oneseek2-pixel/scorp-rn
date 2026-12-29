@@ -10,7 +10,7 @@ import {
   EXTRA_TABS, FeedPickerSheet, feedLabel, postInFeed,
   type ExtraTabId, type FeedCat,
 } from '@/components/FeedPickerSheet';
-import { Avatar, EmptyState, Logo, SkeletonPosts } from '@/components/ui';
+import { Avatar, EmptyState, LoadingLogo, Logo, SkeletonPosts } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
 import { reportFeedScroll, resetChrome } from '@/state/scrollChrome';
 import { safePush, safePushAfterClose } from '@/state/nav';
@@ -21,7 +21,8 @@ const EXTRA_KEY = 'scorp.extraTabs';
 /**
  * Home igual ao site atual (SW v242, dono1837): topbar limpa de 58px,
  * avatar à esquerda, logo MAIOR (40px) no centro de verdade, sino à
- * direita — SEM abas de feed na topbar. Pressionar a logo abre o modal
+ * direita — SEM abas de feed na topbar. Carregando/pull-refresh: sem
+ * spin, a logo do topo só muda de cor. Pressionar a logo abre o modal
  * "Seu feed" (Feed/Política/Notícias/Esportes + abas extras,
  * Adicionar abas, Voltar ao topo); a troca filtra o feed de verdade,
  * pela mesma classificação por texto do site. Um modal por vez.
@@ -111,7 +112,7 @@ export default function Home() {
           accessibilityRole="button" accessibilityLabel="Scorp · Escolher feed"
           style={({ pressed }) => ({ width: 64, height: 58, alignItems: 'center',
             justifyContent: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
-          <Logo size={40} />
+          {loading ? <LoadingLogo size={40} /> : <Logo size={40} />}
         </Pressable>
       </View>
       <View style={{ flex: 1 }} />
@@ -176,7 +177,8 @@ export default function Home() {
         scrollEventThrottle={16}
         onScroll={e => { const y = e.nativeEvent.contentOffset.y;
           reportFeedScroll(y); setAtTop(y < 80); }}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => refresh()} tintColor={theme.muted} />}
+        refreshControl={<RefreshControl refreshing={false} onRefresh={() => refresh()}
+          tintColor="transparent" colors={['transparent']} progressBackgroundColor="transparent" />}
         renderItem={({ item }) => <PostCard post={item} onActionError={setNotice} feed />}
         ListEmptyComponent={<EmptyState title={emptyTitle} body={emptyBody} />} />}
     {newCount > 0 && !atTop ? <View pointerEvents="box-none"

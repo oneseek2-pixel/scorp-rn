@@ -11,7 +11,7 @@ import { isEmptyPost, reportPost, setProfileSticker, startConversation, toggleBl
 import type { Post, User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
-import { Avatar, ConfirmSheet, Dropdown, EmptyState, Logo, Seals, Sheet, SkeletonPosts, sealKind, sealTag } from './ui';
+import { Avatar, ConfirmSheet, Dropdown, EmptyState, Logo, PremiumLogo, SealIcon, Seals, Sheet, SkeletonPosts, sealKind, sealTag } from './ui';
 import { PostCard } from './PostCard';
 import { MediaFullscreen } from './MediaFullscreen';
 
@@ -299,12 +299,16 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
           todas as categorias mantidas. */}
       {isMe&&!user.premium&&sealKind(user)!=='blue'&&sealKind(user)!=='gold'?<View style={{width:'100%',alignSelf:'stretch',gap:10,
           backgroundColor:theme.surface,borderRadius:16,padding:16,marginTop:16}}>
-        <Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>Você ainda não é verificado</Text>
+        <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
+          <PremiumLogo size={34}/>
+          <Text style={{color:theme.text,fontWeight:'800',fontSize:16,flex:1}}>Você ainda não é verificado</Text>
+        </View>
         <Text style={{color:theme.muted,fontSize:14,lineHeight:20}}>Faça a verificação para ter mais visibilidade nas respostas, estatísticas, navegação sem anúncios e muito mais. Atualize seu perfil agora.</Text>
-        <Pressable onPress={()=>safePush('/premium')} accessibilityLabel="Obter verificação"
+        <Pressable onPress={()=>safePush('/premium')} accessibilityLabel="Seja premium"
           style={{alignSelf:'flex-start',backgroundColor:theme.button,borderRadius:radius.pill,height:38,
-            paddingHorizontal:20,justifyContent:'center'}}>
-          <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:14}}>Obter verificação</Text>
+            paddingHorizontal:18,flexDirection:'row',alignItems:'center',gap:7,justifyContent:'center'}}>
+          <SealIcon color={theme.verifiedBlue} size={17}/>
+          <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:14}}>Seja premium</Text>
         </Pressable>
       </View>:null}
       {/* Categorias primárias distribuídas na largura (Posts/Respostas/

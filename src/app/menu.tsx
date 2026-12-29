@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { safeBack, safePushAfterClose, safeReplaceAfterClose } from '@/state/nav';
-import { BadgeCheck, Bell, Bookmark, Building2, List, LogOut, Megaphone, Newspaper, Radio, Settings, User, Users, UsersRound, X } from 'lucide-react-native';
+import { Bell, Bookmark, Building2, List, LogOut, Megaphone, Newspaper, Radio, Settings, User, Users, UsersRound, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logout } from '@/api/client';
-import { Avatar, ConfirmSheet, Seals } from '@/components/ui';
+import { Avatar, ConfirmSheet, PremiumLogo, Seals } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
 import { useTheme } from '@/theme';
 
@@ -65,7 +65,7 @@ export default function Menu(){
 
       <ScrollView contentContainerStyle={{paddingBottom:32}} showsVerticalScrollIndicator={false}>
         {item(Megaphone,'Ads','/ads')}
-        {item(BadgeCheck,'Premium','/premium')}
+        {item(PremiumLogo,'Premium','/premium')}
         {item(Building2,'Empresas','/empresas')}
         {item(User,'Perfil','/(tabs)/perfil')}
         {item(Bell,'Notificações','/notificacoes')}

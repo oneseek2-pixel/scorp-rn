@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 
 import { router } from 'expo-router';
 import { Building2, Check, Clock, KeyRound, Landmark, LayoutDashboard, Megaphone, User, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ConfirmSheet, SealIcon, Sheet } from '@/components/ui';
+import { ConfirmSheet, PremiumLogo, SealIcon, Sheet } from '@/components/ui';
 import { activatePremiumToken, joinPremiumWaitlist } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
@@ -98,6 +98,7 @@ export default function Premium() {
     <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 16, paddingBottom: 48, maxWidth: 560, width: '100%', alignSelf: 'center' }}
       keyboardShouldPersistTaps="handled">
       <View style={{ gap: 8, paddingTop: 4 }}>
+        <PremiumLogo size={58} />
         <Text style={{ color: theme.text, fontWeight: '800', fontSize: 26 }}>Scorp Premium</Text>
         <Text style={{ color: theme.muted, fontSize: 15, lineHeight: 21 }}>
           Premium não se compra no app: entra com um código de acesso de 1 mês

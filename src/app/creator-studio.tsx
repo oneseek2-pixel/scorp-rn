@@ -1,10 +1,10 @@
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { BadgeCheck, BarChart3, Building2, ChartNoAxesColumn, ChevronRight, Heart, LayoutDashboard, Megaphone, MessageCircle, Newspaper, Repeat2, UsersRound } from 'lucide-react-native';
+import { BarChart3, Building2, ChartNoAxesColumn, ChevronRight, Heart, LayoutDashboard, Megaphone, MessageCircle, Newspaper, Repeat2, UsersRound } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { Avatar, EmptyState, GrayButton, Seals } from '@/components/ui';
+import { Avatar, EmptyState, GrayButton, PremiumLogo, Seals } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
 import { spacing, useTheme } from '@/theme';
 
@@ -139,7 +139,7 @@ export default function CreatorStudio(){
 
       <View style={{paddingVertical:6}}>
         {shortcut(Megaphone,'Ads','/ads')}
-        {shortcut(BadgeCheck,'Premium','/premium')}
+        {shortcut(PremiumLogo,'Premium','/premium')}
         {shortcut(Building2,'Empresas','/empresas')}
         {shortcut(BarChart3,'Análises','/analises')}
         {shortcut(UsersRound,'Afiliados','/afiliados')}

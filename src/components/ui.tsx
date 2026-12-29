@@ -3,30 +3,47 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, RotateCcw } from 'lucide-react-native';
+import { Check, Crown, RotateCcw } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import { radius, spacing, useTheme } from '@/theme';
 import type { User } from '@/api/types';
 
-/** Logo Scorp: escorpião minimalista azul original (desenho próprio, sem marca alheia). */
+/** Logo Scorp: "S" diagonal (path do Ítalo, viewBox 478x485). O vermelho
+ * original vira BRANCO no tema Preto e PRETO no tema Branco (theme.logo);
+ * quem está sobre fundo fixo passa color explícito (ex.: auth preta). */
+export const LOGO_PATH='M475 1 L468 0 L165 264 L160 264 L155 260 L153 256 L155 224 L159 212 L166 201 L197 172 L206 168 L228 163 L253 149 L336 74 L337 70 L335 66 L320 55 L304 47 L279 39 L252 36 L210 39 L173 48 L135 65 L107 85 L82 109 L68 127 L53 152 L46 168 L38 194 L33 230 L33 253 L40 303 L40 356 L35 385 L25 419 L0 474 L0 480 L2 483 L10 484 L173 338 L306 221 L313 221 L317 224 L319 228 L319 240 L316 270 L305 291 L276 318 L263 324 L246 327 L236 331 L216 344 L148 407 L148 416 L154 422 L172 433 L207 446 L240 450 L265 449 L300 443 L328 433 L355 419 L371 408 L388 393 L414 363 L422 350 L434 326 L444 295 L449 259 L449 232 L447 208 L439 161 L439 138 L447 88 L463 41 L477 11 L477 4 Z';
 export function Logo({size=30,color}:{size?:number;color?:string;cutColor?:string}){
-  const fill=color??'#1DA1F2';
-  const s=(d:string,w:number)=><Path d={d} fill="none" stroke={fill} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"/>;
-  return <Svg width={size} height={size} viewBox="0 0 512 512" accessibilityLabel="Scorp">
-    {s('M215 360 175 425 147 455M270 375 245 430 217 458M325 365 320 425 292 452',26)}
-    {s('M360 315C445 300 470 205 420 130',46)}
-    {s('M420 130C395 95 355 80 322 94',40)}
-    {s('M165 300C115 285 85 255 78 215',34)}
-    {s('M78 215C50 185 48 145 72 118',30)}
-    {s('M78 215C105 190 112 155 100 125',28)}
-    {s('M190 335C140 345 105 330 88 300',30)}
-    {s('M88 300C60 285 45 255 55 228',26)}
-    {s('M88 300C112 282 120 255 112 232',24)}
-    <Path fill={fill} transform="rotate(-14 260 320)" d="M130 320a130 65 0 1 0 260 0a130 65 0 1 0-260 0"/>
-    <Path fill={fill} d="M292 118C310 78 338 62 362 78C372 104 356 132 330 138C312 140 298 132 292 118Z"/>
-    <Path fill={fill} d="M301 108a27 27 0 1 0 54 0a27 27 0 1 0-54 0"/>
+  const {theme}=useTheme();
+  return <Svg width={size*478/485} height={size} viewBox="0 0 478 485" accessibilityLabel="Scorp">
+    <Path fill={color??theme.logo} d={LOGO_PATH}/>
   </Svg>;
+}
+/** Carregamento/pull-refresh SEM spin: a logo só muda de cor
+ * (logo do tema -> cinza -> logo do tema), sem girar nem pulsar escala. */
+export function LoadingLogo({size=40,color}:{size?:number;color?:string}){
+  const {theme}=useTheme();
+  const [step,setStep]=useState(0);
+  useEffect(()=>{
+    const t=setInterval(()=>setStep(s=>(s+1)%3),420);
+    return ()=>clearInterval(t);
+  },[]);
+  const base=color??theme.logo;
+  const fill=step===1?theme.muted:step===2?theme.faint:base;
+  return <View accessibilityLabel="Carregando" accessibilityRole="progressbar">
+    <Logo size={size} color={fill}/></View>;
+}
+/** Logo Premium: o "S" com coroa dourada inclinada no topo.
+ * Assinatura compatível com ícone Lucide (size/color) p/ menu/listas. */
+export function PremiumLogo({size=30,color}:{size?:number;color?:string;strokeWidth?:number}){
+  return <View accessibilityLabel="Scorp Premium"
+    style={{width:size,height:size,alignItems:'center',justifyContent:'flex-end'}}>
+    <Logo size={size*0.8} color={color}/>
+    <View style={{position:'absolute',top:-size*0.04,right:-size*0.06,
+      transform:[{rotate:'14deg'}]}}>
+      <Crown size={size*0.44} color="#E2B719" fill="#E2B719" strokeWidth={1.6}/>
+    </View>
+  </View>;
 }
 export const TEAM_GOLD=['scorp','oscix']; // dourado SO time/empresa oficial; conta comum nunca
 export const sealKind=(user?:User|null):'gold'|'gray'|'blue'|null=>{

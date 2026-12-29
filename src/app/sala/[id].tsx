@@ -8,7 +8,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { absUrl, fetchRoom, joinRoom, leaveRoom, sendRoomMessage, uploadMedia } from '@/api/client';
 import type { Room, User } from '@/api/types';
-import { Avatar, EmptyState, GlassSheetSurface, SealIcon, Seals, Sheet } from '@/components/ui';
+import { Avatar, EmptyState, GlassSheetSurface, LoadingLogo, SealIcon, Seals, Sheet } from '@/components/ui';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
 import { FeedVideo } from '@/components/FeedVideo';
 import { useAppState } from '@/state/AppState';
@@ -134,7 +134,7 @@ export default function Sala(){
   return <View style={{flex:1,backgroundColor:theme.bg}}>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={{flex:1}}>
     {loading
-      ?<View style={{flex:1,alignItems:'center',justifyContent:'center'}}><ActivityIndicator color={theme.muted}/></View>
+      ?<View style={{flex:1,alignItems:'center',justifyContent:'center'}}><LoadingLogo size={48}/></View>
       :!room
       ?<View style={{flex:1,justifyContent:'center',paddingTop:60}}>
         <EmptyState title="Sala não encontrada" body={loadError??'Volte e abra a sala de novo.'}/>

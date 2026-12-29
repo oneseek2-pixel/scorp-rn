@@ -13,7 +13,7 @@ import { useAppState } from '@/state/AppState';
 /**
  * Design A (escolha do Ítalo 28/12, mantido): preto de verdade #000,
  * botão branco texto preto, campos #1C1C1C sem contorno/linha, logo S
- * oficial preta em quadrado branco de bordas arredondadas, sem azul,
+ * diagonal branca direto no preto (sem quadrado), sem azul,
  * sem Google/Apple, sem confete. Login/cadastro diferentes do site.
  *
  * Onda 1 (28/12 "página login cadastro melhor"): título grande e
@@ -32,7 +32,8 @@ const C = { bg: '#000000', field: '#1C1C1C', text: '#FFFFFF', muted: '#A3A3A3',
 type FieldKey = 'name' | 'username' | 'identifier' | 'password' | 'birth' | 'terms';
 
 function LogoA({ size = 72 }: { size?: number }) {
-  return <Logo size={size} />;
+  // auth é sempre preta: logo branca mesmo no tema Branco
+  return <Logo size={size} color="#FFFFFF" />;
 }
 
 

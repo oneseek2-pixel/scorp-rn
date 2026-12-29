@@ -3,8 +3,8 @@ import { ActivityIndicator, Pressable, Switch, Text, TextInput, View } from 'rea
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { BadgeCheck, Bell, Camera, CircleHelp, Droplets, EyeOff, FileLock2, Globe, Hand, Home, ImagePlus, Lock, Mail, Palette, Plus, Search, ShieldCheck, UserRound, Users, UsersRound } from 'lucide-react-native';
-import { Avatar, GlassSurface, Seals } from '@/components/ui';
+import { Bell, Camera, CircleHelp, Droplets, EyeOff, FileLock2, Globe, Hand, Home, ImagePlus, Lock, Mail, Palette, Plus, Search, ShieldCheck, UserRound, Users, UsersRound } from 'lucide-react-native';
+import { Avatar, GlassSurface, PremiumLogo, Seals } from '@/components/ui';
 import { changePassword, changeUsername, getCloseFriends, logout, saveSettings, setCloseFriends, updateProfile, uploadMedia } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import { safeReplace } from '@/state/nav';
@@ -14,7 +14,7 @@ export interface SettingsMeta { key:string; title:string; sub:string; Icon:any; 
 export const SETTINGS_META:SettingsMeta[]=[
   {key:'perfil',Icon:ImagePlus,title:'Foto e banner do perfil',sub:'Adicionar imagem de banner e foto de perfil'},
   {key:'conta',Icon:UserRound,title:'Sua conta',sub:'Dados, @ exclusivo, senha e sair'},
-  {key:'premium',Icon:BadgeCheck,title:'Assinatura',sub:'Assinatura Premium e selos oficiais',href:'/premium'},
+  {key:'premium',Icon:PremiumLogo,title:'Assinatura',sub:'Assinatura Premium e selos oficiais',href:'/premium'},
   {key:'amigos',Icon:Users,title:'Amigos próximos',sub:'Quem vê seus posts só para amigos próximos'},
   {key:'seguranca',Icon:ShieldCheck,title:'Segurança e sessões',sub:'Encerrar sessões em outros aparelhos'},
   {key:'privacidade',Icon:Lock,title:'Privacidade',sub:'Contas silenciadas e bloqueadas'},
