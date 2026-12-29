@@ -3,15 +3,14 @@ import {
   ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
   ScrollView, Text, TextInput, View,
 } from 'react-native';
-import { useFocusEffect } from 'expo-router';
-import { Infinity as InfinityIcon, Megaphone, Trash2 } from 'lucide-react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { Check, Infinity as InfinityIcon, MousePointerClick, Trash2, Users, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ApiError, createAd, deleteAd, fetchAds,
   type AdCredit, type ScorpAd,
 } from '@/api/client';
 import { AdCard } from '@/components/AdCard';
-import { ScreenHeader } from '@/components/ScreenHeader';
 import { spacing, useTheme } from '@/theme';
 
 const isHttps = (u: string) => /^https:\/\/[^\s]+\.[^\s]+/i.test(u.trim());
@@ -34,6 +33,8 @@ export default function Ads() {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [step, setStep] = useState(1);
+  const [goal, setGoal] = useState<'cliques'|'alcance'>('cliques');
 
   const load = useCallback(async () => {
     try {
@@ -125,23 +126,52 @@ export default function Ads() {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.bg }}>
-      <ScreenHeader title="Ads" subtitle="Anuncie na Scorp" />
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, height: 52 }}>
+        <Pressable onPress={() => step > 1 ? setStep(step - 1) : router.back()} hitSlop={10}
+          accessibilityLabel={step > 1 ? 'Voltar passo' : 'Fechar Ads'}>
+          <X size={24} color={theme.text} /></Pressable>
+        <Text style={{ flex: 1, textAlign: 'center', color: theme.muted, fontSize: 13, fontWeight: '600' }}>
+          Campanha · Passo {step} de 4</Text>
+        <View style={{ width: 24 }} />
+      </View>
+      <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 16 }}>
+        {[1,2,3,4].map(n => <View key={n} style={{ flex: 1, height: 3, borderRadius: 999,
+          backgroundColor: n <= step ? theme.text : theme.surfaceMuted }} />)}
+      </View>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: spacing.lg, gap: 16, paddingBottom: 56, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Megaphone size={30} strokeWidth={1.7} color={theme.text} />
-            <Text style={{ color: theme.text, fontWeight: '800', fontSize: 22, flex: 1 }}>
-              Anúncio na Pesquisa
+          <View style={{ gap: 6 }}>
+            <Text style={{ color: theme.text, fontWeight: '800', fontSize: 24 }}>
+              {step === 1 ? 'Qual é o objetivo?' : step === 2 ? 'Monte o anúncio'
+                : step === 3 ? 'Para onde ele leva?' : 'Revise e publique'}
+            </Text>
+            <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20 }}>
+              {step === 1 ? 'Seu anúncio aparece na Pesquisa, com selo amarelo. Sem pagamento no app.'
+                : step === 2 ? 'Título, anunciante e texto que as pessoas veem.'
+                : step === 3 ? 'Link de destino e imagem do anúncio.'
+                : 'Confira a prévia igual à Pesquisa antes de publicar.'}
             </Text>
           </View>
-          <Text style={{ color: theme.muted, fontSize: 14.5, lineHeight: 21 }}>
-            Seu anúncio aparece na Pesquisa, abaixo da barra de assuntos,
-            marcado com o selo amarelo de anúncio. Sem pagamento dentro do app.
-          </Text>
-
-          {/* crédito vindo do servidor */}
-          <View style={{ backgroundColor: theme.surface, borderRadius: 16, padding: spacing.lg, gap: 6 }}>
+          {step === 1 ? <View style={{ gap: 12 }}>
+            {([['cliques', MousePointerClick, 'Cliques', 'Levar pessoas para o seu link.'],
+               ['alcance', Users, 'Alcance', 'Mostrar sua marca para mais pessoas na Pesquisa.']] as const).map(([k, Icon, title2, body]) => (
+              <Pressable key={k} onPress={() => setGoal(k)} accessibilityRole="button"
+                accessibilityState={{ selected: goal === k }} accessibilityLabel={title2}
+                style={{ flexDirection: 'row', gap: 12, alignItems: 'center', borderRadius: 16, padding: 16,
+                  backgroundColor: theme.surface, borderWidth: goal === k ? 2 : 1,
+                  borderColor: goal === k ? theme.text : theme.border }}>
+                <View style={{ width: 40, height: 40, borderRadius: 8, backgroundColor: theme.surfaceMuted,
+                  alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon size={20} color={theme.text} /></View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={{ color: theme.text, fontWeight: '700', fontSize: 15 }}>{title2}</Text>
+                  <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 18 }}>{body}</Text>
+                </View>
+                {goal === k ? <Check size={20} color={theme.text} /> : null}
+              </Pressable>))}
+          </View> : null}
+          {(step === 1 || step === 4) ? <View style={{ backgroundColor: theme.surface, borderRadius: 16, padding: spacing.lg, gap: 6 }}>
             <Text style={{ color: theme.muted, fontWeight: '700', fontSize: 13 }}>Seu crédito</Text>
             {!loaded ? (
               <ActivityIndicator color={theme.text} style={{ alignSelf: 'flex-start' }} />
@@ -172,7 +202,7 @@ export default function Ads() {
                 crédito publicam anúncio na Scorp.
               </Text>
             )}
-          </View>
+          </View> : null}
 
           {notice ? (
             <Text style={{ color: theme.text, fontSize: 14.5, lineHeight: 20 }}>{notice}</Text>
@@ -181,24 +211,34 @@ export default function Ads() {
             <Text style={{ color: theme.danger, fontSize: 14.5, lineHeight: 20 }}>{error}</Text>
           ) : null}
 
-          {field('Título', title, setTitle, { placeholder: 'Ex.: Clash Royale', max: 80 })}
-          {field('Anunciante', advertiser, setAdvertiser, { placeholder: 'Ex.: Supercell', max: 60 })}
-          {field('Texto', text, setText, { placeholder: 'O que você quer anunciar?', multiline: true, max: 280 })}
-          {field('Link (https)', url, setUrl, { placeholder: 'https://…', keyboard: 'url', max: 500 })}
-          {field('URL da imagem (https, opcional)', imageUrl, setImageUrl, { placeholder: 'https://…/imagem.jpg', keyboard: 'url', max: 500 })}
-          {url.trim() && !isHttps(url) ? (
+          {step === 2 ? <>
+            {field('Título', title, setTitle, { placeholder: 'Ex.: Clash Royale', max: 80 })}
+            {field('Anunciante', advertiser, setAdvertiser, { placeholder: 'Ex.: Supercell', max: 60 })}
+            {field('Texto', text, setText, { placeholder: 'O que você quer anunciar?', multiline: true, max: 280 })}
+          </> : null}
+          {step === 3 ? <>
+            {field('Link (https)', url, setUrl, { placeholder: 'https://…', keyboard: 'url', max: 500 })}
+            {field('URL da imagem (https, opcional)', imageUrl, setImageUrl, { placeholder: 'https://…/imagem.jpg', keyboard: 'url', max: 500 })}
+          </> : null}
+          {step === 3 && url.trim() && !isHttps(url) ? (
             <Text style={{ color: theme.danger, fontSize: 13 }}>O link precisa começar com https://</Text>
           ) : null}
-          {imageUrl.trim() && !isHttps(imageUrl) ? (
+          {step === 3 && imageUrl.trim() && !isHttps(imageUrl) ? (
             <Text style={{ color: theme.danger, fontSize: 13 }}>A imagem precisa ser uma URL https://</Text>
           ) : null}
 
-          <View style={{ gap: 8 }}>
-            <Text style={{ color: theme.muted, fontWeight: '700', fontSize: 13 }}>Prévia</Text>
+          {step === 4 ? <View style={{ gap: 8 }}>
+            <Text style={{ color: theme.muted, fontWeight: '700', fontSize: 13 }}>Prévia na Pesquisa</Text>
             <AdCard ad={preview} />
-          </View>
+          </View> : null}
+          {step < 4 ? <Pressable onPress={() => setStep(step + 1)} accessibilityRole="button"
+            accessibilityLabel="Continuar"
+            style={({ pressed }) => ({ backgroundColor: theme.publish, borderRadius: 999, height: 50,
+              alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+            <Text style={{ color: theme.publishText, fontWeight: '700', fontSize: 15 }}>Continuar</Text>
+          </Pressable> : null}
 
-          <Pressable onPress={publish} disabled={!publishEnabled}
+          {step === 4 ? <Pressable onPress={publish} disabled={!publishEnabled}
             accessibilityRole="button" accessibilityLabel="Publicar anúncio"
             accessibilityState={{ disabled: !publishEnabled }}
             style={({ pressed }) => ({ backgroundColor: theme.publish, borderRadius: 999, height: 50,
@@ -209,14 +249,14 @@ export default function Ads() {
                 Publicar anúncio
               </Text>
             )}
-          </Pressable>
+          </Pressable> : null}
           {loaded && !loadError && !canPost ? (
             <Text style={{ color: theme.muted, fontSize: 13.5, lineHeight: 19, textAlign: 'center' }}>
               Publicar está desativado porque sua conta não tem crédito de anúncio.
             </Text>
           ) : null}
 
-          {mine.length ? (
+          {step === 1 && mine.length ? (
             <View style={{ gap: 12 }}>
               <Text style={{ color: theme.text, fontWeight: '800', fontSize: 17 }}>Meus anúncios</Text>
               {mine.map((ad) => (
@@ -237,7 +277,7 @@ export default function Ads() {
                 </View>
               ))}
             </View>
-          ) : loaded && !loadError ? (
+          ) : step === 1 && loaded && !loadError ? (
             <Text style={{ color: theme.muted, fontSize: 13.5 }}>Você ainda não tem anúncios.</Text>
           ) : null}
         </ScrollView>

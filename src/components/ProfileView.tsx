@@ -11,7 +11,6 @@ import { isEmptyPost, reportPost, setProfileSticker, startConversation, toggleBl
 import type { Post, User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Avatar, ConfirmSheet, Dropdown, EmptyState, Logo, Seals, Sheet, SkeletonPosts, sealKind, sealTag } from './ui';
 import { PostCard } from './PostCard';
 import { MediaFullscreen } from './MediaFullscreen';
@@ -37,22 +36,6 @@ function GlassCircle({onPress,label,children}:{onPress:()=>void;label:string;chi
       // Android sem BlurView nativo: vidro translúcido leve, sem contorno
       :<View style={inner}>{children}</View>}
   </Pressable>;
-}
-/** Névoa: o banner dissolve para a cor do tema embaixo (sem lib de gradiente). */
-function BannerFog(){
-  const {theme}=useTheme();
-  // Gradiente SVG CONTINUO (print 28/12: 9 faixas discretas viravam
-  // monte de linhas no banner). Sem degrau, sem linha.
-  return <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:64}}>
-    <Svg style={{flex:1}} viewBox="0 0 100 100" preserveAspectRatio="none">
-      <Defs><LinearGradient id="bannerFog" x1="0" y1="0" x2="0" y2="1">
-        <Stop offset="0" stopColor={rgba(theme.bg,0)}/>
-        <Stop offset="0.45" stopColor={rgba(theme.bg,0.45)}/>
-        <Stop offset="1" stopColor={rgba(theme.bg,1)}/>
-      </LinearGradient></Defs>
-      <Rect x={0} y={0} width={100} height={100} fill="url(#bannerFog)"/>
-    </Svg>
-  </View>;
 }
 
 /**
@@ -107,7 +90,6 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
     ?followOverride.value:followingDerived;
   if(!user) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <View style={{width:'100%',aspectRatio:3,backgroundColor:theme.surface}}>
-      <BannerFog/>
       <View style={{position:'absolute',top:16,left:12,right:12,flexDirection:'row',justifyContent:'space-between'}}>
         <GlassCircle onPress={()=>safeBack()} label="Voltar"><ChevronLeft size={22} color={theme.dark?'#fff':theme.text}/></GlassCircle>
         <GlassCircle onPress={()=>safePush('/(tabs)/buscar')} label="Buscar"><Search size={20} color={theme.dark?'#fff':theme.text}/></GlassCircle>
@@ -231,7 +213,6 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       {user.bannerUrl&&!(user.bannerUrl.startsWith('data:image/jpeg;base64,/9j/4AAQ')&&user.bannerUrl.length<3000)?<Pressable onPress={()=>isMe?openEdit():setFull(user.bannerUrl!)}>
           <Image source={{uri:user.bannerUrl}} style={{width:'100%',aspectRatio:3,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>
         :<View style={{width:'100%',aspectRatio:3,backgroundColor:theme.surface}}/>}
-      <BannerFog/>
       <View style={{position:'absolute',top:insets.top+14,left:12,right:12,flexDirection:'row',justifyContent:'space-between'}}>
         <GlassCircle onPress={()=>safeBack()} label="Voltar"><ChevronLeft size={22} color={theme.dark?'#fff':theme.text}/></GlassCircle>
         <View style={{flexDirection:'row',gap:8}}>
@@ -326,13 +307,13 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
           <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:14}}>Obter verificação</Text>
         </Pressable>
       </View>:null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}
-        style={{alignSelf:'stretch',marginHorizontal:-spacing.lg,borderBottomWidth:1,borderBottomColor:theme.border}}
-        contentContainerStyle={{paddingHorizontal:4}}>
-        {CATS.map(c=>{ const active=cat===c;
+      {/* Categorias primárias distribuídas na largura (Posts/Respostas/
+          Reposts/Mídia, traço 4px); secundárias em chips menores abaixo. */}
+      <View style={{flexDirection:'row',alignSelf:'stretch',marginHorizontal:-spacing.lg,borderBottomWidth:1,borderBottomColor:theme.border}}>
+        {CATS.slice(0,4).map(c=>{ const active=cat===c;
           return <Pressable key={c} accessibilityRole="tab" accessibilityLabel={c} accessibilityState={{selected:active}}
             onPress={()=>c==='Posts'&&cat==='Posts'?setSortOpen(true):setCat(c)}
-            style={({pressed})=>({paddingHorizontal:16,paddingTop:14,alignItems:'center',opacity:pressed?0.6:1})}>
+            style={({pressed})=>({flex:1,paddingTop:14,alignItems:'center',opacity:pressed?0.6:1})}>
             <View style={{alignItems:'center'}}>
               <View style={{flexDirection:'row',alignItems:'center',gap:3}}>
                 <Text numberOfLines={1} style={{color:active?theme.text:theme.muted,
@@ -342,6 +323,18 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
               <View style={{marginTop:12,width:'100%',minWidth:28,height:4,borderRadius:2,
                 backgroundColor:active?theme.text:'transparent'}}/>
             </View>
+          </Pressable>; })}
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}
+        style={{alignSelf:'stretch',marginHorizontal:-spacing.lg}}
+        contentContainerStyle={{paddingHorizontal:spacing.lg,paddingVertical:10,gap:8}}>
+        {CATS.slice(4).map(c=>{ const active=cat===c;
+          return <Pressable key={c} accessibilityRole="tab" accessibilityLabel={c} accessibilityState={{selected:active}}
+            onPress={()=>setCat(c)}
+            style={({pressed})=>({backgroundColor:active?theme.publish:theme.surfaceMuted,borderRadius:999,
+              paddingHorizontal:14,height:32,justifyContent:'center',opacity:pressed?0.6:1})}>
+            <Text numberOfLines={1} style={{color:active?theme.publishText:theme.muted,
+              fontSize:13,fontWeight:active?'800':'600'}}>{c}</Text>
           </Pressable>; })}
       </ScrollView>
     </View>

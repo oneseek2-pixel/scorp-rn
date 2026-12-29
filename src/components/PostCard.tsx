@@ -103,14 +103,15 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
   React.useEffect(()=>{ if(!busyRef.current.has('save')) setSaved(!!post?.bookmarked); },[post?.bookmarked]);
   const x=useSharedValue(0);
   const heartScale=useSharedValue(1);
-  const heartAnim=useAnimatedStyle(()=>({transform:[{scale:heartScale.value}]}));
+  const heartRot=useSharedValue(0);
+  const heartAnim=useAnimatedStyle(()=>({transform:[{scale:heartScale.value},{rotate:`${heartRot.value}deg`}]}));
   const notify=(m:string)=>{ try{ onActionError?.(m); }catch{} };
   const safeRefresh=()=>{ try{ refresh(true).catch(()=>{}); }catch{} };
   const once=async(key:string,fn:()=>Promise<void>)=>{
     if(busyRef.current.has(key)) return; busyRef.current.add(key);
     try{ await fn(); }catch{}finally{ busyRef.current.delete(key); } };
   const doLike=()=>once('like',async()=>{ if(!post?.id) return; const next=!liked;
-    if(next){ heartScale.value=0.72; heartScale.value=withSequence(withSpring(1.38,{damping:9,stiffness:420}),withSpring(1,{damping:14,stiffness:320})); } else { heartScale.value=withSequence(withTiming(0.82,{duration:90}),withTiming(1,{duration:140})); }
+    if(next){ heartScale.value=0.6; heartRot.value=-14; heartScale.value=withSequence(withSpring(1.45,{damping:8,stiffness:420}),withSpring(1,{damping:13,stiffness:320})); heartRot.value=withSpring(0,{damping:9,stiffness:300}); } else { heartScale.value=withSequence(withTiming(0.82,{duration:90}),withTiming(1,{duration:140})); }
     setLiked(next); setLikes(v=>Math.max(0,v+(next?1:-1)));
     try{ await likePost(post.id); }catch(e:any){ setLiked(!next); setLikes(v=>Math.max(0,v+(next?-1:1))); notify(typeof e?.message==='string'?e.message:'Não foi possível curtir agora.'); } });
   const doRepost=()=>once('repost',async()=>{ if(!post?.id) return;

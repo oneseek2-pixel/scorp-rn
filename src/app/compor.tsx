@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { safeBack } from '@/state/nav';
-import { BarChart3, CalendarClock, Clapperboard, Code2, FileText, Globe, ImagePlus, Lock, MapPin, Users, X } from 'lucide-react-native';
+import { BarChart3, CalendarClock, Clapperboard, Code2, FileText, Globe, ImagePlus, Lock, MapPin, Smile, Users, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, Dropdown, Sheet } from '@/components/ui';
 import { FeedVideo } from '@/components/FeedVideo';
@@ -21,7 +21,7 @@ export default function Compor(){
   const [pollOn,setPollOn]=useState(false); const [pollOpts,setPollOpts]=useState(['','']);
   const [coAuthors,setCoAuthors]=useState<string[]>([]); const [location,setLocation]=useState('');
   const [text,setText]=useState(params.draftText??''); const [busy,setBusy]=useState(false);
-  const [discardOpen,setDiscardOpen]=useState(false); const [audOpen,setAudOpen]=useState(false);
+  const [discardOpen,setDiscardOpen]=useState(false); const [audOpen,setAudOpen]=useState(false); const [emojiOpen,setEmojiOpen]=useState(false);
   const [error,setError]=useState<string|null>(null); const [media,setMedia]=useState<Picked|null>(null);
   const [communityId,setCommunityId]=useState<string|null>(params.communityId??null);
   const [audience,setAudience]=useState<'everyone'|'closeFriends'>('everyone');
@@ -102,9 +102,20 @@ export default function Compor(){
         <X size={18} color="#fff"/></Pressable>
     </View>:null}
     </ScrollView>
+    <View style={{flexDirection:'row',paddingHorizontal:16,paddingTop:8}}>
+      <Pressable onPress={()=>setAudOpen(true)} accessibilityLabel="Quem pode responder"
+        style={{flexDirection:'row',alignItems:'center',gap:6,height:28,borderRadius:999,borderWidth:1,
+          borderColor:theme.dark?'#536471':theme.border,paddingHorizontal:12}}>
+        {audience==='everyone'?<Globe size={14} color={theme.text}/>:<Lock size={14} color={theme.text}/>}
+        <Text style={{color:theme.text,fontSize:13,fontWeight:'600'}}>
+          {audience==='everyone'?'Todos podem responder':'Amigos próximos'}</Text>
+      </Pressable>
+    </View>
     <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:16,paddingVertical:10}}>
       <Pressable onPress={()=>pick('image')} hitSlop={8} accessibilityLabel="Anexar foto"><ImagePlus size={20} color={theme.muted}/></Pressable>
       <Pressable onPress={()=>pick('video')} hitSlop={8} accessibilityLabel="Anexar vídeo curto"><Clapperboard size={20} color={theme.muted}/></Pressable>
+      <Pressable onPress={()=>setEmojiOpen(true)} hitSlop={8} accessibilityLabel="Inserir emoji">
+        <Smile size={20} color={theme.muted}/></Pressable>
       <Pressable onPress={()=>setPollOn(!pollOn)} hitSlop={8} accessibilityLabel="Adicionar enquete">
         <BarChart3 size={20} color={pollOn?theme.text:theme.muted}/></Pressable>
       <Pressable hitSlop={8} accessibilityLabel="Inserir código"
@@ -165,6 +176,18 @@ export default function Compor(){
       Vídeos publicados aparecem em Vídeos curtos, em tela cheia.</Text>:null}
     {error?<Text style={{color:theme.danger,padding:spacing.xl,lineHeight:20}}>{error}</Text>:null}
     </ScrollView>
+    <Sheet visible={emojiOpen} onClose={()=>setEmojiOpen(false)}>
+      <View style={{gap:12}}>
+        <Text style={{color:theme.text,fontWeight:'700',fontSize:17}}>Emoji</Text>
+        <View style={{flexDirection:'row',flexWrap:'wrap',gap:4}}>
+          {['😀','😂','😍','🔥','👏','🙏','😢','😮','👍','❤️','🎉','⚽'].map(e=>
+            <Pressable key={e} accessibilityLabel={`Inserir ${e}`}
+              onPress={()=>{ setText(v=>(v+e).slice(0,280)); setEmojiOpen(false); }}
+              style={{width:48,height:48,alignItems:'center',justifyContent:'center'}}>
+              <Text style={{fontSize:26}}>{e}</Text></Pressable>)}
+        </View>
+      </View>
+    </Sheet>
     <Dropdown visible={audOpen} onClose={()=>setAudOpen(false)} items={[
       {label:'Todos podem ver',icon:<Globe size={18} color={theme.text}/>,
         selected:audience==='everyone',onPress:()=>setAudience('everyone')},

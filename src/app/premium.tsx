@@ -148,6 +148,17 @@ export default function Premium() {
           'Seus números reais e posts em destaque.',
           () => router.push('/creator-studio' as any))}
       </View> : null}
+      <View style={card}>
+        {['Selo de verificação ao lado do nome','Ads para anunciar na Scorp',
+          'Empresas com selo dourado e afiliados','Creator Studio com seus números reais'].map(b => (
+          <View key={b} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <Check size={18} color={theme.text} />
+            <Text style={{ flex: 1, color: theme.text, fontSize: 15, lineHeight: 20 }}>{b}</Text>
+          </View>))}
+        <Text style={{ color: theme.muted, fontSize: 11.5, lineHeight: 16 }}>
+          Premium não se compra no app. Código de acesso vale 1 mês, uso único;
+          a fila gratuita libera 30 dias. Sem cobrança automática.</Text>
+      </View>
       {seg === 'beneficios' ? <View style={card}>
         {['Selo de verificação ao lado do nome','Ads para anunciar na Scorp',
           'Empresas com selo dourado e afiliados','Creator Studio com seus números reais'].map(b => (

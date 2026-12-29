@@ -14,6 +14,7 @@ import { FeedVideo } from '@/components/FeedVideo';
 import { useAppState } from '@/state/AppState';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { radius, spacing, useTheme } from '@/theme';
+import { useKeyboardHeight } from '@/state/keyboard';
 
 const pendingId = () => `pending-${Date.now()}`;
 const mediaName = (ext:string) => `dm-${Date.now()}.${ext}`;
@@ -37,7 +38,7 @@ function Glass({children,style}:{children:React.ReactNode;style?:any}){
  */
 export default function Conversa(){
   const {id}=useLocalSearchParams<{id:string}>(); const {theme}=useTheme();
-  const insets=useSafeAreaInsets();
+  const insets=useSafeAreaInsets(); const kb=useKeyboardHeight();
   const {state,refresh}=useAppState();
   const conv=state.conversations.find(c=>c.id===id);
   const [text,setText]=useState(''); const [busy,setBusy]=useState(false);
@@ -96,7 +97,7 @@ export default function Conversa(){
     <Glass><Pressable onPress={fn} accessibilityLabel={label}
       style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}>{icon}</Pressable></Glass>);
   return <View style={{flex:1,backgroundColor:theme.bg}}>
-    <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={0} style={{flex:1}}>
+    <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} keyboardVerticalOffset={0} style={{flex:1,paddingBottom:Platform.OS==='android'?kb:0}}>
     <FlatList ref={listRef} data={[...(conv?.messages??[]),...pending]} keyExtractor={m=>m.id}
       windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
       onScroll={e=>{ const {contentOffset,contentSize,layoutMeasurement}=e.nativeEvent;
@@ -148,7 +149,7 @@ export default function Conversa(){
       <Pressable onPress={()=>setReplyTo(null)} hitSlop={8} accessibilityLabel="Cancelar resposta">
         <X size={18} color={theme.muted}/></Pressable>
     </View>:null}
-    <View style={{paddingHorizontal:spacing.md,paddingTop:8,paddingBottom:insets.bottom+10}}>
+    <View style={{paddingHorizontal:spacing.md,paddingTop:8,paddingBottom:(kb>0?10:insets.bottom+10)}}>
       <Glass>
         <View style={{flexDirection:'row',alignItems:'center',gap:2,paddingHorizontal:6,paddingVertical:5}}>
           <Pressable onPress={()=>setModal('plus')} disabled={!conv} hitSlop={6} accessibilityLabel="Mais opções de envio"

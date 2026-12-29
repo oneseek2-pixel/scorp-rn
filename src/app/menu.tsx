@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { safeBack, safePushAfterClose, safeReplaceAfterClose } from '@/state/nav';
-import { BadgeCheck, Bell, Bookmark, Building2, History, LayoutDashboard, List, LogOut, Megaphone, Newspaper, Radio, Settings, User, Users, UsersRound, X } from 'lucide-react-native';
+import { BadgeCheck, Bell, Bookmark, Building2, List, LogOut, Megaphone, Newspaper, Radio, Settings, User, Users, UsersRound, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logout } from '@/api/client';
 import { Avatar, ConfirmSheet, Seals } from '@/components/ui';
@@ -27,8 +27,8 @@ export default function Menu(){
       accessibilityRole="button" accessibilityLabel={label}
       style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:20,
         paddingVertical:14,paddingLeft:20,paddingRight:20,opacity:pressed?0.55:1})}>
-      <Icon size={26} strokeWidth={1.8} color={c}/>
-      <Text style={{color:c,fontSize:19,fontWeight:'500'}}>{label}</Text>
+      <Icon size={24} strokeWidth={1.8} color={c}/>
+      <Text style={{color:c,fontSize:20,fontWeight:'700'}}>{label}</Text>
     </Pressable>);
 
   const doLogout=async()=>{
@@ -38,8 +38,8 @@ export default function Menu(){
     safeBack(); safeReplaceAfterClose('/login');
   };
 
-  return <View style={{flex:1,backgroundColor:theme.bg}}>
-    <SafeAreaView style={{flex:1,maxWidth:560,width:'100%',alignSelf:'center',backgroundColor:theme.bg}}>
+  return <View style={{flex:1,flexDirection:'row',backgroundColor:'rgba(0,0,0,0.45)'}}>
+    <SafeAreaView style={{flex:1,maxWidth:560,width:'78%',backgroundColor:theme.bg}}>
       {/* Perfil no topo */}
       <View style={{flexDirection:'row',alignItems:'flex-start',paddingLeft:24,paddingRight:16,paddingTop:16,paddingBottom:12}}>
         <Pressable onPress={()=>go(me?'/(tabs)/perfil':'/login')} accessibilityRole="button"
@@ -75,12 +75,11 @@ export default function Menu(){
         {item(Bookmark,'Salvos','/salvos')}
         {item(Users,'Amigos','/(tabs)/amigos')}
         {item(UsersRound,'Comunidades','/comunidades')}
-        {item(History,'História','/historia')}
-        {item(LayoutDashboard,'Estúdio do Criador','/creator-studio')}
         {item(Settings,'Configurações e privacidade','/configuracoes')}
         {item(LogOut,'Sair')}
       </ScrollView>
     </SafeAreaView>
+    <Pressable style={{flex:1}} onPress={()=>safeBack()} accessibilityLabel="Fechar menu"/>
     <ConfirmSheet visible={confirmOut} title="Sair da conta?"
       body={me?`Você sai de @${me.username} neste aparelho. Para voltar, é só entrar de novo.`
         :'Você está como visitante. Quer ir para a tela de entrada?'}

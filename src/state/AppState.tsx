@@ -35,14 +35,14 @@ export function AppStateProvider({children}:{children:React.ReactNode}){
             const cached=await loadCachedState(); if(cached){ setState(cached); setFromCache(true); hasData.current=true; } } }
       }while(pending.current);
     }finally{ busy.current=false; if(!silent) setLoading(false); }
-  },[]);
+  },[setSignedIn]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial do estado ao abrir o app
   useEffect(()=>{ getToken().then(t=>setSignedIn(!!t)).catch(()=>{}).finally(()=>setAuthReady(true)); refresh();
     // estado é pesado (MBs): só atualiza com o app na frente, a cada 30s
     const t=setInterval(()=>{ if(RNAppState.currentState==='active') refresh(true); },30000);
     const sub=RNAppState.addEventListener('change',st=>{ if(st==='active') refresh(true); });
-    return ()=>{ clearInterval(t); sub.remove(); }; },[refresh]);
+    return ()=>{ clearInterval(t); sub.remove(); }; },[refresh,setSignedIn]);
   const value=useMemo(()=>({state,loading,error,fromCache,signedIn,authReady,refresh,setSignedIn}),
-    [state,loading,error,fromCache,signedIn,authReady,refresh]);
+    [state,loading,error,fromCache,signedIn,authReady,refresh,setSignedIn]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }

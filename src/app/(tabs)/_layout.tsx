@@ -25,9 +25,9 @@ export default function TabsLayout(){
     return <Icon size={24} color={theme.text} strokeWidth={2}/>;
   };
   const tabBar=({state:nav,descriptors}:any)=>(
-    <View style={{position:'absolute',left:20,right:20,
-        bottom:Math.max(insets.bottom,8)+6,height:58,
-        borderRadius:999,overflow:'hidden',
+    <View style={{position:'absolute',left:10,right:10,
+        bottom:Math.max(insets.bottom,8)+6,height:62,
+        borderRadius:31,overflow:'hidden',
         borderWidth:0,
         backgroundColor:theme.dark?'rgba(22,24,28,0.72)':'rgba(255,255,255,0.78)',
         shadowColor:'#000',shadowOpacity:0.18,shadowRadius:10,
@@ -74,7 +74,7 @@ export default function TabsLayout(){
         : <CircleUserRound size={24} color={theme.text}/>}}/>
     </Tabs>
     {showFab?<View style={{position:'absolute',right:16,
-        bottom:Math.max(insets.bottom,8)+6+58+12}}>
+        bottom:Math.max(insets.bottom,8)+6+62+12}}>
       <Pressable onPress={()=>safePush('/compor')} accessibilityLabel="Publicar" hitSlop={8}
         style={({pressed})=>({opacity:pressed?0.8:1,transform:[{scale:pressed?0.94:1}]})}>
         {/* FAB compor: circulo solido branco no Preto (preto no Branco),

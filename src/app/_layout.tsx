@@ -26,7 +26,7 @@ function Nav(){
       <Stack.Screen name="premium"/>
       {/* Menu opaco na cor do tema: transparentModal sobre raiz preta
           virava pagina preta se a tela de baixo desmontasse. */}
-      <Stack.Screen name="menu" options={{animation:'none',contentStyle:{backgroundColor:theme.bg}}}/>
+      <Stack.Screen name="menu" options={{animation:'slide_from_left',contentStyle:{backgroundColor:'transparent'}}}/>
       <Stack.Screen name="compor" options={{presentation:'modal',animation:'slide_from_bottom'}}/>
       <Stack.Screen name="conversa/[id]"/>
       <Stack.Screen name="perfil/[username]"/>

@@ -32,7 +32,16 @@ export function AdCard({ ad }: { ad: ScorpAd }) {
   const open = () => { if (canOpen) Linking.openURL(ad.url).catch(() => {}); };
   return (
     <View style={{ gap: 10 }}>
-      <View style={{ flexDirection: 'row', backgroundColor: theme.surface, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: theme.border }}>
+      {/* selo amarelo FORA da imagem/card, acima dele */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ backgroundColor: '#F5C518', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, flexShrink: 0 }}>
+          <Text numberOfLines={1} style={{ color: '#000', fontWeight: '800', fontSize: 12, lineHeight: 16, includeFontPadding: false }}>
+            {ad.label || 'Anúncio'}
+          </Text>
+        </View>
+        {ad.advertiser ? <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 13, flexShrink: 1 }}>{ad.advertiser}</Text> : null}
+      </View>
+      <View style={{ flexDirection: 'row', backgroundColor: theme.surface, borderRadius: 16, overflow: 'hidden', borderWidth: 0 }}>
         {showImage ? (
           <Image
             key={`${ad.id}-${remote ?? 'bundled'}`}
@@ -44,16 +53,6 @@ export function AdCard({ ad }: { ad: ScorpAd }) {
           />
         ) : null}
         <View style={{ flex: 1, minWidth: 0, padding: 14, gap: 6, justifyContent: 'center' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ backgroundColor: '#F5C518', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, flexShrink: 0, alignSelf: 'flex-start' }}>
-              <Text numberOfLines={1} style={{ color: '#000', fontWeight: '800', fontSize: 12, lineHeight: 16, includeFontPadding: false }}>
-                {ad.label || 'Anúncio'}
-              </Text>
-            </View>
-            {ad.advertiser ? (
-              <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 13, flexShrink: 1 }}>{ad.advertiser}</Text>
-            ) : null}
-          </View>
           <Text numberOfLines={2} style={{ color: theme.text, fontWeight: '800', fontSize: 18, lineHeight: 23 }}>{ad.title}</Text>
           {ad.text ? (
             <Text numberOfLines={3} style={{ color: theme.muted, lineHeight: 19, fontSize: 13.5 }}>{ad.text}</Text>
@@ -63,7 +62,7 @@ export function AdCard({ ad }: { ad: ScorpAd }) {
       {canOpen ? (
         <Pressable onPress={open} accessibilityRole="button"
           accessibilityLabel={`${ad.cta || 'Saiba mais'} sobre ${ad.title}`}
-          style={({ pressed }) => ({ backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: theme.border,
+          style={({ pressed }) => ({ backgroundColor: '#FFFFFF', borderWidth: 0,
             borderRadius: 999, height: 44, width: '100%',
             alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
           <Text style={{ color: '#000000', fontWeight: '700', fontSize: 15 }}>{ad.cta || 'Saiba mais'}</Text>

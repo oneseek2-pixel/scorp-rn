@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { AudioLines, Radio, Search, Settings, SlidersHorizontal } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fetchAds, isEmptyPost, isTestAccount, saveRecentSearch, toggleFollow, type ScorpAd } from '@/api/client';
@@ -128,7 +128,7 @@ export default function Buscar(){
             <Text style={{color:theme.text,fontWeight:'800',fontSize:17,paddingBottom:6}}>Tendências</Text>
             {!state.trends.length?<Text style={{color:theme.muted,fontSize:13.5,lineHeight:18,paddingBottom:4}}>
               Nenhum assunto agora.</Text>:null}
-            {state.trends.slice(0,8).map((tr,i)=><Pressable key={tr} onPress={()=>setQ(tr)}
+            {state.trends.slice(0,5).map((tr,i)=><Pressable key={tr} onPress={()=>setQ(tr)}
               accessibilityRole="button" accessibilityLabel={`Buscar ${tr}`}
               style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,paddingVertical:11,opacity:pressed?0.6:1})}>
               <Text style={{color:theme.faint,fontWeight:'700',fontSize:14,width:20}}>{i+1}</Text>
@@ -141,7 +141,7 @@ export default function Buscar(){
           </View>:null}
           {query&&(qtab==='Principal'||qtab==='Assuntos')&&assuntos.length?<View>
           <Text style={{color:theme.text,fontWeight:'800',fontSize:20,paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:4}}>Assuntos</Text>
-          {assuntos.map(([tag,count])=><Pressable key={tag}
+          {assuntos.slice(0,3).map(([tag,count])=><Pressable key={tag}
             onPress={()=>safePush(`/hashtag/${encodeURIComponent(tag.replace(/^#/,''))}`)}
             accessibilityRole="button" accessibilityLabel={`Assunto ${tag}`}
             style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,paddingHorizontal:spacing.lg,paddingVertical:11,opacity:pressed?0.6:1})}>
@@ -152,7 +152,7 @@ export default function Buscar(){
           </Pressable>)}</View>:null}
           {users.length&&(!query||qtab==='Principal'||qtab==='Contas')?<View>
           <Text style={{color:theme.text,fontWeight:'800',fontSize:20,paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:4}}>{query?'Contas':'Quem seguir'}</Text>
-          {(query?users:users.filter(u=>u.id!==state.me?.id&&!isTestAccount(u)&&!((state.followEdges[state.me?.id??'']??[]).includes(u.id)||followOverride[u.id])).slice(0,8)).map(u=>(
+          {(query?users.slice(0,3):users.filter(u=>u.id!==state.me?.id&&!isTestAccount(u)&&!((state.followEdges[state.me?.id??'']??[]).includes(u.id)||followOverride[u.id])).slice(0,3)).map(u=>(
           <Pressable key={u.id||u.username} onPress={()=>safePush(`/perfil/${u.username}`)}
             style={{flexDirection:'row',alignItems:'flex-start',gap:12,paddingHorizontal:spacing.lg,paddingVertical:12}}>
             <Avatar user={u} size={40}/><View style={{flex:1,minWidth:0}}>
@@ -172,7 +172,8 @@ export default function Buscar(){
                   paddingHorizontal:16,height:32,alignItems:'center',justifyContent:'center'}}>
                 <Text style={{color:following?theme.text:theme.publishText,fontWeight:'700',fontSize:14}}>
                   {following?'Seguindo':'Seguir'}</Text></Pressable>; })():null}
-          </Pressable>))}</View>:null}</View>}
+          </Pressable>))}</View>:null}
+          {posts.length&&!(query&&(qtab==='Contas'||qtab==='Assuntos'))?<Text style={{color:theme.text,fontWeight:'800',fontSize:20,paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:4}}>Posts</Text>:null}</View>}
         renderItem={({item})=><PostCard post={item} onActionError={setNotice}/>}
         ListEmptyComponent={(users.length||assuntos.length)&&(!query||qtab!=='Posts'&&qtab!=='Mídia')?<View/>:<View style={{paddingHorizontal:spacing.lg,paddingVertical:16}}><Text style={{color:theme.muted,fontSize:13.5,lineHeight:18}}>{query?'Nada encontrado. Tente outro nome, @ ou assunto.':'Nenhum assunto agora.'}</Text></View>}/>}
     <ConfirmSheet visible={!!unfollow} danger

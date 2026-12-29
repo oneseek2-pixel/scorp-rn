@@ -6,7 +6,7 @@ import {
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { safeBack, safePush, safePushAfterClose } from '@/state/nav';
 import {
-  ChevronLeft, Heart, MessageCircle, Play, Repeat2,
+  ChevronLeft, Heart, MessageCircle, Pause, Play, Repeat2, Volume2, VolumeX,
   Share as ShareIcon,
 } from 'lucide-react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -84,7 +84,7 @@ function GlassSheet({ visible, onClose, children }: {
 
 function ShortPlayer({ url, active, playingRef }: {
   url: string; active: boolean;
-  playingRef: React.MutableRefObject<{ toggle: () => void; setMuted: (m: boolean) => void } | null>;
+  playingRef: React.MutableRefObject<{ toggle: () => void; setMuted: (m: boolean) => void; progress: () => number } | null>;
 }) {
   const [src, setSrc] = useState<string | null>(
     typeof url === 'string' && url && !url.startsWith('data:') ? url : null);
@@ -122,7 +122,7 @@ function ShortPlayer({ url, active, playingRef }: {
 
 function ShortPlayerReady({ src, active, playingRef }: {
   src: string; active: boolean;
-  playingRef: React.MutableRefObject<{ toggle: () => void; setMuted: (m: boolean) => void } | null>;
+  playingRef: React.MutableRefObject<{ toggle: () => void; setMuted: (m: boolean) => void; progress: () => number } | null>;
 }) {
   const player = useVideoPlayer(src, (p) => {
     try { p.loop = true; if (active) p.play(); } catch {}
@@ -134,6 +134,7 @@ function ShortPlayerReady({ src, active, playingRef }: {
     playingRef.current = {
       toggle: () => { try { if (player.playing) player.pause(); else player.play(); } catch {} },
       setMuted: (m: boolean) => { try { player.muted = m; } catch {} },
+      progress: () => { try { return player.duration > 0 ? Math.min(1, player.currentTime / player.duration) : 0; } catch { return 0; } },
     };
     return () => { playingRef.current = null; };
   }, [player, playingRef]);
@@ -159,12 +160,14 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
   const [reposted, setReposted] = useState(!!item?.reposted);
   const [reposts, setReposts] = useState(num(item?.reposts));
   const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [prog, setProg] = useState(0);
   const [followOverride, setFollowOverride] = useState<{ userId: string; value: boolean } | null>(null);
   const followingDerived = !!state.me && !!authorId
     && (state.followEdges?.[state.me.id] ?? []).includes(authorId);
   const following = followOverride && authorId && followOverride.userId === authorId
     ? followOverride.value : followingDerived;
-  const playerRef = useRef<{ toggle: () => void; setMuted: (m: boolean) => void } | null>(null);
+  const playerRef = useRef<{ toggle: () => void; setMuted: (m: boolean) => void; progress: () => number } | null>(null);
   const lastTap = useRef(0);
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const busyRef = useRef<Set<string>>(new Set());
@@ -181,6 +184,9 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- volta a tocar ao ficar ativo
   useEffect(() => { if (active) setPaused(false); }, [active]);
   useEffect(() => () => { if (tapTimer.current) clearTimeout(tapTimer.current); }, []);
+  useEffect(() => { if (!active) return; const id = setInterval(() => {
+    try { setProg(playerRef.current?.progress() ?? 0); } catch {} }, 250);
+    return () => clearInterval(id); }, [active]);
 
   /** Uma ação por vez por botão: toque duplo não alterna duas vezes. */
   const once = async (key: string, fn: () => Promise<void>) => {
@@ -207,8 +213,8 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
     // pulsa aproximando e encaixa no lugar, depois some (sem círculo)
     // suave: cresce pouco, assenta sem quicar e some devagar
     heartScale.value = withSequence(
-      withTiming(1.06, { duration: 220 }),
-      withTiming(1, { duration: 240 }),
+      withSpring(1.18, { damping: 8, stiffness: 380 }),
+      withSpring(1, { damping: 12, stiffness: 300 }),
     );
     heartOpacity.value = withSequence(
       withTiming(1, { duration: 160 }),
@@ -284,6 +290,22 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
             <Heart size={72} color={likeColor} fill={likeColor} strokeWidth={1.4} />
           </Animated.View>
         : null}
+      <View style={{ position: 'absolute', top: insets.top + 10, right: 16, flexDirection: 'row', gap: 8 }}>
+        <Pressable hitSlop={8} accessibilityLabel={paused ? 'Tocar vídeo' : 'Pausar vídeo'}
+          onPress={() => { try { playerRef.current?.toggle(); } catch {} setPaused(!paused); }}
+          style={{ backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 999, padding: 8 }}>
+          {paused ? <Play size={20} color="#fff" fill="#fff" /> : <Pause size={20} color="#fff" fill="#fff" />}
+        </Pressable>
+        <Pressable hitSlop={8} accessibilityLabel={muted ? 'Ativar som' : 'Silenciar'}
+          onPress={() => { const m = !muted; setMuted(m); try { playerRef.current?.setMuted(m); } catch {} }}
+          style={{ backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 999, padding: 8 }}>
+          {muted ? <VolumeX size={20} color="#fff" /> : <Volume2 size={20} color="#fff" />}
+        </Pressable>
+      </View>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3,
+        backgroundColor: 'rgba(255,255,255,0.25)' }}>
+        <View style={{ width: `${Math.round(prog * 100)}%`, height: 3, backgroundColor: '#fff' }} />
+      </View>
       {/* Autor + legenda embaixo à esquerda, sem passar por baixo da lateral */}
       <View pointerEvents="box-none" style={{
         position: 'absolute', left: 0, right: 88, bottom: 0,
@@ -291,7 +313,6 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
         paddingBottom: insets.bottom + 20, gap: 10,
       }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Avatar user={author} size={40} onPress={username ? openProfile : undefined} />
           <Pressable onPress={openProfile} disabled={!username}
             style={{ flex: 1, minWidth: 0 }}>
             <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
@@ -359,6 +380,14 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
           }), 'Repostar')}
         {btn(<ShareIcon size={23} color="#fff" />, 'Enviar',
           () => { if (item?.id) onShare(item); }, 'Compartilhar')}
+        {/* foto do autor embaixo da lateral (curtir>comentar>repost>compartilhar>foto) */}
+        <Pressable onPress={openProfile} disabled={!username} hitSlop={6}
+          accessibilityLabel={username?`Perfil de @${username}`:'Perfil do autor'}
+          style={({pressed})=>({alignItems:'center',opacity:pressed?0.6:1})}>
+          <View style={{borderWidth:2,borderColor:'#fff',borderRadius:999}}>
+            <Avatar user={author} size={40}/>
+          </View>
+        </Pressable>
       </View>
     </View>
   );

@@ -13,6 +13,7 @@ import { Avatar, EmptyState, Seals, Sheet } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
 import { safePushAfterClose } from '@/state/nav';
 import { radius, spacing, useTheme } from '@/theme';
+import { useKeyboardHeight } from '@/state/keyboard';
 
 const fullDate=(iso?:string)=>{
   if(!iso) return ''; const d=new Date(iso); if(Number.isNaN(d.getTime())) return iso;
@@ -23,7 +24,7 @@ const fullDate=(iso?:string)=>{
  *  curtiu/repostou/salvou/viu, respostas encadeadas e responder com mídia. */
 export default function PostAberto(){
   const {id}=useLocalSearchParams<{id:string}>(); const {theme}=useTheme(); const insets=useSafeAreaInsets();
-  const {state,loading,error,refresh,signedIn}=useAppState();
+  const {state,loading,error,refresh,signedIn}=useAppState(); const kb=useKeyboardHeight();
   const [text,setText]=useState(''); const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState<string|null>(null);
   const [list,setList]=useState<null|{title:string;ids:string[]}>(null);
@@ -68,7 +69,7 @@ export default function PostAberto(){
       style={{flexDirection:'row',gap:4,alignItems:'center'}}>
       <Text style={{color:theme.text,fontWeight:'800',fontSize:14}}>{count}</Text>
       <Text style={{color:theme.muted,fontSize:14}}>{label}</Text></Pressable>);
-  return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}><KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={0} style={{flex:1}}>
+  return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}><KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} keyboardVerticalOffset={0} style={{flex:1,paddingBottom:Platform.OS==='android'?kb:0}}>
     <ScreenHeader gradientBlur title="Post"/>
     <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" data={replies} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:24}} windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
       ListHeaderComponent={<View>
@@ -114,7 +115,7 @@ export default function PostAberto(){
         style={{position:'absolute',top:6,left:spacing.lg+104,backgroundColor:'rgba(0,0,0,0.6)',borderRadius:999,padding:4}}>
         <X size={15} color="#fff"/></Pressable>
     </View>:null}
-    <View style={{flexDirection:'row',gap:12,alignItems:'center',paddingHorizontal:spacing.md,paddingTop:10,paddingBottom:insets.bottom+10,backgroundColor:theme.bg}}>
+    <View style={{flexDirection:'row',gap:12,alignItems:'center',paddingHorizontal:spacing.md,paddingTop:10,paddingBottom:(kb>0?10:insets.bottom+10),backgroundColor:theme.bg}}>
       <Avatar user={state.me} size={40}/>
       <Pressable onPress={pick} hitSlop={8} accessibilityLabel="Anexar foto ou vídeo">
         <ImagePlus size={24} color={theme.text}/></Pressable>
