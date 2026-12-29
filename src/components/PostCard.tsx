@@ -100,6 +100,11 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
   const [reposted,setReposted]=useState(!!post?.reposted); const [reposts,setReposts]=useState(num(post?.reposts));
   const [saved,setSaved]=useState(!!post?.bookmarked);
   const busyRef=React.useRef<Set<string>>(new Set());
+  // Like/repost/salvar acompanham o servidor quando o estado atualiza
+  // (antes nasciam uma vez e congelavam/dessincronizavam entre telas).
+  React.useEffect(()=>{ if(!busyRef.current.has('like')){ setLiked(!!post?.liked); setLikes(num(post?.likes)); } },[post?.liked,post?.likes]);
+  React.useEffect(()=>{ if(!busyRef.current.has('repost')){ setReposted(!!post?.reposted); setReposts(num(post?.reposts)); } },[post?.reposted,post?.reposts]);
+  React.useEffect(()=>{ if(!busyRef.current.has('save')) setSaved(!!post?.bookmarked); },[post?.bookmarked]);
   const x=useSharedValue(0);
   const heartScale=useSharedValue(1);
   const heartAnim=useAnimatedStyle(()=>({transform:[{scale:heartScale.value}]}));

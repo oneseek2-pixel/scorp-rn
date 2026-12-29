@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import { Tabs } from 'expo-router';
+import { Tabs, router } from 'expo-router';
 import { CircleUserRound, Home, Mail, Plus, Search, Users } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme';
@@ -23,7 +23,7 @@ export default function TabsLayout(){
   const icon=(Icon:any)=>function TabIcon({focused}:{focused:boolean}){
     return <Icon size={26} color={theme.text} strokeWidth={2}/>;
   };
-  const tabBar=({state:nav,descriptors,navigation}:any)=>(
+  const tabBar=({state:nav,descriptors}:any)=>(
     <View style={{position:'absolute',left:liquidGlass?12:0,right:liquidGlass?12:0,
         bottom:liquidGlass?insets.bottom+10:0,
         height:liquidGlass?62:58+insets.bottom,
@@ -40,11 +40,15 @@ export default function TabsLayout(){
           const options=descriptors[route.key]?.options??{};
           const label=LABELS[route.name]??options.title??route.name;
           const onPress=()=>{
-            try{
-              resetChrome();
-              const event=navigation.emit({type:'tabPress',target:route.key,canPreventDefault:true});
-              if(!focused&&!event.defaultPrevented) navigation.navigate(route.name);
-            }catch{}
+            // Rota direta do router: navigation.navigate(route.name) da
+            // barra customizada morria em silêncio (try/catch) e a aba
+            // não entrava — bug 28/12 20:57 "não entrar nas páginas,
+            // tipo Pesquisar", reproduzido clicando. Sem emit/prevent.
+            resetChrome();
+            if(focused) return;
+            const href=route.name==='index'?'/(tabs)':`/(tabs)/${route.name}`;
+            try{ router.navigate(href as any); }
+            catch{ try{ router.replace(href as any); }catch{} }
           };
           const content=options.tabBarIcon?.({focused,color:theme.text,size:26});
           return <Pressable key={route.key} onPress={onPress}

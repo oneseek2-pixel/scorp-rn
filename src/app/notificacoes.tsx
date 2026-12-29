@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Avatar, EmptyState } from '@/components/ui';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { respondCollab } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import { spacing, useTheme } from '@/theme';
@@ -13,6 +14,15 @@ export default function Notificacoes(){
   const {theme}=useTheme(); const {state,error,refresh}=useAppState();
   useEffect(()=>{ refresh(true); },[refresh]);
   const [tab,setTab]=useState<'todas'|'mencoes'>('todas');
+  const [seen,setSeen]=useState<Set<string>>(new Set());
+  useEffect(()=>{ AsyncStorage.getItem('scorp.notifSeen').then(v=>{
+    try{ setSeen(new Set(JSON.parse(v??'[]'))); }catch{} }).catch(()=>{}); },[]);
+  // Abrir a página marca como lidas (dot some na próxima visita);
+  // derivadas do servidor nascem read:false para sempre sem isso.
+  useEffect(()=>{ if(!state.notifications.length) return;
+    const ids=state.notifications.map(n=>n.id);
+    const t=setTimeout(()=>{ AsyncStorage.setItem('scorp.notifSeen',JSON.stringify(ids.slice(0,300))).catch(()=>{}); },1200);
+    return ()=>clearTimeout(t); },[state.notifications]);
   const [notice,setNotice]=useState<string|null>(null); const [busy,setBusy]=useState(false);
   const answerCollab=async(postId:string,accept:boolean)=>{ setBusy(true);
     try{ await respondCollab(postId,accept); await refresh(true);
@@ -42,7 +52,7 @@ export default function Notificacoes(){
             :item.actor?router.push(`/perfil/${item.actor.username}` as any):undefined}
           style={{flexDirection:'row',gap:12,alignItems:'center'}}>
           <Avatar user={item.actor}/><Text style={{flex:1,color:theme.text,lineHeight:20}}>{item.text}</Text>
-          {!item.read?<View style={{width:9,height:9,borderRadius:5,backgroundColor:theme.text}}/>:null}</Pressable>
+          {!item.read&&!seen.has(item.id)?<View style={{width:9,height:9,borderRadius:5,backgroundColor:theme.text}}/>:null}</Pressable>
         {item.collabPostId?<View style={{flexDirection:'row',gap:12,paddingLeft:54}}>
           <Pressable disabled={busy} onPress={()=>answerCollab(item.collabPostId!,true)}
             style={{backgroundColor:theme.publish,borderRadius:999,paddingVertical:8,paddingHorizontal:24}}>

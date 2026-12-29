@@ -41,7 +41,7 @@ export async function apiFetch<T=any>(path:string, init:RequestInit={}):Promise<
   const ctrl=new AbortController(); const timer=setTimeout(()=>ctrl.abort(),15000); // 90s travava botão em busy: parecia clique morto
   try{
     const res=await fetch(`${API_BASE}${path}`,{...init,signal:ctrl.signal,
-      headers:{'Content-Type':'application/json','Cache-Control':'no-cache',...(token?{Authorization:`Bearer ${token}`}:{}),...(init.headers??{})}});
+      cache:'no-store',headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{}),...(init.headers??{})}});
     const text=await res.text(); let data:any=null; try{data=text?JSON.parse(text):null;}catch{data=text;}
     if(!res.ok) throw new ApiError((data&&data.error)||`A Scorp respondeu ${res.status}. Tente de novo em instantes.`,res.status);
     return data as T;

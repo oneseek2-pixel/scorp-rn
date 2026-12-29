@@ -155,24 +155,19 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
           :<Text style={{color:A.muted}}>Nenhuma conta bloqueada.</Text>}
       </View>;
       case 'notificacoes': return <View style={{gap:8}}>
-        {prefRow('notifPush','Avisos no aparelho','Seguidores, curtidas, mensagens e recomendações')}
-        {prefRow('notifSpaces','Spaces ao vivo','Quando contas que você segue abrirem Spaces')}
-        {prefRow('notifSounds','Sinais sonoros','Sons sutis nos Spaces e interações')}</View>;
+        <Text style={{color:A.muted,lineHeight:20}}>Curtidas, respostas, seguidores e Spaces aparecem na página de Notificações (sino na página inicial). Avisos fora do app ainda não existem — nada de interruptor que não faz nada.</Text></View>;
       case 'privacidade2': return <View style={{gap:8}}>
         {prefRow('privateAccount','Conta privada','Só seguidores aprovados veem seus posts')}
         {prefRow('dmRequests','Solicitações de DM','Quem não te segue cai em Solicitações')}
         {prefRow('showActive','Mostrar atividade','Exibe quando você está ativo em Mensagens e Spaces')}
         {prefRow('closeFriendsOnly','Posts só para amigos próximos','Novos posts visíveis só para a lista')}</View>;
       case 'seguranca2': return <View style={{gap:8}}>
-        {prefRow('twoFactor','Verificação em duas etapas','Exige confirmação extra por e-mail ou telefone')}
-        {prefRow('loginAlerts','Alertas de login','Avisar quando entrarem na sua conta')}
-        <Text style={{color:A.muted,lineHeight:19,paddingTop:8}}>
-          Mensagens usam a chave pública da sua conta (publicKeyJwk) quando disponível.</Text></View>;
+        <Text style={{color:A.muted,lineHeight:20}}>Sua sessão fica guardada neste aparelho. Para encerrar em todos os lugares, use Segurança e sessões. Verificação em duas etapas ainda não existe — sem interruptor falso aqui.</Text></View>;
       case 'idioma': return <View style={{gap:12}}>{['Português (Brasil)','English','Español'].map(l=>(
         <Pressable key={l} onPress={()=>setPref('language',l)}
           style={{backgroundColor:(prefs.language??'Português (Brasil)')===l?A.btn:A.field,borderRadius:radius.pill,borderWidth:0,height:48,alignItems:'center',justifyContent:'center'}}>
           <Text style={{color:(prefs.language??'Português (Brasil)')===l?A.btnText:A.text,fontWeight:'700'}}>{l}</Text></Pressable>))}
-        {prefRow('approxLocation','Localização aproximada','Para idioma e região do conteúdo')}</View>;
+        <Text style={{color:A.muted,lineHeight:20}}>A Scorp não usa sua localização.</Text></View>;
       case 'exibicao': return <View style={{gap:16}}>
         <View style={{gap:12}}>
           <View style={{flexDirection:'row',gap:12,alignItems:'center'}}><Palette size={20} color={A.text}/>
