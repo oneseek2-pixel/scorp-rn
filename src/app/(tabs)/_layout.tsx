@@ -28,7 +28,7 @@ export default function TabsLayout(){
     <View style={{position:'absolute',left:20,right:20,
         bottom:Math.max(insets.bottom,8)+6,height:58,
         borderRadius:999,overflow:'hidden',
-        borderWidth:1,borderColor:theme.dark?'rgba(255,255,255,0.09)':'rgba(15,20,25,0.08)',
+        borderWidth:0,
         backgroundColor:theme.dark?'rgba(22,24,28,0.72)':'rgba(255,255,255,0.78)',
         shadowColor:'#000',shadowOpacity:0.18,shadowRadius:10,
         shadowOffset:{width:0,height:4},elevation:4}}>

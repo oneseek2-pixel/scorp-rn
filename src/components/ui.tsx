@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CircleUserRound, RotateCcw } from 'lucide-react-native';
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import { radius, spacing, useTheme } from '@/theme';
 import type { User } from '@/api/types';
@@ -33,19 +33,6 @@ export const sealTag=(user?:User|null):string|null=>{
   if(k==='gold') return 'Empresa verificada';
   if(k==='gray') return 'Organização';
   return null; };
-/** Ilustração original Scorp: logo + barras geométricas, preto/branco. */
-export function ScorpArt({height=92}:{height?:number}){
-  const {theme}=useTheme();
-  return <View style={{height,borderRadius:20,backgroundColor:theme.surface,
-      overflow:'hidden',justifyContent:'center',paddingHorizontal:20}}>
-    <Svg style={{position:'absolute',right:14,bottom:0}} width={150} height={height}
-      viewBox="0 0 150 92" preserveAspectRatio="xMaxYMax meet">
-      {[26,44,34,62,50,80].map((h,i)=><Rect key={i} x={i*24+6} y={92-h}
-        width={13} height={h} rx={6} fill={theme.text} opacity={0.14+i*0.13}/>)}
-    </Svg>
-    <Logo size={40}/>
-  </View>;
-}
 export function Avatar({user,size=40,onPress}:{user?:User|null;size?:number;onPress?:()=>void}){
   const {theme}=useTheme(); const [failedUrl,setFailedUrl]=useState<string|null>(null);
   const bluePlaceholder=/a46422e8b30d92c6b236|82024f1e2525f57d7095|72d647d6a32c68978716/.test(user?.avatarUrl??'');
@@ -128,12 +115,12 @@ export function GlassSurface({children,style,corner=999,fallbackBg}:
  * BlurView leve; Android SEM BlurView nativo (derrubava o app) — só a
  * View translúcida na cor do tema que quem chama passa no style, sem
  * contorno. Mesmo padrão do GlassSurface acima. */
-export function GlassSheetSurface({children,style,intensity=24}:
+export function GlassSheetSurface({children,style}:
   {children?:React.ReactNode;style?:any;intensity?:number}){
-  const {theme}=useTheme();
-  if(Platform.OS!=='ios') return <View style={style}>{children}</View>;
-  return <BlurView intensity={intensity} tint={theme.dark?'dark':'light'}
-    style={style}>{children}</BlurView>;
+  // Sem BlurView em nenhuma plataforma: o blur desenhava linha branca
+  // ao redor da folha (reclamação 29/12) e derrubava o Android.
+  // Superfície opaca na cor do tema, sem contorno/sombra/borda.
+  return <View style={[{borderWidth:0,elevation:0,shadowOpacity:0},style]}>{children}</View>;
 }
 export function GrayButton({label,onPress,primary}:{label:string;onPress:()=>void;primary?:boolean}){
   const {theme,liquidGlass}=useTheme();
@@ -220,7 +207,7 @@ export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>vo
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={0} style={{flex:1,justifyContent:'flex-end'}}>
       <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:theme.overlay}}
         onPress={onClose} accessibilityLabel="Fechar"/>
-      <Animated.View style={[{maxHeight:'80%',zIndex:999,elevation:24,paddingTop:12,marginHorizontal:12,
+      <Animated.View style={[{maxHeight:'80%',zIndex:999,elevation:0,shadowOpacity:0,borderWidth:0,paddingTop:12,marginHorizontal:12,
         marginBottom:insets.bottom+12,borderRadius:28,overflow:'hidden',
         backgroundColor:theme.modal},anim]}>
         <View style={{alignSelf:'center',width:36,height:4,borderRadius:2,

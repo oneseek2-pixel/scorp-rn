@@ -20,12 +20,6 @@ import { GrayBtn, Notice, SectionLabel } from './common';
 const safeShare = (message: string) => {
   try { Share.share({ message }).catch(() => {}); } catch {}
 };
-function withAlpha(color: string, alpha: number): string {
-  const m = /^#([0-9a-f]{6})$/i.exec(color.trim());
-  if (!m) return color;
-  const n = parseInt(m[1], 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
-}
 function GlassSheet({ visible=true, onClose, children }: { visible?: boolean; onClose: () => void; children: React.ReactNode }) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -42,9 +36,9 @@ function GlassSheet({ visible=true, onClose, children }: { visible?: boolean; on
             backgroundColor: theme.overlay }}
           onPress={close} accessibilityLabel="Fechar" />
         <Animated.View style={[{ maxHeight: '80%', marginHorizontal: 12,
-          marginBottom: insets.bottom + 12, borderRadius: 24, overflow: 'hidden' }, anim]}>
+          marginBottom: insets.bottom + 12, borderRadius: 28, overflow: 'hidden', backgroundColor: theme.modal, borderWidth: 0, elevation: 0, shadowOpacity: 0 }, anim]}>
           <GlassSheetSurface
-            style={{ backgroundColor: withAlpha(theme.modal, theme.dark ? 0.96 : 0.97),
+            style={{ backgroundColor: theme.modal,
               paddingTop: 12 }}>
             <View style={{ alignSelf: 'center', width: 42, height: 5, borderRadius: 3,
               backgroundColor: theme.dark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.22)',

@@ -12,7 +12,7 @@ import type { Post, User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { Avatar, EmptyState, Logo, SealIcon, Seals, Sheet, SkeletonPosts, sealKind, sealTag } from './ui';
+import { Avatar, EmptyState, Logo, Seals, Sheet, SkeletonPosts, sealKind, sealTag } from './ui';
 import { PostCard } from './PostCard';
 import { MediaFullscreen } from './MediaFullscreen';
 
@@ -214,8 +214,8 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
     <Pressable onPress={onPress} disabled={busy} hitSlop={4} accessibilityLabel={label}
       style={({pressed})=>({width:38,height:38,borderRadius:999,backgroundColor:'transparent',borderWidth:1,borderColor:theme.dark?'#536471':theme.border,opacity:pressed?0.7:1,
         alignItems:'center',justifyContent:'center'})}>{icon}</Pressable>);
-  const header=<View>
-    <View>
+  const header=<View style={{width:'100%',alignSelf:'stretch'}}>
+    <View style={{width:'100%'}}>
       {user.bannerUrl&&!(user.bannerUrl.startsWith('data:image/jpeg;base64,/9j/4AAQ')&&user.bannerUrl.length<3000)?<Pressable onPress={()=>isMe?openEdit():setFull(user.bannerUrl!)}>
           <Image source={{uri:user.bannerUrl}} style={{width:'100%',aspectRatio:3,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>
         :<View style={{width:'100%',aspectRatio:3,backgroundColor:theme.surface}}/>}
@@ -228,7 +228,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         </View>
       </View>
     </View>
-    <View style={{paddingHorizontal:spacing.lg,gap:8}}>
+    <View style={{width:'100%',alignSelf:'stretch',paddingHorizontal:spacing.lg,gap:8}}>
       <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end',marginTop:-36}}>
         <Pressable onPress={isMe?openEdit:()=>user.avatarUrl&&setFull(user.avatarUrl)}
           accessibilityLabel="Foto de perfil"
@@ -240,8 +240,8 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
           {isMe?<>
             <Pressable onPress={openEdit} disabled={busy} accessibilityLabel="Editar perfil"
-              style={({pressed})=>({backgroundColor:theme.button,borderRadius:radius.pill,height:36,paddingHorizontal:18,justifyContent:'center',opacity:pressed?0.8:1})}>
-              <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:14}}>Editar perfil</Text></Pressable>
+              style={({pressed})=>({backgroundColor:'transparent',borderWidth:1,borderColor:theme.dark?'#536471':theme.border,borderRadius:radius.pill,height:36,paddingHorizontal:18,justifyContent:'center',opacity:pressed?0.8:1})}>
+              <Text style={{color:theme.text,fontWeight:'700',fontSize:14}}>Editar perfil</Text></Pressable>
           </>:<>
             {circleBtn(notify?'Desligar avisos deste perfil':'Ligar avisos deste perfil',toggleNotify,
               notify?<BellRing size={18} color={theme.text}/>:<Bell size={18} color={theme.text}/>)}
@@ -304,22 +304,19 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       {/* Abas com traço (vídeo X preto): texto 15, ativa 800 branca com
           traço de 4px na largura do texto, inativas muted; roláveis,
           todas as categorias mantidas. */}
-      {isMe&&!user.premium&&sealKind(user)!=='blue'&&sealKind(user)!=='gold'?<View style={{flexDirection:'row',alignItems:'center',gap:12,
-          backgroundColor:theme.surface,borderRadius:16,padding:16,marginTop:16}}>
-        <SealIcon color="#00BA7C" size={30}/>
-        <View style={{flex:1,minWidth:0}}>
-          <Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>Verificação</Text>
-          <Text style={{color:theme.muted,fontSize:13.5,lineHeight:18}}>Selo azul e exclusivo com o Premium</Text>
-        </View>
-        <Pressable onPress={()=>safePush('/premium')} accessibilityLabel="Obter Premium"
-          style={{backgroundColor:theme.button,borderRadius:radius.pill,height:36,
+      {isMe&&!user.premium&&sealKind(user)!=='blue'&&sealKind(user)!=='gold'?<View style={{width:'100%',alignSelf:'stretch',gap:10,
+          backgroundColor:theme.dark?'#0F2A1D':theme.surface,borderRadius:16,padding:16,marginTop:16}}>
+        <Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>Você ainda não é verificado</Text>
+        <Text style={{color:theme.muted,fontSize:14,lineHeight:20}}>Faça a verificação para ter mais visibilidade nas respostas, estatísticas, navegação sem anúncios e muito mais. Atualize seu perfil agora.</Text>
+        <Pressable onPress={()=>safePush('/premium')} accessibilityLabel="Obter verificação"
+          style={{alignSelf:'flex-start',backgroundColor:theme.button,borderRadius:radius.pill,height:38,
             paddingHorizontal:20,justifyContent:'center'}}>
-          <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:14}}>Obter</Text>
+          <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:14}}>Obter verificação</Text>
         </Pressable>
       </View>:null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false}
         style={{alignSelf:'stretch',marginHorizontal:-spacing.lg,borderBottomWidth:1,borderBottomColor:theme.border}}
-        contentContainerStyle={{paddingHorizontal:spacing.sm}}>
+        contentContainerStyle={{paddingHorizontal:4}}>
         {CATS.map(c=>{ const active=cat===c;
           return <Pressable key={c} accessibilityRole="tab" accessibilityLabel={c} accessibilityState={{selected:active}}
             onPress={()=>c==='Posts'&&cat==='Posts'?setSortOpen(true):setCat(c)}
@@ -343,8 +340,8 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   const nameShift=scrollY.interpolate({inputRange:[210,280],outputRange:[16,0],extrapolate:'clamp'});
   const nameOpacity=scrollY.interpolate({inputRange:[210,280],outputRange:[0,1],extrapolate:'clamp'});
   const avatarScale=scrollY.interpolate({inputRange:[190,260],outputRange:[0.72,1],extrapolate:'clamp'});
-  return <View style={{flex:1,backgroundColor:theme.bg}}>
-    <FlatList data={shown} keyExtractor={(p,i)=>String(p?.id??i)} ListHeaderComponent={header} contentContainerStyle={{paddingBottom:168}}
+  return <View style={{flex:1,width:'100%',alignSelf:'stretch',backgroundColor:theme.bg}}>
+    <FlatList style={{flex:1,width:'100%'}} data={shown} keyExtractor={(p,i)=>String(p?.id??i)} ListHeaderComponent={header} contentContainerStyle={{paddingBottom:168}}
       windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
       scrollEventThrottle={16}
       onScroll={e=>{ const y=e.nativeEvent.contentOffset.y; scrollY.setValue(y);

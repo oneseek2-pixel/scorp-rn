@@ -69,10 +69,10 @@ function GlassSheet({ visible, onClose, children }: {
             backgroundColor: theme.overlay }}
           onPress={close} accessibilityLabel="Fechar" />
         <Animated.View style={[{ maxHeight: '80%', marginHorizontal: 12,
-          marginBottom: insets.bottom + 12, borderRadius: 24, overflow: 'hidden' }, anim]}>
+          marginBottom: insets.bottom + 12, borderRadius: 28, overflow: 'hidden',
+          backgroundColor: theme.modal, borderWidth: 0, elevation: 0, shadowOpacity: 0 }, anim]}>
           <GlassSheetSurface
-            style={{ backgroundColor: withAlpha(theme.modal, theme.dark ? 0.96 : 0.97),
-              paddingTop: 12 }}>
+            style={{ backgroundColor: theme.modal, paddingTop: 12 }}>
             <View style={{ alignSelf: 'center', width: 42, height: 5, borderRadius: 3,
               backgroundColor: theme.dark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.22)',
               marginBottom: 8 }} />
@@ -288,7 +288,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
         : null}
       {/* Autor + legenda embaixo à esquerda, sem passar por baixo da lateral */}
       <View pointerEvents="box-none" style={{
-        position: 'absolute', left: 0, right: 84, bottom: 0,
+        position: 'absolute', left: 0, right: 88, bottom: 0,
         paddingLeft: spacing.lg, paddingRight: spacing.sm,
         paddingBottom: insets.bottom + 20, gap: 10,
       }}>
@@ -539,19 +539,21 @@ export default function Shorts() {
         </View>
       </GlassSheet>
 
-      {/* Menu compartilhar preto: folha escura sempre, opcoes reais. */}
-      <Modal visible={!!shareFor} transparent animationType="fade"
+      {/* Compartilhar: mesma folha flutuante dos outros modais, opaca
+          na cor do tema, sem linha ao redor, um modal por vez. */}
+      {shareFor ? <Modal visible transparent animationType="fade"
         onRequestClose={() => setShareFor(null)} statusBarTranslucent>
         <View style={{ flex: 1, justifyContent: 'flex-end' }}>
           <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-              backgroundColor: 'rgba(0,0,0,0.55)' }}
+              backgroundColor: theme.overlay }}
             onPress={() => setShareFor(null)} accessibilityLabel="Fechar" />
-          <View style={{ backgroundColor: '#16181C', borderTopLeftRadius: 24,
-            borderTopRightRadius: 24, paddingHorizontal: 24, paddingTop: 14,
-            paddingBottom: insets.bottom + 24, gap: 4 }}>
+          <View style={{ backgroundColor: theme.modal, borderRadius: 28, borderWidth: 0,
+            elevation: 0, shadowOpacity: 0, marginHorizontal: 12,
+            marginBottom: insets.bottom + 12, paddingHorizontal: 24, paddingTop: 14,
+            paddingBottom: 24, gap: 4 }}>
             <View style={{ alignSelf: 'center', width: 42, height: 5, borderRadius: 3,
-              backgroundColor: 'rgba(255,255,255,0.35)', marginBottom: 12 }} />
-            <Text style={{ color: '#A3A3A3', fontWeight: '700', fontSize: 13, paddingBottom: 8 }}>
+              backgroundColor: theme.dark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.22)', marginBottom: 12 }} />
+            <Text style={{ color: theme.muted, fontWeight: '700', fontSize: 13, paddingBottom: 8 }}>
               Compartilhar vídeo</Text>
             {[
               { Icon: ShareIcon, label: 'Enviar para…', fn: () => { if (shareFor?.id) safeShare(postShareUrl(shareFor.id)); } },
@@ -565,12 +567,12 @@ export default function Shorts() {
                 onPress={() => { if (label !== 'Ver respostas' && !label.startsWith('Ver perfil')) setShareFor(null); fn(); }}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16,
                   paddingVertical: 14, opacity: pressed ? 0.6 : 1 })}>
-                <Icon size={22} color="#FFFFFF" />
-                <Text style={{ color: '#FFFFFF', fontWeight: '600', fontSize: 16 }}>{label}</Text>
+                <Icon size={22} color={theme.text} />
+                <Text style={{ color: theme.text, fontWeight: '600', fontSize: 16 }}>{label}</Text>
               </Pressable>))}
           </View>
         </View>
-      </Modal>
+      </Modal> : null}
     </View>
   );
 }

@@ -41,12 +41,8 @@ const fmt=(n:number)=>{ const v=typeof n==='number'&&Number.isFinite(n)?n:0;
 const num=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)?v:0;
 const safePush=(href:any)=>{ if(typeof href==='string') navPush(href); else try{ router.push(href); }catch{} };
 const safeShare=(message:string)=>{ try{ Share.share({message}).catch(()=>{}); }catch{} };
-function withAlpha(color:string,alpha:number):string{
-  const m=/^#([0-9a-f]{6})$/i.exec(color.trim()); if(!m) return color;
-  const n=parseInt(m[1],16);
-  return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${alpha})`; }
-/** Folha de vidro transparente dos botões do post: leve desfoque,
- * sem contorno/linha, cor do tema, fecha por toque fora / voltar.
+/** Folha opaca dos botões do post (vídeo 29/12):
+ * sem contorno/linha branca ao redor, cor do tema, fecha por toque fora / voltar.
  * Um modal por vez: estado único `modal` no PostCard. */
 function GlassSheet({visible,onClose,children}:
   {visible:boolean;onClose:()=>void;children:React.ReactNode}){
@@ -64,10 +60,10 @@ function GlassSheet({visible,onClose,children}:
       <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,
           backgroundColor:theme.overlay}}
         onPress={close} accessibilityLabel="Fechar"/>
-      <Animated.View style={[{maxHeight:'68%',zIndex:999,elevation:24,marginHorizontal:12,
-        marginBottom:insets.bottom+12,borderRadius:28,overflow:'hidden'},anim]}>
+      <Animated.View style={[{maxHeight:'78%',zIndex:999,elevation:0,shadowOpacity:0,borderWidth:0,marginHorizontal:12,
+        marginBottom:insets.bottom+12,borderRadius:28,overflow:'hidden',backgroundColor:theme.modal},anim]}>
         <GlassSheetSurface
-          style={{backgroundColor:withAlpha(theme.modal,theme.dark?0.96:0.97),paddingTop:12}}>
+          style={{backgroundColor:theme.modal,paddingTop:12}}>
           <View style={{alignSelf:'center',width:36,height:4,borderRadius:2,
             backgroundColor:theme.dark?'rgba(255,255,255,0.35)':'rgba(0,0,0,0.22)',marginBottom:8}}/>
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
@@ -273,7 +269,6 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
         trocam o conteúdo da mesma folha de vidro transparente. */}
     <GlassSheet visible={!!modal} onClose={()=>{ setModal(null); setConfirm(null); }}>
       {modal==='menu'?<View style={{gap:4}}>
-        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>Opções do post · @{post.author?.username??''}</Text>
         {opt(<MessageCircle size={21} color={theme.text}/>,'Abrir post e respostas',async()=>{
           if(post?.id) safePushAfterClose(`/post/${encodeURIComponent(post.id)}`); return ''; })}
         {opt(<ShareIcon size={21} color={theme.text}/>,'Compartilhar',async()=>{
@@ -321,14 +316,13 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
         {shareOpt(<Bookmark size={21} color={theme.text}/>,saved?'Remover dos salvos':'Salvar post',null)}
       </View>
       :modal==='repost'?<View style={{gap:4}}>
-        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>Repostar</Text>
         <Pressable onPress={()=>{ setModal(null); doRepost().catch(()=>{}); }}
-          style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:12}}>
+          style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:14}}>
           <Repeat2 size={21} color={theme.text}/>
           <Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>{reposted?'Desfazer repost':'Repostar'}</Text></Pressable>
         <Pressable onPress={()=>{ setModal(null);
             if(post?.id) safePushAfterClose(`/compor?quote=${encodeURIComponent(post.id)}`); }}
-          style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:12}}>
+          style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:14}}>
           <Quote size={21} color={theme.text}/>
           <Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>Citar post</Text></Pressable>
       </View>
@@ -357,14 +351,14 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
     return <Pressable key={label} onPress={()=>{ setModal(null);
         if(message===null){ doSave().then(()=>notify(saved?'Removido dos salvos.':'Salvo em Salvos.')).catch(()=>{}); return; }
         if(message) safeShare(message); }}
-      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:12,opacity:pressed?0.6:1})}>
+      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:14,opacity:pressed?0.6:1})}>
       {icon}<Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text></Pressable>;
   }
   function opt(icon:React.ReactNode,label:string,fn:()=>Promise<string>,danger=false){
     return <Pressable key={label} onPress={async()=>{ setModal(null);
         try{ const m=await fn(); if(m) notify(m); safeRefresh(); }
         catch(e:any){ notify(typeof e?.message==='string'?e.message:'Não foi possível agora.'); } }}
-      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:12,opacity:pressed?0.6:1})}>
+      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:14,opacity:pressed?0.6:1})}>
       {icon}<Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text></Pressable>;
   }
 }
