@@ -101,7 +101,7 @@ export function normalizeUser(raw:any,edges?:Record<string,string[]>):User{
     verified:(()=>{ const v=String(raw.verifiedOverride??raw.verified??'').toLowerCase();
       const uname=(str(raw.username)??str(raw.handle)??'').replace(/^@/,'').toLowerCase();
       // oficiais da Scorp = empresa; @italoo = político (legado cinza)
-      if(['scorp','oscix'].includes(uname)) return 'empresa';
+      if(['scorp','oscix','empresas'].includes(uname)) return 'empresa';
       if(uname==='italoo') return 'politico';
       if(v==='gold'||v==='empresa'||v==='company') return 'empresa';
       if(v==='gray'||v==='grey'||v==='white'||v==='politico'||v==='politician'||v==='government') return 'politico';

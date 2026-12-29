@@ -91,7 +91,7 @@ export const SEAL_CATALOG:Record<SealKind,{
     body:'Conta com Premium ativo. É o selo que o Premium ativa na sua conta.' },
 };
 export const SEAL_ORDER:SealKind[]=['premium','empresa','politico'];
-export const TEAM_EMPRESA=['scorp','oscix']; // oficiais da Scorp = empresa (dourado)
+export const TEAM_EMPRESA=['scorp','oscix','empresas']; // oficiais da Scorp = empresa (dourado)
 export const sealKind=(user?:User|null):SealKind|null=>{
   if(!user) return null;
   const u=(user.username??'').replace(/^@/,'').toLowerCase();
