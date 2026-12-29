@@ -1,8 +1,9 @@
-import React from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import React, { useState } from 'react';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { Tabs, router, usePathname } from 'expo-router';
-import { CircleUserRound, Feather, Home, Mail, Search, Users } from 'lucide-react-native';
+import { CircleUserRound, Clapperboard, Feather, FileText, Home, ImagePlus, Mail, Search, Users, X } from 'lucide-react-native';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme';
 import { useAppState } from '@/state/AppState';
@@ -21,6 +22,22 @@ const LABELS:Record<string,string>={index:'Início',buscar:'Explorar',amigos:'Am
  */
 export default function TabsLayout(){
   const {theme}=useTheme(); const insets=useSafeAreaInsets(); const {state,signedIn}=useAppState(); const pathname=usePathname(); const showFab=signedIn&&!/(perfil|mensagens)/.test(pathname??'');
+  // FAB publicar: toque abre o compositor; APERTAR E SEGURAR abre o
+  // menu de mais coisas (foto, GIF, vídeo curto, rascunhos) nascendo
+  // do próprio FAB, para cima. Toque no fundo ou no X fecha sem sair.
+  // Menu amarrado à aba onde nasceu: trocar de aba fecha sozinho.
+  const [fabMenuPath,setFabMenuPath]=useState<string|null>(null);
+  const fabMenu=fabMenuPath!==null&&fabMenuPath===pathname;
+  const setFabMenu=(open:boolean)=>setFabMenuPath(open?(pathname??''):null);
+  const goFab=(path:string)=>{ setFabMenu(false); safePush(path); };
+  const fabItems=[
+    {label:state.drafts.length?`Rascunhos · ${state.drafts.length}`:'Rascunhos',
+      Icon:FileText,path:'/rascunhos'},
+    {label:'Vídeo curto',Icon:Clapperboard,path:'/compor?acao=video'},
+    {label:'GIF',Icon:null,path:'/compor?acao=gif'},
+    {label:'Foto',Icon:ImagePlus,path:'/compor?acao=foto'},
+    {label:'Novo post',Icon:Feather,path:'/compor'},
+  ];
   const icon=(Icon:any)=>function TabIcon({focused}:{focused:boolean}){
     return <Icon size={24} color={theme.text} strokeWidth={2}/>;
   };
@@ -73,16 +90,55 @@ export default function TabsLayout(){
         ? <Avatar user={state.me} size={26}/>
         : <CircleUserRound size={24} color={theme.text}/>}}/>
     </Tabs>
-    {showFab?<View style={{position:'absolute',right:16,
+    {showFab&&fabMenu?<Pressable onPress={()=>setFabMenu(false)}
+      accessibilityLabel="Fechar menu de publicar"
+      style={{position:'absolute',top:0,left:0,right:0,bottom:0,
+        backgroundColor:theme.overlay}}/>:null}
+    {showFab?<View style={{position:'absolute',right:16,alignItems:'flex-end',gap:12,
         bottom:Math.max(insets.bottom,8)+6+62+12}}>
-      <Pressable onPress={()=>safePush('/compor')} accessibilityLabel="Publicar" hitSlop={8}
+      {fabMenu?fabItems.map((item,i)=>(
+        <Animated.View key={item.path}
+          entering={FadeInDown.delay((fabItems.length-1-i)*35).duration(180)}
+          exiting={FadeOutDown.duration(120)}>
+          <Pressable onPress={()=>goFab(item.path)} hitSlop={6}
+            accessibilityRole="button" accessibilityLabel={item.label}
+            style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:10,
+              opacity:pressed?0.75:1,transform:[{scale:pressed?0.96:1}]})}>
+            <View style={{backgroundColor:theme.modal,borderRadius:999,height:36,
+                paddingHorizontal:14,justifyContent:'center',
+                elevation:4,shadowColor:'#000',shadowOpacity:0.18,shadowRadius:8,
+                shadowOffset:{width:0,height:3}}}>
+              <Text style={{color:theme.text,fontWeight:'700',fontSize:14}}>{item.label}</Text>
+            </View>
+            <View style={{width:46,height:46,borderRadius:999,backgroundColor:theme.publish,
+                alignItems:'center',justifyContent:'center',
+                elevation:6,shadowColor:'#000',shadowOpacity:0.20,shadowRadius:8,
+                shadowOffset:{width:0,height:4}}}>
+              {item.Icon?<item.Icon size={21} color={theme.publishText}/>
+                :<Text style={{color:theme.publishText,fontWeight:'900',fontSize:12,
+                    letterSpacing:0.5}}>GIF</Text>}
+            </View>
+          </Pressable>
+        </Animated.View>)):null}
+      <Pressable hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={fabMenu?'Fechar menu de publicar':'Publicar'}
+        accessibilityHint="Aperte e segure para foto, GIF, vídeo curto e rascunhos"
+        accessibilityState={{expanded:fabMenu}}
+        delayLongPress={320}
+        onLongPress={()=>setFabMenu(true)}
+        // Soltar depois do apertar-e-segurar não dispara onPress
+        // (Pressability cancela o toque quando o long press vence),
+        // então o menu fica aberto esperando a escolha.
+        onPress={()=>{ if(fabMenu) setFabMenu(false); else safePush('/compor'); }}
         style={({pressed})=>({opacity:pressed?0.8:1,transform:[{scale:pressed?0.94:1}]})}>
         {/* FAB compor: circulo solido branco no Preto (preto no Branco),
-            sem vidro — sempre legivel sobre o feed. */}
+            sem vidro — sempre legivel sobre o feed. Menu aberto vira X. */}
         <View style={{width:56,height:56,borderRadius:999,backgroundColor:theme.publish,
             alignItems:'center',justifyContent:'center',
             elevation:6,shadowColor:'#000',shadowOpacity:0.20,shadowRadius:8,shadowOffset:{width:0,height:4}}}>
-          <Feather size={24} color={theme.publishText}/></View>
+          {fabMenu?<X size={24} color={theme.publishText}/>
+            :<Feather size={24} color={theme.publishText}/>}</View>
       </Pressable>
     </View>:null}
   </View>;

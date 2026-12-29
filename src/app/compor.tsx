@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -13,10 +13,10 @@ import type { PostMedia } from '@/api/types';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 
-interface Picked { uri:string; type:'image'|'video'; mimeType:string; fileName:string; }
+interface Picked { uri:string; type:'image'|'video'; mimeType:string; fileName:string; gif?:boolean; }
 export default function Compor(){
   const {theme}=useTheme(); const {state,refresh,signedIn}=useAppState();
-  const params=useLocalSearchParams<{quote?:string;communityId?:string;draftId?:string;draftText?:string}>();
+  const params=useLocalSearchParams<{quote?:string;communityId?:string;draftId?:string;draftText?:string;acao?:string}>();
   const quoted=params.quote?state.allPosts.find(x=>x.id===params.quote):undefined;
   const [pollOn,setPollOn]=useState(false); const [pollOpts,setPollOpts]=useState(['','']);
   const [coAuthors,setCoAuthors]=useState<string[]>([]); const [location,setLocation]=useState('');
@@ -26,19 +26,37 @@ export default function Compor(){
   const [communityId,setCommunityId]=useState<string|null>(params.communityId??null);
   const [audience,setAudience]=useState<'everyone'|'closeFriends'>('everyone');
   const myCommunities=state.communities.filter(c=>state.me&&c.memberIds.includes(state.me.id));
-  const pick=async(kind:'image'|'video')=>{ try{
+  const pick=async(kind:'image'|'video'|'gif')=>{ try{
     const perm=await ImagePicker.requestMediaLibraryPermissionsAsync();
     if(!perm.granted) return setError('Permita o acesso às fotos e vídeos para anexar mídia.');
     const r=await ImagePicker.launchImageLibraryAsync({
-      mediaTypes:kind==='video'?['videos']:['images'], quality:0.85,
+      mediaTypes:kind==='video'?['videos']:['images'],
+      // GIF sem compressão: quality<1 achataria a animação em foto parada.
+      quality:kind==='gif'?1:0.85,
       videoMaxDuration:180 });
     if(r.canceled||!r.assets?.[0]) return;
     const a=r.assets[0];
-    setMedia({uri:a.uri,type:kind,mimeType:a.mimeType??(kind==='video'?'video/mp4':'image/jpeg'),
-      fileName:a.fileName??`scorp-${Date.now()}.${kind==='video'?'mp4':'jpg'}`});
+    const isGif=a.mimeType==='image/gif'||/\.gif$/i.test(a.fileName??a.uri);
+    if(kind==='gif'&&!isGif)
+      return setError('Esse arquivo não é um GIF. Toque em GIF e escolha um arquivo .gif da galeria.');
+    setMedia({uri:a.uri,type:kind==='video'?'video':'image',gif:isGif,
+      mimeType:isGif?'image/gif':(a.mimeType??(kind==='video'?'video/mp4':'image/jpeg')),
+      fileName:a.fileName??`scorp-${Date.now()}.${kind==='video'?'mp4':isGif?'gif':'jpg'}`});
     setError(null);
     }catch{ setError('Não foi possível abrir a galeria agora.'); }
   };
+  // Menu do FAB (apertar e segurar): foto/GIF/vídeo já abre a galeria
+  // direto na escolha, uma vez só, depois da transição da tela.
+  const autoPicked=useRef(false);
+  useEffect(()=>{
+    if(autoPicked.current) return;
+    const kind=params.acao==='foto'?'image':params.acao==='video'?'video'
+      :params.acao==='gif'?'gif':null;
+    if(!kind) return;
+    autoPicked.current=true;
+    const t=setTimeout(()=>{ pick(kind); },380);
+    return ()=>clearTimeout(t);
+  },[params.acao]);
   const dirty=!!(text.trim()||media||pollOn||location.trim());
   const close=()=>{ if(dirty&&!busy) setDiscardOpen(true); else safeBack(); };
   const publish=async()=>{
@@ -67,11 +85,12 @@ export default function Compor(){
       <Pressable onPress={()=>router.push('/rascunhos' as any)} hitSlop={10} accessibilityLabel="Rascunhos">
         <Text style={{color:theme.text,fontWeight:'600',fontSize:14}}>Rascunhos</Text></Pressable>
     </View>
+    {error?<Text style={{color:theme.danger,paddingHorizontal:spacing.lg,paddingBottom:8,lineHeight:20}}>{error}</Text>:null}
     <ScrollView keyboardShouldPersistTaps="handled" style={{flex:1}} contentContainerStyle={{paddingBottom:16}}>
     <View style={{flexDirection:'row',gap:12,paddingHorizontal:spacing.lg}}>
       <Avatar user={state.me} size={40}/>
       <TextInput value={text} onChangeText={setText} placeholder="O que está acontecendo?" placeholderTextColor={theme.muted}
-        multiline autoFocus maxLength={280} style={{flex:1,color:theme.text,fontSize:17,lineHeight:22,minHeight:96,textAlignVertical:'top'}}/>
+        multiline autoFocus={!params.acao} maxLength={280} style={{flex:1,color:theme.text,fontSize:17,lineHeight:22,minHeight:96,textAlignVertical:'top'}}/>
     </View>
     {quoted?<View style={{marginHorizontal:spacing.lg,marginTop:12,backgroundColor:theme.surface,borderRadius:16,padding:16,gap:4}}>
       <Text style={{color:theme.muted,fontSize:13,fontWeight:'700'}}>Citando @{quoted.author.username}</Text>
@@ -97,6 +116,9 @@ export default function Compor(){
       {media.type==='image'
         ?<Image source={{uri:media.uri}} style={{width:'100%',aspectRatio:16/10,borderRadius:16,backgroundColor:theme.surface}} contentFit="cover"/>
         :<FeedVideo url={media.uri} inline autoMount/>}
+      {media.gif?<View style={{position:'absolute',top:10,left:10,backgroundColor:'rgba(0,0,0,0.6)',
+          borderRadius:6,paddingHorizontal:7,height:22,alignItems:'center',justifyContent:'center'}}>
+        <Text style={{color:'#fff',fontWeight:'900',fontSize:11,letterSpacing:0.5}}>GIF</Text></View>:null}
       <Pressable onPress={()=>setMedia(null)} hitSlop={8}
         style={{position:'absolute',top:10,right:10,backgroundColor:'rgba(0,0,0,0.6)',borderRadius:999,padding:8}}>
         <X size={18} color="#fff"/></Pressable>
@@ -113,6 +135,11 @@ export default function Compor(){
     </View>
     <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:16,paddingVertical:10}}>
       <Pressable onPress={()=>pick('image')} hitSlop={8} accessibilityLabel="Anexar foto"><ImagePlus size={20} color={theme.muted}/></Pressable>
+      <Pressable onPress={()=>pick('gif')} hitSlop={8} accessibilityLabel="Anexar GIF"
+        style={{borderWidth:1.5,borderColor:media?.gif?theme.text:theme.muted,borderRadius:6,
+          paddingHorizontal:4,height:20,alignItems:'center',justifyContent:'center'}}>
+        <Text style={{color:media?.gif?theme.text:theme.muted,fontWeight:'900',fontSize:10,
+          letterSpacing:0.5}}>GIF</Text></Pressable>
       <Pressable onPress={()=>pick('video')} hitSlop={8} accessibilityLabel="Anexar vídeo curto"><Clapperboard size={20} color={theme.muted}/></Pressable>
       <Pressable onPress={()=>setEmojiOpen(true)} hitSlop={8} accessibilityLabel="Inserir emoji">
         <Smile size={20} color={theme.muted}/></Pressable>
@@ -174,7 +201,6 @@ export default function Compor(){
     </View>
     {media?.type==='video'?<Text style={{color:theme.muted,paddingHorizontal:spacing.xl,paddingTop:8}}>
       Vídeos publicados aparecem em Vídeos curtos, em tela cheia.</Text>:null}
-    {error?<Text style={{color:theme.danger,padding:spacing.xl,lineHeight:20}}>{error}</Text>:null}
     </ScrollView>
     <Sheet visible={emojiOpen} onClose={()=>setEmojiOpen(false)}>
       <View style={{gap:12}}>
