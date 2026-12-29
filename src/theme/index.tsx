@@ -50,18 +50,18 @@ export const themes: Record<ThemeName, Theme> = {
   // Regras 27-28/12: tres temas. Cinza escuro fundo #26292f elevado #2f333a;
   // Preto #000 modal #141518; Branco #fff elevado #f7f9fa. Botao primario
   // BRANCO texto escuro nos escuros, PRETO texto branco no Branco (sem azul).
-  cinza: { name:'preto', dark:true, bg:'#000000', surface:'#101114', surfaceMuted:'#1E2023', modal:'#141518', text:'#FFFFFF', muted:'#A3A3A3', faint:'#737373', border:'#262626', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#141414', skeleton:'#1A1A1A', overlay:'rgba(0,0,0,0.55)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#141414', accent:'#FFFFFF' }, // legado = Preto
-  preto: { name:'preto', dark:true, bg:'#000000', surface:'#101114', surfaceMuted:'#1E2023', modal:'#141518', text:'#FFFFFF', muted:'#A3A3A3', faint:'#737373', border:'#262626', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#141414', skeleton:'#1A1A1A', overlay:'rgba(0,0,0,0.55)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#141414', accent:'#FFFFFF' },
+  cinza: { name:'preto', dark:true, bg:'#000000', surface:'#16181C', surfaceMuted:'#202327', modal:'#000000', text:'#E7E9EA', muted:'#71767B', faint:'#71767B', border:'#2F3336', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#202327', skeleton:'#16181C', overlay:'rgba(0,0,0,0.55)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#333639', accent:'#FFFFFF' }, // legado = Preto
+  preto: { name:'preto', dark:true, bg:'#000000', surface:'#16181C', surfaceMuted:'#202327', modal:'#000000', text:'#E7E9EA', muted:'#71767B', faint:'#71767B', border:'#2F3336', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#202327', skeleton:'#16181C', overlay:'rgba(0,0,0,0.55)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#333639', accent:'#FFFFFF' },
   branco: { name:'branco', dark:false, bg:'#FFFFFF', surface:'#F7F9FA', surfaceMuted:'#E9EEF1', modal:'#FFFFFF', text:'#0F1419', muted:'#536471', faint:'#8A9099', border:'#EFF3F4', button:'#0F1419', buttonText:'#FFFFFF', publish:'#0F1419', publishText:'#FFFFFF', input:'#EFF3F4', skeleton:'#EBEBEB', overlay:'rgba(0,0,0,0.38)', danger:'#C62F3B', human:'#9333EA', tabIndicator:'#0F1419', logo:'#0F1419', verifiedBlue:'#1D9BF0', bannerEmpty:'#EFF3F4', accent:'#0F1419' },
   // legado: 'escuro' antigo = Preto de verdade
-  escuro: { name:'escuro', dark:true, bg:'#000000', surface:'#101114', surfaceMuted:'#1E2023', modal:'#141518', text:'#FFFFFF', muted:'#A3A3A3', faint:'#737373', border:'#262626', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#141414', skeleton:'#1A1A1A', overlay:'rgba(0,0,0,0.55)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#141414', accent:'#FFFFFF' },
+  escuro: { name:'escuro', dark:true, bg:'#000000', surface:'#16181C', surfaceMuted:'#202327', modal:'#000000', text:'#E7E9EA', muted:'#71767B', faint:'#71767B', border:'#2F3336', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#202327', skeleton:'#16181C', overlay:'rgba(0,0,0,0.55)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#333639', accent:'#FFFFFF' },
 };
 /** Escala única de espaçamento (sistema visual do Italo): só 4/8/12/16/24/32. */
 export const spacing = { xs:4, sm:8, md:12, lg:16, xl:24, xxl:32 } as const;
 /** Cantos: botões 10-14, cards 14-20, modais 20-26. Pill é a identidade dos botões do site. */
 export const radius = { sm:10, button:12, md:16, card:16, lg:24, modal:24, pill:999 } as const;
 /** Tipografia no padrão do site: corpo ~14 (texto menor), secundário 12-13. Uma família só (sistema). */
-export const font = { display:26, title:22, subtitle:17, body:14, small:13, tiny:12 } as const;
+export const font = { display:26, title:20, subtitle:17, body:15, small:13, tiny:12 } as const;
 export const lineHeight = { display:32, title:28, subtitle:22, body:20, small:17, tiny:16 } as const;
 
 interface Ctx { theme: Theme; themeName: ThemeName; setThemeName:(n:ThemeName)=>void;

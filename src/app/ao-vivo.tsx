@@ -75,24 +75,23 @@ export default function AoVivo(){
     <ScrollView contentContainerStyle={{paddingBottom:40}} keyboardShouldPersistTaps="handled">
       <Notice text={notice} onClose={()=>setNotice(null)}/>
 
-      <View style={{marginHorizontal:spacing.lg,marginTop:8,borderRadius:24,
-          backgroundColor:'#101114',padding:24,gap:14,alignItems:'center'}}>
+      <View style={{marginHorizontal:spacing.lg,marginTop:8,paddingVertical:16,gap:14,alignItems:'center'}}>
         {isLive?<>
           <View style={{flexDirection:'row',gap:8,alignItems:'center',alignSelf:'flex-start'}}>
             <View style={{width:9,height:9,borderRadius:5,backgroundColor:'#E5484D'}}/>
-            <Text style={{color:'#E5484D',fontWeight:'800',fontSize:13}}>AO VIVO · {clock}</Text>
+            <View style={{backgroundColor:'#E5484D',borderRadius:4,paddingHorizontal:6,paddingVertical:2}}><Text style={{color:'#FFFFFF',fontWeight:'800',fontSize:12}}>AO VIVO</Text></View><Text style={{color:theme.muted,fontSize:13}}>{clock}</Text>
             {room?<Text style={{color:'#A3A3A3',fontSize:13}}>{room.participantIds.length} na sala</Text>:null}
           </View>
-          <Avatar user={host??null} size={88}/>
+          <Avatar user={host??null} size={72}/>
           <View style={{alignItems:'center',gap:4}}>
             <View style={{flexDirection:'row',gap:5,alignItems:'center'}}>
-              <Text style={{color:'#FFFFFF',fontWeight:'700',fontSize:18}}>{host?.name??'Scorp'}</Text>
+              <Text style={{color:theme.text,fontWeight:'800',fontSize:20}}>{host?.name??'Scorp'}</Text>
               {host?<Seals user={host}/>:null}
             </View>
-            {host?<Text style={{color:'#A3A3A3',fontSize:13.5}}>@{host.username}</Text>:null}
-            <Text style={{color:'#FFFFFF',fontSize:16,lineHeight:22,textAlign:'center'}}>
+            {host?<Text style={{color:theme.muted,fontSize:15}}>@{host.username}</Text>:null}
+            <Text style={{color:theme.text,fontSize:17,lineHeight:22,textAlign:'center'}}>
               {live.title||room?.title||'Live na Scorp'}</Text>
-            <Text style={{color:'#A3A3A3',fontSize:13,lineHeight:18,textAlign:'center'}}>
+            <Text style={{color:theme.muted,fontSize:13,lineHeight:18,textAlign:'center'}}>
               Presença e chat são reais. O vídeo da live ainda não tem canal no app.</Text>
           </View>
           {mine?<Pressable disabled={busy} onPress={endLive} accessibilityRole="button"
@@ -106,10 +105,10 @@ export default function AoVivo(){
               <Text style={{color:'#000000',fontWeight:'700',fontSize:15}}>Entrar na sala</Text>
             </Pressable>:null}
         </>:<>
-          <Radio size={40} strokeWidth={1.5} color="#FFFFFF"/>
-          <Text style={{color:'#FFFFFF',fontWeight:'700',fontSize:18,textAlign:'center'}}>
+          <Radio size={40} strokeWidth={1.5} color={theme.text}/>
+          <Text style={{color:theme.text,fontWeight:'800',fontSize:20,textAlign:'center'}}>
             Ninguém ao vivo agora</Text>
-          <Text style={{color:'#A3A3A3',fontSize:13.5,lineHeight:19,textAlign:'center'}}>
+          <Text style={{color:theme.muted,fontSize:15,lineHeight:20,textAlign:'center'}}>
             Anuncie sua live: a sala abre com chat e presença reais aqui embaixo.</Text>
           <View style={{alignSelf:'stretch',gap:12}}>
             <Field label="Título da live" value={title} set={setTitle} ph="Sobre o que é a live?"/>
@@ -124,16 +123,16 @@ export default function AoVivo(){
         <View style={{paddingHorizontal:spacing.lg,gap:2}}>
           {messages.length?messages.map(m=>{ const u=byId(m.senderId);
             return <View key={m.id} style={{flexDirection:'row',gap:10,alignItems:'flex-start',paddingVertical:6}}>
-              <Avatar user={u??null} size={30}/>
+              <Avatar user={u??null} size={32}/>
               <View style={{flex:1,minWidth:0}}>
-                <Text style={{color:theme.muted,fontSize:12.5,fontWeight:'700'}}>
-                  {u?.name??'Scorp'}{u?.username?` · @${u.username}`:''}</Text>
-                <Text style={{color:theme.text,lineHeight:19}}>{m.text}</Text>
+                <Text style={{color:theme.text,fontSize:15,lineHeight:20}}>
+                  <Text style={{fontWeight:'800'}}>{u?.name??'Scorp'} </Text>
+                  <Text style={{color:theme.muted}}>{u?.username?`@${u.username} `:''}</Text>{m.text}</Text>
               </View></View>; })
             :<Text style={{color:theme.muted,lineHeight:19}}>
               {room?'Nenhuma mensagem ainda. Escreva a primeira.':'Sala do chat ainda não abriu.'}</Text>}
           {room?<View style={{flexDirection:'row',gap:10,alignItems:'center',paddingTop:12}}>
-            <Avatar user={state.me??null} size={34}/>
+            <Avatar user={state.me??null} size={32}/>
             <TextInput value={chatText} onChangeText={setChatText} placeholder="Mensagem na live…"
               placeholderTextColor={theme.faint} maxLength={280} onSubmitEditing={sendChat}
               style={{flex:1,backgroundColor:theme.input,color:theme.text,borderRadius:999,

@@ -41,30 +41,29 @@ export default function CreatorStudio(){
   const maxViews=Math.max(1,...recent.map(p=>p.views));
 
   const stat=(label:string,value:string|number)=>(
-    <View key={label} style={{flexBasis:'47%',flexGrow:1,backgroundColor:theme.surface,
-      borderRadius:16,padding:16,gap:3}}>
-      <Text style={{color:theme.text,fontWeight:'600',fontSize:23}}>
+    <View key={label} style={{flexBasis:'47%',flexGrow:1,paddingVertical:8,gap:2}}>
+      <Text style={{color:theme.text,fontWeight:'800',fontSize:28}}>
         {typeof value==='number'?value.toLocaleString('pt-BR'):value}</Text>
-      <Text style={{color:theme.muted,fontSize:13}}>{label}</Text>
+      <Text style={{color:theme.muted,fontSize:15}}>{label}</Text>
     </View>);
 
   const shortcut=(Icon:any,label:string,href:string)=>(
     <Pressable key={label} onPress={()=>router.push(href as any)} accessibilityRole="button" accessibilityLabel={label}
       style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:16,opacity:pressed?0.55:1})}>
-      <Icon size={25} strokeWidth={1.6} color={theme.text}/>
-      <Text style={{flex:1,color:theme.text,fontWeight:'600',fontSize:16.5}}>{label}</Text>
+      <Icon size={24} strokeWidth={1.8} color={theme.text}/>
+      <Text style={{flex:1,color:theme.text,fontWeight:'500',fontSize:17}}>{label}</Text>
       <ChevronRight size={18} strokeWidth={1.8} color={theme.faint}/>
     </Pressable>);
 
   if((loading||signedIn)&&!me) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
-    <ScreenHeader title="Creator Studio" subtitle="Seus números e ganhos"/>
+    <ScreenHeader title="Estúdio do Criador" subtitle="Seus números e ganhos"/>
     <View style={{padding:spacing.lg,alignItems:'center'}}>
       <EmptyState icon={<LayoutDashboard size={34} strokeWidth={1.5} color={theme.muted}/>}
         title="Carregando seu Studio" body="Buscando seus números no servidor."/>
     </View>
   </SafeAreaView>;
   if(!signedIn||!me) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
-    <ScreenHeader title="Creator Studio" subtitle="Seus números e ganhos"/>
+    <ScreenHeader title="Estúdio do Criador" subtitle="Seus números e ganhos"/>
     <View style={{padding:spacing.lg,gap:16,alignItems:'center'}}>
       <EmptyState icon={<LayoutDashboard size={34} strokeWidth={1.5} color={theme.muted}/>}
         title="Entre para ver seu Studio"
@@ -74,14 +73,14 @@ export default function CreatorStudio(){
   </SafeAreaView>;
 
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
-    <ScreenHeader title="Creator Studio" subtitle={`@${me.username}`}/>
+    <ScreenHeader title="Estúdio do Criador" subtitle={`@${me.username}`}/>
     <ScrollView contentContainerStyle={{padding:spacing.lg,gap:20,paddingBottom:48,maxWidth:560,width:'100%',alignSelf:'center'}}>
       <Pressable onPress={()=>router.navigate('/(tabs)/perfil' as any)} accessibilityRole="button"
         style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:12,opacity:pressed?0.6:1})}>
-        <Avatar user={me} size={48}/>
+        <Avatar user={me} size={40}/>
         <View style={{flex:1,gap:1}}>
           <View style={{flexDirection:'row',gap:5,alignItems:'center'}}>
-            <Text style={{color:theme.text,fontWeight:'500',fontSize:16}}>{me.name}</Text>
+            <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>{me.name}</Text>
             <Seals user={me}/>
           </View>
           <Text style={{color:theme.muted,fontSize:13.5}}>
@@ -100,7 +99,7 @@ export default function CreatorStudio(){
       <Text style={{color:theme.muted,fontSize:13,lineHeight:18}}>
         {articles} artigos · {subscribers} assinantes · gorjetas R$ {tipsTotal.toFixed(2).replace('.',',')} · {approvedCount} publicações aprovadas a R$ 0,54.</Text>
 
-      {recent.length?<View style={{backgroundColor:theme.surface,borderRadius:20,padding:spacing.lg,gap:14}}>
+      {recent.length?<View style={{gap:14,paddingTop:8}}>
         <Text style={{color:theme.text,fontWeight:'600',fontSize:16}}>Visualizações dos últimos posts</Text>
         <View style={{flexDirection:'row',alignItems:'flex-end',gap:8,height:110}}>
           {[...recent].reverse().map(p=>(
@@ -120,7 +119,7 @@ export default function CreatorStudio(){
 
       {topPost?<Pressable onPress={()=>router.push(`/post/${topPost.id}` as any)}
         accessibilityRole="button" accessibilityLabel="Abrir seu post em destaque"
-        style={({pressed})=>({backgroundColor:theme.surface,borderRadius:20,padding:spacing.lg,gap:8,opacity:pressed?0.75:1})}>
+        style={({pressed})=>({gap:8,paddingTop:8,opacity:pressed?0.75:1})}>
         <Text style={{color:theme.muted,fontSize:12.5,letterSpacing:0.8}}>POST EM DESTAQUE</Text>
         <Text style={{color:theme.text,lineHeight:20}} numberOfLines={3}>
           {topPost.articleTitle||topPost.text||'(mídia)'}</Text>
@@ -156,7 +155,7 @@ export default function CreatorStudio(){
           </Pressable>))}
       </View>:null}
 
-      <View style={{backgroundColor:theme.surface,borderRadius:20,paddingHorizontal:spacing.lg,paddingVertical:6}}>
+      <View style={{paddingVertical:6}}>
         {shortcut(LayoutDashboard,'Carteira','/carteira')}
         {shortcut(Wallet,'Monetização','/monetizacao')}
         {shortcut(BadgeCheck,'Premium','/premium')}

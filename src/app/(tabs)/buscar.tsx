@@ -70,12 +70,14 @@ export default function Buscar(){
       <Pressable onPress={()=>router.push('/configuracoes' as any)} hitSlop={8} accessibilityLabel="Configurações"><Settings size={24} color={theme.text}/></Pressable>
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}}
-      contentContainerStyle={{paddingHorizontal:spacing.lg,gap:8,paddingVertical:8}}>
+      contentContainerStyle={{paddingHorizontal:spacing.sm,gap:0}}>
       {(query?QTABS:CATS).map(c=>{ const active=(query?qtab:cat)===c; return <Pressable key={c}
         onPress={()=>query?setQtab(c):setCat(c)} accessibilityRole="tab" accessibilityState={{selected:active}}
-        style={{height:40,justifyContent:'center',paddingHorizontal:16,borderRadius:radius.pill,
-          backgroundColor:active?theme.surfaceMuted:'transparent'}}>
+        style={{height:48,justifyContent:'center',paddingHorizontal:16}}>
+        <View style={{height:48,justifyContent:'center',borderBottomWidth:4,
+          borderBottomColor:active?theme.text:'transparent'}}>
         <Text style={{color:active?theme.text:theme.muted,fontWeight:active?'800':'500',fontSize:15}}>{c}</Text>
+        </View>
       </Pressable>; })}
     </ScrollView>
     {notice?<Pressable onPress={()=>setNotice(null)} style={{backgroundColor:theme.surface,padding:12}}><Text style={{color:theme.text,textAlign:'center'}}>{notice}</Text></Pressable>:null}
@@ -119,13 +121,13 @@ export default function Buscar(){
             </Pressable>)}
           </View>:null}
           {users.length&&(!query||qtab==='Principal'||qtab==='Contas')?<View>
-          <Text style={{color:theme.text,fontWeight:'800',fontSize:16,paddingHorizontal:spacing.lg,paddingTop:12}}>{query?'Contas':'Quem seguir'}</Text>
+          <Text style={{color:theme.text,fontWeight:'800',fontSize:20,paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:4}}>{query?'Contas':'Quem seguir'}</Text>
           {(query?users:users.filter(u=>u.id!==state.me?.id&&!isTestAccount(u)&&!((state.followEdges[state.me?.id??'']??[]).includes(u.id)||followOverride[u.id])).slice(0,8)).map(u=>(
           <Pressable key={u.id||u.username} onPress={()=>router.push(`/perfil/${u.username}` as any)}
-            style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingVertical:12}}>
-            <Avatar user={u}/><View style={{flex:1,minWidth:0}}>
-              <View style={{flexDirection:'row',gap:4,alignItems:'center'}}><Text numberOfLines={1} style={{color:theme.text,fontWeight:'800',flexShrink:1}}>{u.name}</Text><Seals user={u}/></View>
-              <Text numberOfLines={1} style={{color:theme.muted}}>@{u.username}</Text></View>
+            style={{flexDirection:'row',alignItems:'flex-start',gap:12,paddingHorizontal:spacing.lg,paddingVertical:12}}>
+            <Avatar user={u} size={40}/><View style={{flex:1,minWidth:0}}>
+              <View style={{flexDirection:'row',gap:4,alignItems:'center'}}><Text numberOfLines={1} style={{color:theme.text,fontWeight:'700',fontSize:15,flexShrink:1}}>{u.name}</Text><Seals user={u}/></View>
+              <Text numberOfLines={1} style={{color:theme.muted,fontSize:15}}>@{u.username}</Text>{u.bio?<Text numberOfLines={2} style={{color:theme.text,fontSize:15,lineHeight:20}}>{u.bio}</Text>:null}</View>
             {state.me&&u.id!==state.me.id?(()=>{ const following=followOverride[u.id]??(state.followEdges[state.me.id]??[]).includes(u.id);
               return <Pressable accessibilityLabel={following?`Deixar de seguir @${u.username}`:`Seguir @${u.username}`}
                 onPress={async()=>{ const next=!following;
@@ -134,9 +136,9 @@ export default function Buscar(){
                     setFollowOverride(o=>({...o,[u.id]:done})); refresh(true); }
                   catch(e:any){ setFollowOverride(o=>({...o,[u.id]:following}));
                     setNotice(e?.message??'Não foi possível seguir agora.'); } }}
-                style={{flexShrink:0,backgroundColor:following?theme.surfaceMuted:theme.publish,borderRadius:999,
-                  paddingHorizontal:16,height:34,alignItems:'center',justifyContent:'center'}}>
-                <Text style={{color:following?theme.text:theme.publishText,fontWeight:'700',fontSize:13}}>
+                style={{flexShrink:0,backgroundColor:following?'transparent':theme.publish,borderWidth:following?1:0,borderColor:theme.border,borderRadius:999,
+                  paddingHorizontal:16,height:32,alignItems:'center',justifyContent:'center'}}>
+                <Text style={{color:following?theme.text:theme.publishText,fontWeight:'700',fontSize:14}}>
                   {following?'Seguindo':'Seguir'}</Text></Pressable>; })():null}
           </Pressable>))}</View>:null}</View>}
         renderItem={({item})=><PostCard post={item} onActionError={setNotice}/>}

@@ -28,10 +28,10 @@ export default function Menu(){
   const item=(Icon:any,label:string,href?:string)=>(
     <Pressable key={label} onPress={()=>href?go(href):setConfirmOut(true)}
       accessibilityRole="button" accessibilityLabel={label}
-      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:24,
-        paddingVertical:19,paddingLeft:28,paddingRight:20,opacity:pressed?0.55:1})}>
-      <Icon size={29} strokeWidth={1.6} color={c}/>
-      <Text style={{color:c,fontSize:20,fontWeight:'600'}}>{label}</Text>
+      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:20,
+        paddingVertical:14,paddingLeft:20,paddingRight:20,opacity:pressed?0.55:1})}>
+      <Icon size={26} strokeWidth={1.8} color={c}/>
+      <Text style={{color:c,fontSize:19,fontWeight:'500'}}>{label}</Text>
     </Pressable>);
 
   const doLogout=async()=>{
@@ -47,18 +47,21 @@ export default function Menu(){
       <View style={{flexDirection:'row',alignItems:'flex-start',paddingLeft:24,paddingRight:16,paddingTop:16,paddingBottom:12}}>
         <Pressable onPress={()=>go(me?'/(tabs)/perfil':'/login')} accessibilityRole="button"
           accessibilityLabel={me?`Perfil de ${me.name}`:'Entrar'} style={{flex:1,gap:12}}>
-          <Avatar user={me} size={54}/>
+          <Avatar user={me} size={48}/>
           {me?<View style={{gap:3}}>
             <View style={{flexDirection:'row',gap:6,alignItems:'center'}}>
-              <Text style={{color:c,fontWeight:'600',fontSize:17}}>{me.name}</Text><Seals user={me}/>
+              <Text style={{color:c,fontWeight:'800',fontSize:17}}>{me.name}</Text><Seals user={me}/>
             </View>
-            <Text style={{color:theme.muted,fontSize:14}}>@{me.username}</Text>
+            <Text style={{color:theme.muted,fontSize:15}}>@{me.username}</Text>
+            <Text style={{color:theme.muted,fontSize:14,paddingTop:6}}>
+              <Text style={{color:c,fontWeight:'800'}}>{me.following??0}</Text> Seguindo{'  '}
+              <Text style={{color:c,fontWeight:'800'}}>{me.followers??0}</Text> Seguidores</Text>
           </View>
           :<Text style={{color:c,fontWeight:'600',fontSize:17}}>{signedIn?'Carregando…':'Entrar'}</Text>}
         </Pressable>
         <Pressable onPress={()=>safeBack()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Fechar menu"
           style={({pressed})=>({width:36,height:36,borderRadius:18,alignItems:'center',justifyContent:'center',
-            backgroundColor:pressed?theme.surface:theme.surfaceMuted})}>
+            backgroundColor:pressed?theme.surface:'transparent'})}>
           <X size={19} strokeWidth={1.8} color={c}/>
         </Pressable>
       </View>
@@ -76,7 +79,7 @@ export default function Menu(){
         {item(Sparkles,'Oscix','/oscix')}
         {item(UsersRound,'Comunidades','/comunidades')}
         {item(History,'História','/historia')}
-        {item(LayoutDashboard,'Creator Studio','/creator-studio')}
+        {item(LayoutDashboard,'Estúdio do Criador','/creator-studio')}
         {item(Wallet,'Carteira','/carteira')}
         {item(Settings,'Configurações e privacidade','/configuracoes')}
         {item(LogOut,'Sair')}

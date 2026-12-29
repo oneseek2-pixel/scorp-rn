@@ -115,13 +115,13 @@ export default function PostAberto(){
         <X size={15} color="#fff"/></Pressable>
     </View>:null}
     <View style={{flexDirection:'row',gap:12,alignItems:'center',padding:spacing.md}}>
-      <Avatar user={state.me} size={36}/>
+      <Avatar user={state.me} size={40}/>
       <Pressable onPress={pick} hitSlop={8} accessibilityLabel="Anexar foto ou vídeo">
         <ImagePlus size={24} color={theme.text}/></Pressable>
-      <TextInput value={text} onChangeText={setText} placeholder="Responder…" placeholderTextColor={theme.faint}
-        maxLength={280} style={{flex:1,backgroundColor:theme.input,color:theme.text,borderRadius:radius.pill,paddingHorizontal:16,paddingVertical:12,fontSize:15}}/>
+      <TextInput value={text} onChangeText={setText} placeholder="Postar sua resposta" placeholderTextColor={theme.faint}
+        maxLength={280} style={{flex:1,backgroundColor:'transparent',color:theme.text,paddingHorizontal:4,paddingVertical:12,fontSize:15}}/>
       <Pressable onPress={reply} disabled={busy||(!text.trim()&&!media)}
-        style={{backgroundColor:theme.publish,borderRadius:radius.pill,paddingVertical:12,paddingHorizontal:16,opacity:!text.trim()&&!media?0.45:1}}>
+        style={{backgroundColor:theme.publish,borderRadius:radius.pill,height:36,paddingHorizontal:16,alignItems:'center',justifyContent:'center',opacity:!text.trim()&&!media?0.45:1}}>
         {busy?<ActivityIndicator color={theme.publishText}/>:<Text style={{color:theme.publishText,fontWeight:'800'}}>Responder</Text>}</Pressable>
     </View>
     <Sheet visible={!!list} onClose={()=>setList(null)}>
@@ -131,7 +131,7 @@ export default function PostAberto(){
         {[...new Set(list?.ids??[])].map(uid=>{ const u=state.users.find(x=>x.id===uid); if(!u) return null;
           return <Pressable key={uid} onPress={()=>{ setList(null); safePushAfterClose(`/perfil/${u.username}`); }}
             style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:8}}>
-            <Avatar user={u} size={44}/>
+            <Avatar user={u} size={40}/>
             <View style={{flex:1}}>
               <View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
                 <Text style={{color:theme.text,fontWeight:'800'}}>{u.name}</Text><Seals user={u}/></View>

@@ -4,7 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
 import { safeBack, safePush } from '@/state/nav';
-import { Ban, Bell, BellRing, Bookmark, CalendarDays, Camera, ChevronDown, ChevronLeft, Flag, Heart, Info, LayoutGrid, Link2, Lock, MapPin, MessageCircle, MoreHorizontal, NotebookPen, Repeat2, Search, Settings, Share as ShareIcon, Star, VolumeX } from 'lucide-react-native';
+import { Ban, Bell, BellRing, CalendarDays, Camera, ChevronLeft, Flag, Info, Link2, MapPin, MessageCircle, MoreHorizontal, Search, Settings, Share as ShareIcon, Star, VolumeX } from 'lucide-react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { reportPost, setProfileSticker, startConversation, toggleBlockUser, toggleFollow, toggleMuteUser, updateProfile, uploadMedia } from '@/api/client';
@@ -104,7 +104,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   const following=followOverride&&user&&followOverride.userId===user.id
     ?followOverride.value:followingDerived;
   if(!user) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
-    <View style={{width:'100%',height:192,backgroundColor:theme.bannerEmpty}}>
+    <View style={{width:'100%',height:150,backgroundColor:theme.bannerEmpty}}>
       <BannerFog/>
       <View style={{position:'absolute',top:16,left:12,right:12,flexDirection:'row',justifyContent:'space-between'}}>
         <GlassCircle onPress={()=>safeBack()} label="Voltar"><ChevronLeft size={22} color={theme.dark?'#fff':theme.text}/></GlassCircle>
@@ -213,23 +213,11 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
     <Pressable onPress={onPress} disabled={busy} hitSlop={4} accessibilityLabel={label}
       style={({pressed})=>({width:40,height:40,borderRadius:999,backgroundColor:theme.surfaceMuted,opacity:pressed?0.7:1,
         alignItems:'center',justifyContent:'center'})}>{icon}</Pressable>);
-  const catIcon=(c:Cat,active:boolean)=>{
-    const color=active?theme.text:theme.muted; const s=21;
-    switch(c){
-      case 'Posts': return <View style={{flexDirection:'row',alignItems:'center',gap:1}}>
-        <LayoutGrid size={s} color={color}/><ChevronDown size={14} color={color}/></View>;
-      case 'Artigos': return <NotebookPen size={s} color={color}/>;
-      case 'Amigos próximos': return <Lock size={s} color={color}/>;
-      case 'Respostas': return <Repeat2 size={s} color={color}/>;
-      case 'Destaques': return <Bookmark size={s} color={color}/>;
-      case 'Curtidas': return <Heart size={s} color={color}/>;
-    }
-  };
   const header=<View>
     <View>
       {user.bannerUrl?<Pressable onPress={()=>isMe?openEdit():setFull(user.bannerUrl!)}>
-          <Image source={{uri:user.bannerUrl}} style={{width:'100%',height:192,backgroundColor:theme.bannerEmpty}} contentFit="cover"/></Pressable>
-        :<View style={{width:'100%',height:192,backgroundColor:theme.bannerEmpty}}/>}
+          <Image source={{uri:user.bannerUrl}} style={{width:'100%',height:150,backgroundColor:theme.bannerEmpty}} contentFit="cover"/></Pressable>
+        :<View style={{width:'100%',height:150,backgroundColor:theme.bannerEmpty}}/>}
       <BannerFog/>
       <View style={{position:'absolute',top:insets.top+14,left:12,right:12,flexDirection:'row',justifyContent:'space-between'}}>
         <GlassCircle onPress={()=>safeBack()} label="Voltar"><ChevronLeft size={22} color={theme.dark?'#fff':theme.text}/></GlassCircle>
@@ -251,8 +239,8 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
           {isMe?<>
             <Pressable onPress={openEdit} disabled={busy} accessibilityLabel="Editar perfil"
-              style={({pressed})=>({backgroundColor:theme.button,borderRadius:radius.pill,height:40,paddingHorizontal:18,justifyContent:'center',opacity:pressed?0.8:1})}>
-              <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:14}}>Editar perfil</Text></Pressable>
+              style={({pressed})=>({backgroundColor:'transparent',borderWidth:1,borderColor:theme.border,borderRadius:radius.pill,height:36,paddingHorizontal:16,justifyContent:'center',opacity:pressed?0.8:1})}>
+              <Text style={{color:theme.text,fontWeight:'700',fontSize:14}}>Editar perfil</Text></Pressable>
           </>:<>
             {circleBtn(notify?'Desligar avisos deste perfil':'Ligar avisos deste perfil',toggleNotify,
               notify?<BellRing size={18} color={theme.text}/>:<Bell size={18} color={theme.text}/>)}
@@ -261,14 +249,14 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         </View>
       </View>
       <View style={{flexDirection:'row',gap:6,alignItems:'center',maxWidth:'100%'}}>
-        <Text numberOfLines={1} style={{color:theme.text,fontWeight:'700',fontSize:20,flexShrink:1}}>{user.name}</Text>
+        <Text numberOfLines={1} style={{color:theme.text,fontWeight:'800',fontSize:20,flexShrink:1}}>{user.name}</Text>
         <Seals user={user}/>
         {stickerView}
       </View>
-      <Text style={{color:theme.muted}}>@{user.username}</Text>
+      <Text style={{color:theme.muted,fontSize:15}}>@{user.username}</Text>
       {tag||user.humanReal?<Text style={{color:theme.muted,fontSize:13}}>
         {[tag,user.humanReal?'Humano real':null].filter(Boolean).join(' · ')}</Text>:null}
-      {user.bio?<Text style={{color:theme.text,fontSize:15.5,lineHeight:23}}>{user.bio}</Text>:null}
+      {user.bio?<Text style={{color:theme.text,fontSize:15,lineHeight:20}}>{user.bio}</Text>:null}
       {(user.location||user.website)?
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:16,paddingTop:4}}>
           {user.location?<Text style={{color:theme.muted,fontSize:13.5}}><MapPin size={13} color={theme.muted}/> {user.location}</Text>:null}
@@ -295,30 +283,31 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         </View>
         :<View style={{flexDirection:'row',gap:10,paddingTop:6}}>
           <Pressable onPress={doMessage} disabled={busy} accessibilityLabel="Mensagem"
-            style={{flex:1,height:44,borderRadius:radius.pill,backgroundColor:theme.button,
+            style={{flex:1,height:36,borderRadius:radius.pill,backgroundColor:'transparent',borderWidth:1,borderColor:theme.border,
               flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8}}>
-            <MessageCircle size={17} color={theme.buttonText}/>
-            <Text style={{color:theme.buttonText,fontWeight:'600',fontSize:14.5}}>Mensagem</Text>
+            <MessageCircle size={17} color={theme.text}/>
+            <Text style={{color:theme.text,fontWeight:'700',fontSize:14}}>Mensagem</Text>
           </Pressable>
           <Pressable onPress={doFollow} disabled={busy}
             accessibilityLabel={following?'Seguindo':'Seguir'}
-            style={({pressed})=>({flex:1,height:42,borderRadius:radius.pill,
-              backgroundColor:following?theme.surfaceMuted:theme.publish,
+            style={({pressed})=>({flex:1,height:36,borderRadius:radius.pill,borderWidth:following?1:0,borderColor:theme.border,
+              backgroundColor:following?'transparent':theme.publish,
               alignItems:'center',justifyContent:'center',opacity:pressed?0.75:1})}>
             {busy?<ActivityIndicator color={following?theme.muted:theme.publishText}/>
               :<Text style={{color:following?theme.text:theme.publishText,
-                  fontWeight:'600',fontSize:14.5}}>{following?'Seguindo':'Seguir'}</Text>}
+                  fontWeight:'700',fontSize:14}}>{following?'Seguindo':'Seguir'}</Text>}
           </Pressable>
         </View>}
       {msg?<Pressable onPress={()=>setMsg(null)}><Text style={{color:theme.muted,lineHeight:19}}>{msg}</Text></Pressable>:null}
-      <View style={{flexDirection:'row',alignSelf:'stretch',gap:4,paddingVertical:10}}>
+      <View style={{flexDirection:'row',alignSelf:'stretch',gap:0,paddingTop:6}}>
         {CATS.map(c=>{ const active=cat===c;
           return <Pressable key={c} accessibilityLabel={c} accessibilityState={{selected:active}}
             onPress={()=>c==='Posts'&&cat==='Posts'?setSortOpen(true):setCat(c)}
-            style={{flex:1,height:56,borderRadius:18,alignItems:'center',justifyContent:'center',gap:3,
-              backgroundColor:active?theme.surfaceMuted:'transparent'}}>
-            {catIcon(c,active)}
-            <Text numberOfLines={1} style={{color:active?theme.text:theme.muted,fontSize:11.5,fontWeight:active?'700':'500'}}>{c==='Amigos próximos'?'Amigos':c}</Text>
+            style={{flex:1,height:48,alignItems:'center',justifyContent:'center'}}>
+            <View style={{height:48,justifyContent:'center',borderBottomWidth:4,
+              borderBottomColor:active?theme.text:'transparent'}}>
+            <Text numberOfLines={1} style={{color:active?theme.text:theme.muted,fontSize:14,fontWeight:active?'800':'500'}}>{c==='Amigos próximos'?'Amigos':c}</Text>
+            </View>
           </Pressable>; })}
       </View>
     </View>

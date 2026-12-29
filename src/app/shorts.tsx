@@ -247,7 +247,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
   // Botão da lateral: círculo transparente sobre o vídeo, rótulo embaixo.
   const btn = (icon: React.ReactNode, label: string, onPress: () => void, a11y: string) => (
     <Pressable onPress={() => { try { onPress(); } catch {} }} hitSlop={6} accessibilityLabel={a11y}
-      style={({ pressed }) => ({ alignItems: 'center', gap: 2, width: 48, opacity: pressed ? 0.6 : 1 })}>
+      style={({ pressed }) => ({ alignItems: 'center', gap: 2, width: 56, opacity: pressed ? 0.6 : 1 })}>
       <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
         {icon}
       </View>
@@ -296,11 +296,11 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
         paddingBottom: insets.bottom + 20, gap: 10,
       }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Avatar user={author} size={42} onPress={username ? openProfile : undefined} />
+          <Avatar user={author} size={40} onPress={username ? openProfile : undefined} />
           <Pressable onPress={openProfile} disabled={!username}
             style={{ flex: 1, minWidth: 0 }}>
             <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-              <Text numberOfLines={1} style={{ color: '#fff', fontWeight: '700', fontSize: 15.5, flexShrink: 1,
+              <Text numberOfLines={1} style={{ color: '#fff', fontWeight: '700', fontSize: 15, flexShrink: 1,
                 textShadowColor: 'rgba(0,0,0,0.65)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 }}>
                 {author?.name ?? 'Scorp'}
               </Text>
@@ -324,8 +324,8 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
                   } catch { setFollowOverride({ userId: authorId, value: !next }); }
                 })}
                 style={{
-                  backgroundColor: following ? 'rgba(255,255,255,0.22)' : '#EFF3F4',
-                  borderRadius: 999, paddingVertical: 8, paddingHorizontal: 16,
+                  backgroundColor: following ? 'rgba(255,255,255,0.22)' : '#FFFFFF',
+                  borderRadius: 999, height: 32, paddingHorizontal: 16, justifyContent: 'center',
                 }}>
                 <Text style={{ color: following ? '#fff' : '#000', fontWeight: '700', fontSize: 13.5 }}>
                   {following ? 'Seguindo' : 'Seguir'}
@@ -334,7 +334,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
             : null}
         </View>
         {item?.caption
-          ? <Text style={{ color: '#fff', lineHeight: 20,
+          ? <Text style={{ color: '#fff', fontSize: 15, lineHeight: 20,
               textShadowColor: 'rgba(0,0,0,0.65)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 }}
               numberOfLines={3}>{item.caption}</Text>
           : null}
@@ -343,9 +343,9 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
       {/* Acoes numa pill de vidro escuro (sem BlurView no Android:
           translucido solido legivel sobre qualquer video). */}
       <View pointerEvents="box-none" style={{
-        position: 'absolute', right: 10, bottom: insets.bottom + 20,
-        alignItems: 'center', gap: 14, backgroundColor: 'rgba(18,18,20,0.55)',
-        borderRadius: 999, paddingVertical: 16, paddingHorizontal: 6,
+        position: 'absolute', right: 12, bottom: insets.bottom + 16,
+        alignItems: 'center', gap: 12, backgroundColor: 'rgba(0,0,0,0.45)',
+        borderRadius: 999, paddingVertical: 14, paddingHorizontal: 4,
       }}>
         {btn(<MessageCircle size={24} color="#fff" />, String(num(item?.comments) || ''),
           () => { if (item?.id) onComments(item); }, 'Comentários')}
@@ -373,7 +373,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
         {btn(muted ? <VolumeX size={23} color="#fff" /> : <Volume2 size={23} color="#fff" />,
           muted ? 'Sem som' : 'Som', () => setMuted(!muted),
           muted ? 'Ativar som' : 'Silenciar')}
-        {btn(<ShareIcon size={23} color="#fff" />, 'Enviar',
+        {btn(<ShareIcon size={23} color="#fff" />, 'Compartilhar',
           () => { if (item?.id) onShare(item); }, 'Compartilhar')}
       </View>
     </View>
@@ -500,14 +500,14 @@ export default function Shorts() {
               </Text>
             : replies.map((r) => (
                 <View key={r.id} style={{ flexDirection: 'row', gap: 12 }}>
-                  <Avatar user={r.author ?? null} size={36}
+                  <Avatar user={r.author ?? null} size={40}
                     onPress={r.author?.username
                       ? () => { setCommentsFor(null);
                           safePushAfterClose(`/perfil/${encodeURIComponent(r.author.username)}`); }
                       : undefined} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}>
-                      <Text numberOfLines={1} style={{ color: theme.text, fontWeight: '600', fontSize: 14, flexShrink: 1 }}>
+                      <Text numberOfLines={1} style={{ color: theme.text, fontWeight: '700', fontSize: 15, flexShrink: 1 }}>
                         {r.author?.name ?? 'Scorp'}
                       </Text>
                       {r.author ? <Seals user={r.author} /> : null}
@@ -517,13 +517,13 @@ export default function Shorts() {
                           </Text>
                         : null}
                     </View>
-                    <Text style={{ color: theme.text, lineHeight: 20 }}>{r.text ?? ''}</Text>
+                    <Text style={{ color: theme.text, fontSize: 15, lineHeight: 20 }}>{r.text ?? ''}</Text>
                   </View>
                 </View>
               ))}
           {notice ? <Text style={{ color: theme.muted, lineHeight: 19 }}>{notice}</Text> : null}
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            <Avatar user={state.me ?? null} size={36} />
+            <Avatar user={state.me ?? null} size={40} />
             <TextInput value={reply} onChangeText={setReply} placeholder="Responder…"
               placeholderTextColor={theme.faint} maxLength={280}
               style={{

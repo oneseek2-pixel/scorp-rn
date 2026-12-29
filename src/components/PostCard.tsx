@@ -134,7 +134,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
   // repostar etc. nunca empurram os vizinhos nem fazem o post subir/descer.
   const action=(icon:React.ReactNode,count:number|null,onPress:()=>void,label:string)=>(
     <Pressable onPress={()=>{ try{ onPress(); }catch{} }} hitSlop={6} accessibilityLabel={label}
-      style={{flexDirection:'row',alignItems:'center',gap:4,height:44,flex:1}}>
+      style={{flexDirection:'row',alignItems:'center',gap:4,height:40,flex:1}}>
       <View style={{width:20,height:22,alignItems:'center',justifyContent:'center'}}>{icon}</View>
       {count!==null?<Text numberOfLines={1}
         style={{color:theme.muted,fontSize:13,width:32,fontVariant:['tabular-nums']}}>{fmt(count)}</Text>:null}
@@ -145,22 +145,22 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
     <Animated.View pointerEvents="none" style={[{position:'absolute',right:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},repostBox]}>
       <Repeat2 size={22} color="#1FA37A"/></Animated.View>
     <GestureDetector gesture={pan}>
-      <Animated.View style={[{flexDirection:'row',gap:10,paddingHorizontal:16,paddingVertical:18,backgroundColor:theme.bg},cardAnim]}>
-        <Avatar user={post.author??null} size={46} onPress={openProfile}/>
+      <Animated.View style={[{flexDirection:'row',gap:12,paddingHorizontal:16,paddingVertical:12,backgroundColor:theme.bg},cardAnim]}>
+        <Avatar user={post.author??null} size={40} onPress={openProfile}/>
         <View style={{flex:1,gap:4}}>
           <View style={{flexDirection:'row',alignItems:'center'}}>
             <Pressable onPress={openProfile} style={{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:4}}>
-              <Text numberOfLines={1} style={{color:theme.text,fontWeight:'600',fontSize:15.5,flexShrink:1}}>{post.author?.name??'Scorp'}</Text>
+              <Text numberOfLines={1} style={{color:theme.text,fontWeight:'700',fontSize:15,flexShrink:1}}>{post.author?.name??'Scorp'}</Text>
               {post.author?<Seals user={post.author}/>:null}
-              <Text numberOfLines={1} style={{color:theme.muted,fontSize:14,flexShrink:1}}>@{post.author?.username??''}{post.createdAt?` · ${timeAgo(post.createdAt)}`:''}</Text>
+              <Text numberOfLines={1} style={{color:theme.muted,fontSize:15,flexShrink:1}}>@{post.author?.username??''}{post.createdAt?` · ${timeAgo(post.createdAt)}`:''}</Text>
               {post.pinned?<Text style={{color:theme.muted,fontSize:13,fontWeight:'600'}}>· Fixado</Text>:null}
             </Pressable>
             <Pressable hitSlop={6} accessibilityLabel="Analisar com o Oscix"
               onPress={()=>{ if(post?.id) safePush({pathname:'/oscix',params:{postId:post.id,
                 postText:post.text??'',author:post.author?.username??'',
                 authorName:post.author?.name??''}}); }}
-              style={{width:28,height:28,borderRadius:999,backgroundColor:theme.surfaceMuted,
-                alignItems:'center',justifyContent:'center',marginLeft:4}}>
+              style={{width:28,height:28,borderRadius:999,backgroundColor:'transparent',
+                alignItems:'center',justifyContent:'center',marginLeft:2}}>
               <Text style={{color:theme.text,fontSize:15,lineHeight:18}}>Ø</Text>
             </Pressable>
             <Pressable onPress={()=>openModal('menu')} hitSlop={10} accessibilityLabel="Opções do post"
@@ -188,7 +188,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
           {!!state.me&&(post.pendingCoAuthorIds??[]).includes(state.me.id)?
             <Text style={{color:theme.muted,fontSize:12.5,fontWeight:'700'}}>
               Você foi convidado para este collab — responda em Notificações.</Text>:null}
-          {isArticle(post)?<View style={{marginLeft:-56,marginTop:8}}><ArticleCard post={post}/></View>:null}
+          {isArticle(post)?<View style={{marginLeft:-52,marginTop:8}}><ArticleCard post={post}/></View>:null}
           {!isArticle(post)?<>{(()=>{ const vl=!post.videoUrl?videoLinkOf(post.text??''):null;
             const shownText=vl?(post.text??'').replace(vl.url,'').replace(/\n{3,}/g,'\n\n').trim():(post.text??'');
             return <>
@@ -197,9 +197,9 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
               ?<View key={i} style={{backgroundColor:theme.surface,borderRadius:12,padding:14}}>
                 <Text style={{color:theme.text,fontSize:13.5,lineHeight:19,fontFamily:'monospace'}}>
                   {seg.replace(/^\n|\n$/g,'')}</Text></View>
-              :seg.trim()?<Text key={i} style={{color:theme.text,fontSize:16,lineHeight:24}} onPress={openPost}>{seg.trim()}</Text>:null)}
+              :seg.trim()?<Text key={i} style={{color:theme.text,fontSize:15,lineHeight:20}} onPress={openPost}>{seg.trim()}</Text>:null)}
           </View>:null}
-          {shownText&&!shownText.includes('```')?<Text style={{color:theme.text,fontSize:16,lineHeight:24}} onPress={openPost}>
+          {shownText&&!shownText.includes('```')?<Text style={{color:theme.text,fontSize:15,lineHeight:20}} onPress={openPost}>
             {shownText.split(/(#[\p{L}0-9_]+|@[A-Za-z0-9_]+)/gu).map((part,i)=>part.startsWith('@')
               ?<Text key={i} style={{color:theme.accent,fontWeight:'700'}}
                   onPress={()=>safePush(`/perfil/${encodeURIComponent(part.slice(1))}`)}>{part}</Text>
@@ -208,7 +208,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
                   onPress={()=>safePush(`/hashtag/${encodeURIComponent(part.slice(1))}`)}>{part}</Text>
               :<Text key={i}>{part}</Text>)}</Text>:null}
           {vl?(vl.direct
-            ?<View style={{marginLeft:-56}}><FeedVideo url={vl.url} inline/></View>
+            ?<View style={{marginLeft:-52}}><FeedVideo url={vl.url} inline/></View>
             :<Pressable onPress={()=>{ if(/^https?:\/\//i.test(vl.url)){ try{ Linking.openURL(vl.url).catch(()=>{}); }catch{} } }}
                 accessibilityLabel={`Vídeo no ${vl.origin}`}
                 style={{flexDirection:'row',alignItems:'center',gap:12,marginTop:10,
@@ -223,14 +223,14 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
               </Pressable>):null}
             </>; })()}</>:null}
           {!isArticle(post)&&!post.videoUrl&&(post.media??[]).filter(m=>m?.type==='image'&&!!m.url).length?
-            <View style={{flexDirection:'row',flexWrap:'wrap',gap:4,marginTop:10,marginLeft:-56,borderRadius:16,overflow:'hidden'}}>
+            <View style={{flexDirection:'row',flexWrap:'wrap',gap:4,marginTop:12,marginLeft:-52,borderRadius:16,overflow:'hidden'}}>
               {(post.media??[]).filter(m=>m?.type==='image'&&!!m.url).slice(0,4).map(m=>(
                 <Pressable key={m.url} onPress={()=>{ if(!modal) setLightbox(m.url); }}
                   style={{flexGrow:1,flexBasis:(post.media??[]).filter(x=>x?.type==='image'&&!!x.url).length>1?'48%':'100%'}}>
                   <Image source={{uri:m.url}} style={{width:'100%',aspectRatio:(post.media??[]).filter(x=>x?.type==='image'&&!!x.url).length>1?1:16/10,backgroundColor:theme.surface}} contentFit="cover"/>
                 </Pressable>))}
             </View>:null}
-          {!isArticle(post)&&post.videoUrl?<View style={{marginLeft:-56}}><FeedVideo url={post.videoUrl} poster={post.imageUrl} postId={post.id}/></View>:null}
+          {!isArticle(post)&&post.videoUrl?<View style={{marginLeft:-52}}><FeedVideo url={post.videoUrl} poster={post.imageUrl} postId={post.id}/></View>:null}
           {post.poll?<View style={{gap:8,marginTop:12}}>
             {(post.poll.options??[]).map(o=>{ const total=(post.poll!.options??[]).reduce((a,x)=>a+num(x?.votes),0);
               const pct=total?Math.round(num(o.votes)/total*100):0; const mine=voted===o.id;
@@ -239,29 +239,29 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
                   setVoted(o.id);
                   try{ await votePoll(post.id,o.id); safeRefresh(); }
                   catch(e:any){ setVoted(undefined); notify(typeof e?.message==='string'?e.message:'Não foi possível votar.'); } })}
-                style={{backgroundColor:mine?theme.surfaceMuted:theme.surface,borderRadius:12,padding:12,overflow:'hidden'}}>
+                style={{backgroundColor:'transparent',borderWidth:1,borderColor:voted?theme.border:theme.muted,borderRadius:999,minHeight:38,paddingHorizontal:16,justifyContent:'center',overflow:'hidden'}}>
                 {voted?<View style={{position:'absolute',left:0,top:0,bottom:0,width:`${pct}%`,backgroundColor:theme.surfaceMuted}}/>:null}
                 <View style={{flexDirection:'row',justifyContent:'space-between'}}>
-                  <Text style={{color:theme.text,fontWeight:mine?'800':'600'}}>{o.text}</Text>
-                  {voted?<Text style={{color:theme.muted,fontWeight:'700'}}>{pct}%</Text>:null}
+                  <Text style={{color:theme.text,fontSize:15,fontWeight:mine?'800':'700'}}>{o.text}</Text>
+                  {voted?<Text style={{color:theme.text,fontSize:15,fontWeight:'700'}}>{pct}%</Text>:null}
                 </View></Pressable>; })}
-            <Text style={{color:theme.muted,fontSize:13}}>{(post.poll.options??[]).reduce((a,x)=>a+num(x?.votes),0)} votos</Text>
+            <Text style={{color:theme.muted,fontSize:15}}>{(post.poll.options??[]).reduce((a,x)=>a+num(x?.votes),0)} votos</Text>
           </View>:null}
           {post.quotePostId?(()=>{ const q=(state.allPosts??[]).find(x=>x?.id===post.quotePostId);
             if(!q) return <View style={{backgroundColor:theme.surface,borderRadius:16,padding:16,marginTop:12}}>
               <Text style={{color:theme.muted}}>Post citado não está mais disponível.</Text></View>;
             return <Pressable onPress={()=>safePush(`/post/${encodeURIComponent(q.id)}`)}
-              style={{backgroundColor:theme.surface,borderRadius:16,padding:16,marginTop:12,gap:4}}>
+              style={{backgroundColor:'transparent',borderWidth:1,borderColor:theme.border,borderRadius:16,padding:12,marginTop:12,gap:4}}>
               <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
                 <Avatar user={q.author??null} size={24}/>
                 <Text numberOfLines={1} style={{color:theme.text,fontWeight:'700',fontSize:14,flexShrink:1}}>{q.author?.name??'Scorp'}</Text>
                 {q.author?<Seals user={q.author}/>:null}
                 <Text numberOfLines={1} style={{color:theme.muted,fontSize:13,flexShrink:1}}>@{q.author?.username??''}</Text></View>
-              {q.text?<Text style={{color:theme.text,fontSize:14.5,lineHeight:20}} numberOfLines={4}>{q.text}</Text>:null}
+              {q.text?<Text style={{color:theme.text,fontSize:15,lineHeight:20}} numberOfLines={4}>{q.text}</Text>:null}
               {q.videoUrl?<FeedVideo url={q.videoUrl} poster={q.imageUrl} postId={q.id}/>
                 :q.imageUrl?<Pressable onPress={()=>{ if(!modal) setLightbox(q.imageUrl??null); }}><Image source={{uri:q.imageUrl}} style={{width:'100%',aspectRatio:16/9,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>:null}
             </Pressable>; })():null}
-          {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',height:44,marginTop:4}}>
+          {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',height:40,marginTop:2}}>
             {action(<MessageCircle size={19} color={theme.muted}/>,num(post.comments),openPost,'Comentar')}
             {action(<Repeat2 size={20} color={reposted?'#1FA37A':theme.muted}/>,reposts,()=>openModal('repost'),'Repostar')}
             {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}

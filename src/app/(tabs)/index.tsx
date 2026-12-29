@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Bell } from 'lucide-react-native';
+import { ArrowUp, Bell } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PostCard } from '@/components/PostCard';
 import { SpaceSheet } from '@/components/SpaceSheet';
@@ -166,10 +166,11 @@ export default function Home() {
       <Pressable onPress={showNew} accessibilityRole="button"
         accessibilityLabel={`Mostrar ${newCount} ${newCount === 1 ? 'post novo' : 'posts novos'}`}
         style={({ pressed }) => ({ backgroundColor: theme.publish, borderRadius: 999,
-          paddingHorizontal: 18, paddingVertical: 10, opacity: pressed ? 0.8 : 1,
+          height: 36, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 6,
+          opacity: pressed ? 0.8 : 1,
           elevation: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8,
           shadowOffset: { width: 0, height: 3 } })}>
-        <Text style={{ color: theme.publishText, fontWeight: '700', fontSize: 14 }}>
+        <ArrowUp size={16} color={theme.publishText}/><Text style={{ color: theme.publishText, fontWeight: '700', fontSize: 14 }}>
           Mostrar {newCount} {newCount === 1 ? 'post' : 'posts'}</Text>
       </Pressable>
     </View> : null}

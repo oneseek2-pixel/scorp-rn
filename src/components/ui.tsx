@@ -46,7 +46,7 @@ export function ScorpArt({height=92}:{height?:number}){
     <Logo size={40}/>
   </View>;
 }
-export function Avatar({user,size=42,onPress}:{user?:User|null;size?:number;onPress?:()=>void}){
+export function Avatar({user,size=40,onPress}:{user?:User|null;size?:number;onPress?:()=>void}){
   const {theme}=useTheme(); const [failedUrl,setFailedUrl]=useState<string|null>(null);
   const failed=!!user?.avatarUrl&&failedUrl===user.avatarUrl;
   // dourado: quadrado bordas arredondadas (28%); demais bolota redonda
@@ -176,7 +176,7 @@ function SkeletonBlock({style,delay=0}:{style:any;delay?:number}){
 export function SkeletonPosts({count=3}:{count?:number}){
   return <View>{Array.from({length:count}).map((_,i)=>(
     <View key={i} style={{flexDirection:'row',gap:12,padding:spacing.lg}}>
-      <SkeletonBlock delay={i*140} style={{width:48,height:48,borderRadius:24}}/>
+      <SkeletonBlock delay={i*140} style={{width:40,height:40,borderRadius:20}}/>
       <View style={{flex:1,gap:8}}>
         <SkeletonBlock delay={i*140+60} style={{height:13,width:'55%',borderRadius:7}}/>
         <SkeletonBlock delay={i*140+120} style={{height:13,width:'92%',borderRadius:7}}/>

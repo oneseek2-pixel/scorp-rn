@@ -63,15 +63,15 @@ export default function Compor(){
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',padding:spacing.lg}}>
       <Pressable onPress={close} hitSlop={10} accessibilityLabel="Fechar composer"><X size={26} color={theme.text}/></Pressable>
       <Pressable onPress={publish} disabled={busy||(!text.trim()&&!media)}
-        style={{backgroundColor:theme.publish,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:24,opacity:!text.trim()&&!media?0.45:1}}>
+        style={{backgroundColor:theme.publish,borderRadius:radius.pill,height:36,paddingHorizontal:20,alignItems:'center',justifyContent:'center',opacity:!text.trim()&&!media?0.45:1}}>
         {busy?<ActivityIndicator color={theme.publishText}/>:<Text style={{color:theme.publishText,fontWeight:'800'}}>Publicar</Text>}
       </Pressable>
     </View>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:40}}>
     <View style={{flexDirection:'row',gap:12,paddingHorizontal:spacing.lg}}>
-      <Avatar user={state.me}/>
+      <Avatar user={state.me} size={40}/>
       <TextInput value={text} onChangeText={setText} placeholder="O que está acontecendo?" placeholderTextColor={theme.faint}
-        multiline autoFocus maxLength={280} style={{flex:1,color:theme.text,fontSize:18,lineHeight:24,minHeight:120,textAlignVertical:'top'}}/>
+        multiline autoFocus maxLength={280} style={{flex:1,color:theme.text,fontSize:20,lineHeight:25,minHeight:120,textAlignVertical:'top'}}/>
     </View>
     {quoted?<View style={{marginHorizontal:spacing.lg,marginTop:12,backgroundColor:theme.surface,borderRadius:16,padding:16,gap:4}}>
       <Text style={{color:theme.muted,fontSize:13,fontWeight:'700'}}>Citando @{quoted.author.username}</Text>
@@ -80,13 +80,13 @@ export default function Compor(){
       {pollOpts.map((o,i)=><View key={i} style={{flexDirection:'row',gap:8,alignItems:'center'}}>
         <TextInput value={o} placeholder={`Opção ${i+1}`} maxLength={60}
           onChangeText={v=>setPollOpts(pollOpts.map((x,j)=>j===i?v:x))} placeholderTextColor={theme.faint}
-          style={{flex:1,backgroundColor:theme.input,color:theme.text,borderRadius:12,paddingHorizontal:16,height:46,fontSize:15}}/>
+          style={{flex:1,backgroundColor:'transparent',borderWidth:1,borderColor:theme.border,color:theme.text,borderRadius:12,paddingHorizontal:16,height:52,fontSize:15}}/>
         {pollOpts.length>2?<Pressable hitSlop={8} accessibilityLabel={`Remover opção ${i+1}`}
           onPress={()=>setPollOpts(pollOpts.filter((_,j)=>j!==i))}>
           <X size={19} color={theme.muted}/></Pressable>:null}
       </View>)}
       {pollOpts.length<4?<Pressable onPress={()=>setPollOpts([...pollOpts,''])}>
-        <Text style={{color:theme.text,fontWeight:'700'}}>Adicionar opção</Text></Pressable>:null}
+        <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>Adicionar opção</Text></Pressable>:null}
     </View>:null}
     {media?<View style={{marginHorizontal:spacing.lg,marginTop:8}}>
       {media.type==='image'
@@ -97,15 +97,15 @@ export default function Compor(){
         <X size={18} color="#fff"/></Pressable>
     </View>:null}
     <View style={{flexDirection:'row',alignItems:'center',gap:16,paddingHorizontal:spacing.xl,paddingTop:16}}>
-      <Pressable onPress={()=>pick('image')} hitSlop={8} accessibilityLabel="Anexar foto"><ImagePlus size={24} color={theme.text}/></Pressable>
-      <Pressable onPress={()=>pick('video')} hitSlop={8} accessibilityLabel="Anexar vídeo curto"><Clapperboard size={24} color={theme.text}/></Pressable>
+      <Pressable onPress={()=>pick('image')} hitSlop={8} accessibilityLabel="Anexar foto"><ImagePlus size={20} color={theme.text}/></Pressable>
+      <Pressable onPress={()=>pick('video')} hitSlop={8} accessibilityLabel="Anexar vídeo curto"><Clapperboard size={20} color={theme.text}/></Pressable>
       <Pressable onPress={()=>setPollOn(!pollOn)} hitSlop={8} accessibilityLabel="Adicionar enquete">
-        <BarChart3 size={24} color={pollOn?theme.text:theme.muted}/></Pressable>
+        <BarChart3 size={20} color={pollOn?theme.text:theme.muted}/></Pressable>
       <Pressable hitSlop={8} accessibilityLabel="Inserir código"
         onPress={()=>setText(v=>(v?v.replace(/\s+$/,'')+'\n\n':'')+'```\n\n```')}>
-        <Code2 size={24} color={theme.text}/></Pressable>
+        <Code2 size={20} color={theme.text}/></Pressable>
       <Pressable onPress={()=>router.push('/artigo-editor' as any)} hitSlop={8} accessibilityLabel="Escrever artigo">
-        <FileText size={24} color={theme.text}/></Pressable>
+        <FileText size={20} color={theme.text}/></Pressable>
       <Text style={{flex:1,color:theme.faint,textAlign:'right'}}>{text.length}/280</Text>
     </View>
     <View style={{paddingHorizontal:spacing.xl,paddingTop:16,gap:12}}>
@@ -171,7 +171,7 @@ export default function Compor(){
         </Pressable>
         <Pressable disabled={busy} accessibilityRole="button"
           onPress={()=>{ setDiscardOpen(false); safeBack(); }}
-          style={{backgroundColor:theme.surfaceMuted,borderRadius:radius.pill,height:50,
+          style={{backgroundColor:'transparent',borderWidth:1,borderColor:theme.border,borderRadius:radius.pill,height:50,
             alignItems:'center',justifyContent:'center'}}>
           <Text style={{color:theme.danger,fontWeight:'700',fontSize:15}}>Descartar</Text>
         </Pressable>
