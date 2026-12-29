@@ -1,0 +1,337 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { useVideoPlayer, VideoView } from 'expo-video';
+import { Maximize2, Minimize2, Pause, Play, Volume2, VolumeX } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { playableVideoUri } from '@/api/videoSource';
+
+/**
+ * Player de vídeo próprio da Scorp (código-fonte, jeito do vídeo de
+ * referência): toque no vídeo pausa/toca, botão central quando
+ * pausado, progresso fino tocável (seek), tempo atual/total, mudo e
+ * tela cheia PRÓPRIA (modal da Scorp com estes mesmos controles).
+ *
+ * NENHUM controle nativo do celular: `nativeControls={false}`,
+ * `showsTimecodes={false}`, `controllerAutoShow={false}` e o
+ * fullscreen nativo fica desligado (`fullscreenOptions.enable=false`
+ * e nada de `enterFullscreen`) — no expo-video o fullscreen nativo
+ * sempre traz os controles do sistema, que era a queixa do Ítalo na
+ * pré-visualização. A tela cheia aqui é um Modal nosso com o mesmo
+ * player (mesma instância: não reinicia nem perde o tempo).
+ *
+ * Usado em feed/detalhe (via FeedVideo), curtos, chat e prévia do
+ * compositor. Só um vídeo toca por vez no app inteiro: ao dar play,
+ * os outros pausam.
+ */
+
+const pauseOthers = new Set<() => void>();
+
+function fmtTime(sec: number): string {
+  const s = typeof sec === 'number' && Number.isFinite(sec) && sec > 0 ? Math.floor(sec) : 0;
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}:${String(r).padStart(2, '0')}`;
+}
+
+export type ScorpVideoPlayerProps = {
+  url: string;
+  poster?: string;
+  /** Toca sozinho ao montar/ficar ativo (curtos, toque no feed). */
+  autoPlay?: boolean;
+  startMuted?: boolean;
+  loop?: boolean;
+  contentFit?: 'contain' | 'cover';
+  /** Curto fora da tela pausa; voltando, retoma se autoPlay. */
+  active?: boolean;
+  /** Folga embaixo dos controles (fileira de ações dos curtos). */
+  controlsBottom?: number;
+  onAspect?: (aspect: number) => void;
+  /** Dois toques (curtos: coração + curtir). Com isto, o toque único
+   *  espera ~280ms para não pausar no meio do toque duplo. */
+  onDoubleTap?: (x: number, y: number) => void;
+};
+
+export function ScorpVideoPlayer(props: ScorpVideoPlayerProps) {
+  const { url } = props;
+  const [src, setSrc] = useState<string | null>(
+    typeof url === 'string' && url && !url.startsWith('data:') ? url : null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    if (typeof url !== 'string' || !url) return;
+    playableVideoUri(url)
+      .then((u) => {
+        if (!alive) return;
+        // data: cru no player nativo pode derrubar o app: sem arquivo
+        // materializado, mostra indisponível em vez de tentar tocar.
+        if (typeof u === 'string' && u && !u.startsWith('data:')) setSrc(u);
+        else setFailed(true);
+      })
+      .catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; };
+  }, [url]);
+  if (failed || typeof url !== 'string' || !url) {
+    return (
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+        alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: '#000' }}>
+        <Text style={{ color: '#fff', fontWeight: '700', textAlign: 'center' }}>Vídeo indisponível</Text>
+      </View>
+    );
+  }
+  if (!src) {
+    return (
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+        alignItems: 'center', justifyContent: 'center', backgroundColor: '#000' }}>
+        {props.poster
+          ? <Image source={{ uri: props.poster }} contentFit="cover"
+              style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+          : null}
+        <ActivityIndicator color="#fff" size="large" />
+      </View>
+    );
+  }
+  return <ScorpVideoPlayerReady {...props} src={src} />;
+}
+
+function ScorpVideoPlayerReady({
+  src, poster, autoPlay = false, startMuted = false, loop = true,
+  contentFit = 'contain', active = true, controlsBottom = 0, onAspect, onDoubleTap,
+}: ScorpVideoPlayerProps & { src: string }) {
+  const insets = useSafeAreaInsets();
+  const [playing, setPlaying] = useState(autoPlay && active);
+  const [muted, setMuted] = useState(startMuted);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [current, setCurrent] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [barW, setBarW] = useState(0);
+  const lastTap = useRef(0);
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const player = useVideoPlayer(src, (p) => {
+    try {
+      p.loop = loop;
+      p.muted = startMuted;
+      p.timeUpdateEventInterval = 0.25;
+      if (autoPlay && active) {
+        pauseOthers.forEach((fn) => { try { fn(); } catch {} });
+        p.play();
+      }
+    } catch {}
+  });
+
+  // Só um vídeo tocando por vez no app inteiro.
+  useEffect(() => {
+    const pauseMe = () => { try { player.pause(); } catch {} };
+    pauseOthers.add(pauseMe);
+    return () => { pauseOthers.delete(pauseMe); };
+  }, [player]);
+
+  useEffect(() => {
+    const applySize = (w?: number, h?: number) => {
+      if (w && h && Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
+        try { onAspect?.(Math.min(2.4, Math.max(0.4, w / h))); } catch {}
+      }
+    };
+    try {
+      applySize(player.videoTrack?.size?.width, player.videoTrack?.size?.height);
+    } catch {}
+    const subs: { remove: () => void }[] = [];
+    try {
+      subs.push(
+        player.addListener('playingChange', ({ isPlaying }) => setPlaying(!!isPlaying)),
+        player.addListener('statusChange', ({ status }) => {
+          setLoading(status === 'loading');
+          setFailed(status === 'error');
+          try { if (player.duration > 0) setDuration(player.duration); } catch {}
+        }),
+        player.addListener('sourceLoad', ({ duration: d }) => {
+          if (typeof d === 'number' && d > 0) setDuration(d);
+        }),
+        player.addListener('timeUpdate', ({ currentTime }) => {
+          if (typeof currentTime === 'number' && Number.isFinite(currentTime)) setCurrent(currentTime);
+          try { if (player.duration > 0) setDuration(player.duration); } catch {}
+        }),
+        player.addListener('mutedChange', ({ muted: m }) => setMuted(!!m)),
+        player.addListener('videoTrackChange', ({ videoTrack }) =>
+          applySize(videoTrack?.size?.width, videoTrack?.size?.height)),
+      );
+    } catch {}
+    return () => subs.forEach((sub) => { try { sub?.remove(); } catch {} });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [player]);
+
+  // Curto que sai da tela pausa; o que entra toca (se autoPlay).
+  const firstActive = useRef(true);
+  useEffect(() => {
+    if (firstActive.current) { firstActive.current = false; return; }
+    try {
+      if (!active) player.pause();
+      else if (autoPlay) { pauseOthers.forEach((fn) => { try { fn(); } catch {} }); player.play(); }
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+
+  useEffect(() => () => { if (tapTimer.current) clearTimeout(tapTimer.current); }, []);
+
+  const play = () => {
+    try {
+      pauseOthers.forEach((fn) => { try { fn(); } catch {} });
+      player.play();
+    } catch {}
+  };
+  const toggle = () => {
+    try { if (player.playing) player.pause(); else play(); } catch {}
+  };
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    // eslint-disable-next-line react-hooks/immutability -- player do expo-video é mutável
+    try { player.muted = next; } catch {}
+  };
+  const seekTo = (ratio: number) => {
+    try {
+      const d = player.duration > 0 ? player.duration : duration;
+      if (!(d > 0)) return;
+      const t = Math.min(d, Math.max(0, ratio * d));
+      // eslint-disable-next-line react-hooks/immutability -- seek do expo-video é setar currentTime
+      player.currentTime = t;
+      setCurrent(t);
+    } catch {}
+  };
+
+  const onTapSurface = (e: any) => {
+    if (failed) { try { player.replay(); } catch {} return; }
+    if (!onDoubleTap) { toggle(); return; }
+    const now = Date.now();
+    const x = typeof e?.nativeEvent?.locationX === 'number' ? e.nativeEvent.locationX : 0;
+    const y = typeof e?.nativeEvent?.locationY === 'number' ? e.nativeEvent.locationY : 0;
+    if (now - lastTap.current < 300) {
+      lastTap.current = 0;
+      if (tapTimer.current) { clearTimeout(tapTimer.current); tapTimer.current = null; }
+      try { onDoubleTap(x, y); } catch {}
+      return;
+    }
+    lastTap.current = now;
+    if (tapTimer.current) clearTimeout(tapTimer.current);
+    tapTimer.current = setTimeout(() => { tapTimer.current = null; toggle(); }, 300);
+  };
+
+  const ratio = duration > 0 ? Math.min(1, Math.max(0, current / duration)) : 0;
+
+  const surface = (inFullscreen: boolean) => (
+    <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000' }}>
+      {poster && !inFullscreen
+        ? <Image source={{ uri: poster }} contentFit="cover"
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+        : null}
+      <VideoView player={player}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+        contentFit={inFullscreen ? 'contain' : contentFit}
+        nativeControls={false} showsTimecodes={false} controllerAutoShow={false}
+        fullscreenOptions={{ enable: false }} surfaceType="textureView" />
+      {/* Toque no vídeo: pausa/toca (dois toques nos curtos = curtir) */}
+      <Pressable onPress={onTapSurface}
+        accessibilityLabel={playing ? 'Pausar vídeo' : 'Tocar vídeo'}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+          alignItems: 'center', justifyContent: 'center' }}>
+        {loading && !failed ? <ActivityIndicator color="#fff" size="large" /> : null}
+        {!playing && !loading && !failed
+          ? <View style={{ width: 64, height: 64, backgroundColor: 'rgba(0,0,0,0.55)',
+              borderRadius: 999, alignItems: 'center', justifyContent: 'center' }}>
+              <Play size={31} color="#fff" fill="#fff" style={{ marginLeft: 4 }} />
+            </View>
+          : null}
+        {failed
+          ? <View style={{ alignItems: 'center', gap: 8, padding: 16 }}>
+              <Text style={{ color: '#fff', fontWeight: '700', textAlign: 'center' }}>
+                Não deu para carregar o vídeo
+              </Text>
+              <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13 }}>Toque para tentar de novo</Text>
+            </View>
+          : null}
+      </Pressable>
+      {inFullscreen
+        ? <Pressable onPress={() => setFullscreen(false)} hitSlop={10}
+            accessibilityLabel="Sair da tela cheia"
+            style={{ position: 'absolute', top: insets.top + 10, right: 16,
+              backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, padding: 8 }}>
+            <Minimize2 size={20} color="#fff" />
+          </Pressable>
+        : null}
+      {/* Controles próprios: progresso fino tocável + tempo/mudo/tela cheia */}
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0,
+        bottom: inFullscreen ? insets.bottom : controlsBottom }}>
+        <Pressable
+          accessibilityLabel="Progresso do vídeo"
+          onLayout={(e) => {
+            const w = e?.nativeEvent?.layout?.width;
+            if (typeof w === 'number' && w > 0) setBarW(w);
+          }}
+          onPressIn={(e) => {
+            const x = e?.nativeEvent?.locationX;
+            if (barW > 0 && typeof x === 'number') seekTo(x / barW);
+          }}
+          style={{ height: 18, justifyContent: 'center', paddingHorizontal: 12 }}>
+          <View style={{ height: 3, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.3)' }}>
+            <View style={{ width: `${Math.round(ratio * 100)}%`, height: 3,
+              borderRadius: 999, backgroundColor: '#fff' }} />
+          </View>
+          <View pointerEvents="none" style={{ position: 'absolute',
+            left: 12 + Math.max(0, (barW - 24) * ratio) - 5, width: 10, height: 10,
+            borderRadius: 999, backgroundColor: '#fff' }} />
+        </Pressable>
+        <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: 6,
+          paddingHorizontal: 8, paddingBottom: 6 }}>
+          <Pressable onPress={toggle} hitSlop={8}
+            accessibilityLabel={playing ? 'Pausar vídeo' : 'Tocar vídeo'}
+            style={{ backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, padding: 7 }}>
+            {playing
+              ? <Pause size={16} color="#fff" fill="#fff" />
+              : <Play size={16} color="#fff" fill="#fff" style={{ marginLeft: 2 }} />}
+          </Pressable>
+          <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700',
+            fontVariant: ['tabular-nums'],
+            textShadowColor: 'rgba(0,0,0,0.65)', textShadowOffset: { width: 0, height: 1 },
+            textShadowRadius: 3 }}>
+            {fmtTime(current)} / {fmtTime(duration)}
+          </Text>
+          <View style={{ flex: 1 }} />
+          <Pressable onPress={toggleMute} hitSlop={8}
+            accessibilityLabel={muted ? 'Ativar som' : 'Silenciar'}
+            style={{ backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, padding: 7 }}>
+            {muted ? <VolumeX size={16} color="#fff" /> : <Volume2 size={16} color="#fff" />}
+          </Pressable>
+          <Pressable onPress={() => setFullscreen(!inFullscreen)} hitSlop={8}
+            accessibilityLabel={inFullscreen ? 'Sair da tela cheia' : 'Vídeo em tela cheia'}
+            style={{ backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, padding: 7 }}>
+            {inFullscreen
+              ? <Minimize2 size={16} color="#fff" />
+              : <Maximize2 size={16} color="#fff" />}
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+
+  return (
+    <>
+      {fullscreen
+        ? <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000' }}>
+            {poster
+              ? <Image source={{ uri: poster }} contentFit="cover"
+                  style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+              : null}
+          </View>
+        : surface(false)}
+      <Modal visible={fullscreen} transparent={false} animationType="fade"
+        onRequestClose={() => setFullscreen(false)} statusBarTranslucent>
+        <View style={{ flex: 1, backgroundColor: '#000' }}>
+          {fullscreen ? surface(true) : null}
+        </View>
+      </Modal>
+    </>
+  );
+}

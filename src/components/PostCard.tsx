@@ -79,7 +79,7 @@ function GlassSheet({visible,onClose,children}:
  * Deslizar p/ curtir (direita) / repostar (esquerda) só no app,
  * configurável em Configurações, com caixinha atrás mostrando o ícone.
  */
-export function PostCard({post,onActionError,feed=false}:{post:Post;onActionError?:(m:string)=>void;feed?:boolean}){
+export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post;onActionError?:(m:string)=>void;feed?:boolean;detail?:boolean}){
   const {theme,swipeGestures,hideFeedMetrics}=useTheme(); const {state,refresh}=useAppState();
   // Um modal por vez: menu/compartilhar/repostar/confirmação são o
   // mesmo estado; a foto cheia nunca abre junto com uma folha.
@@ -222,7 +222,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
                   <Image source={{uri:m.url}} onError={()=>setBrokenMedia(s=>new Set(s).add(m.url))} style={{width:'100%',aspectRatio:(post.media??[]).filter(x=>x?.type==='image'&&!!x.url).length>1?1:16/10,backgroundColor:theme.surface}} contentFit="cover"/>
                 </Pressable>))}
             </View>:null}
-          {!isArticle(post)&&post.videoUrl?<FeedVideo url={post.videoUrl} poster={post.imageUrl} postId={post.id}/>:null}
+          {!isArticle(post)&&post.videoUrl?<FeedVideo url={post.videoUrl} poster={post.imageUrl} postId={post.id} autoMount={detail}/>:null}
           {post.poll?<View style={{gap:8,marginTop:12}}>
             {(post.poll.options??[]).map(o=>{ const total=(post.poll!.options??[]).reduce((a,x)=>a+num(x?.votes),0);
               const pct=total?Math.round(num(o.votes)/total*100):0; const mine=voted===o.id;
@@ -254,13 +254,24 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
                 :q.imageUrl?<Pressable onPress={()=>{ if(!modal) setLightbox(q.imageUrl??null); }}><Image source={{uri:q.imageUrl}} style={{width:'100%',aspectRatio:16/9,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>:null}
             </Pressable>; })():null}
           {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',height:38,marginTop:2}}>
-            {action(<MessageCircle size={18} color={theme.muted}/>,num(post.comments),openPost,'Comentar')}
-            {action(<Repeat2 size={20} color={reposted?theme.text:theme.muted}/>,reposts,()=>openModal('repost'),'Repostar')}
-            {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
-            {action(<Animated.View style={heartAnim}><Heart size={18} color={liked?likeColor:theme.muted} fill={liked?likeColor:'transparent'}/></Animated.View>,likes,doLike,liked?'Descurtir':'Curtir')}
-            {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
-            {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,null,doSave,saved?'Remover dos salvos':'Salvar',true)}
-            {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>{ setLightbox(null); setModal(null); setShareOpen(true); },'Compartilhar',true)}
+            {/* Vídeo: botões embaixo na ordem curtir, comentar, repostar, compartilhar (salvar por último). */}
+            {post.videoUrl?<>
+              {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
+              {action(<Animated.View style={heartAnim}><Heart size={18} color={liked?likeColor:theme.muted} fill={liked?likeColor:'transparent'}/></Animated.View>,likes,doLike,liked?'Descurtir':'Curtir')}
+              {action(<MessageCircle size={18} color={theme.muted}/>,num(post.comments),openPost,'Comentar')}
+              {action(<Repeat2 size={20} color={reposted?theme.text:theme.muted}/>,reposts,()=>openModal('repost'),'Repostar')}
+              {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>{ setLightbox(null); setModal(null); setShareOpen(true); },'Compartilhar',true)}
+              {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
+              {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,null,doSave,saved?'Remover dos salvos':'Salvar',true)}
+            </>:<>
+              {action(<MessageCircle size={18} color={theme.muted}/>,num(post.comments),openPost,'Comentar')}
+              {action(<Repeat2 size={20} color={reposted?theme.text:theme.muted}/>,reposts,()=>openModal('repost'),'Repostar')}
+              {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
+              {action(<Animated.View style={heartAnim}><Heart size={18} color={liked?likeColor:theme.muted} fill={liked?likeColor:'transparent'}/></Animated.View>,likes,doLike,liked?'Descurtir':'Curtir')}
+              {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
+              {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,null,doSave,saved?'Remover dos salvos':'Salvar',true)}
+              {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>{ setLightbox(null); setModal(null); setShareOpen(true); },'Compartilhar',true)}
+            </>}
           </View>:null}
         </View>
       </Animated.View>

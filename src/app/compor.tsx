@@ -96,7 +96,7 @@ export default function Compor(){
     {media?<View style={{marginHorizontal:spacing.lg,marginTop:8}}>
       {media.type==='image'
         ?<Image source={{uri:media.uri}} style={{width:'100%',aspectRatio:16/10,borderRadius:16,backgroundColor:theme.surface}} contentFit="cover"/>
-        :<FeedVideo url={media.uri} inline/>}
+        :<FeedVideo url={media.uri} inline autoMount/>}
       <Pressable onPress={()=>setMedia(null)} hitSlop={8}
         style={{position:'absolute',top:10,right:10,backgroundColor:'rgba(0,0,0,0.6)',borderRadius:999,padding:8}}>
         <X size={18} color="#fff"/></Pressable>

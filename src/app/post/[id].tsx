@@ -76,7 +76,7 @@ export default function PostAberto(){
         {parent?<><Text style={{color:theme.muted,fontSize:13,fontWeight:'700',paddingHorizontal:spacing.lg,paddingTop:12}}>
           Respondendo a @{parent.author.username}</Text>
           <PostCard post={parent} onActionError={setNotice}/></>:null}
-        <PostCard post={post} onActionError={setNotice}/>
+        <PostCard post={post} onActionError={setNotice} detail/>
         <View style={{paddingHorizontal:spacing.lg,paddingTop:12,gap:12,paddingBottom:16}}>
           {post.createdAt?<Text style={{color:theme.muted,fontSize:13.5}}>{fullDate(post.createdAt)}</Text>:null}
           <View style={{flexDirection:'row',flexWrap:'wrap',gap:16}}>

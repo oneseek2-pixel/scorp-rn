@@ -6,10 +6,9 @@ import {
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { safeBack, safePush, safePushAfterClose } from '@/state/nav';
 import {
-  ChevronLeft, Heart, MessageCircle, Pause, Play, Repeat2, Volume2, VolumeX,
+  ChevronLeft, Heart, MessageCircle, Repeat2,
   Share as ShareIcon,
 } from 'lucide-react-native';
-import { useVideoPlayer, VideoView } from 'expo-video';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
@@ -18,7 +17,7 @@ import Animated, {
 import { Avatar, EmptyState, GlassSheetSurface, Seals, useModalMounted } from '@/components/ui';
 import { ShareSheet } from '@/components/ShareSheet';
 import { createPost, likePost, postShareUrl, repostPost, toggleFollow } from '@/api/client';
-import { playableVideoUri } from '@/api/videoSource';
+import { ScorpVideoPlayer } from '@/components/ScorpVideoPlayer';
 import { useAppState } from '@/state/AppState';
 import type { ShortVideo } from '@/api/types';
 import { spacing, useTheme } from '@/theme';
@@ -27,7 +26,8 @@ import { spacing, useTheme } from '@/theme';
  * Só vídeos curtos, igual ao site: fullscreen de verdade sem borda
  * (cover), deslizar passa de um para outro, dois toques = coração
  * pulsando e encaixando no ponto do toque (sem círculo), um toque
- * pausa/toca. Autor/legenda embaixo e botões de ação EMBAIXO, em
+ * pausa/toca no player próprio (progresso fino, tempo, mudo,
+ * tela cheia própria, sem controle nativo do celular). Autor/legenda embaixo e botões de ação EMBAIXO, em
  * fileira horizontal (curtir, comentar, repost, compartilhar) numa
  * pill sobre o vídeo, sem cobrir a legenda nem os controles.
  * Comentários abrem em folha de vidro transparente (leve desfoque, sem contorno, cor do tema), um modal
@@ -82,69 +82,6 @@ function GlassSheet({ visible, onClose, children }: {
   );
 }
 
-function ShortPlayer({ url, active, playingRef }: {
-  url: string; active: boolean;
-  playingRef: React.MutableRefObject<{ toggle: () => void; setMuted: (m: boolean) => void; progress: () => number } | null>;
-}) {
-  const [src, setSrc] = useState<string | null>(
-    typeof url === 'string' && url && !url.startsWith('data:') ? url : null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    if (typeof url !== 'string' || !url) return;
-    playableVideoUri(url)
-      .then((u) => {
-        if (!alive) return;
-        // data: cru no player nativo pode derrubar o app: sem arquivo
-        // materializado, mostra indisponível em vez de tentar tocar.
-        if (typeof u === 'string' && u && !u.startsWith('data:')) setSrc(u);
-        else setFailed(true);
-      })
-      .catch(() => { if (alive) setFailed(true); });
-    return () => { alive = false; };
-  }, [url]);
-  if (failed || typeof url !== 'string' || !url) {
-    return (
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#8B8F98' }}>Vídeo indisponível</Text>
-      </View>
-    );
-  }
-  if (!src) {
-    return (
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color="#fff" size="large" />
-      </View>
-    );
-  }
-  return <ShortPlayerReady src={src} active={active} playingRef={playingRef} />;
-}
-
-function ShortPlayerReady({ src, active, playingRef }: {
-  src: string; active: boolean;
-  playingRef: React.MutableRefObject<{ toggle: () => void; setMuted: (m: boolean) => void; progress: () => number } | null>;
-}) {
-  const player = useVideoPlayer(src, (p) => {
-    try { p.loop = true; if (active) p.play(); } catch {}
-  });
-  useEffect(() => {
-    try { if (active) player.play(); else player.pause(); } catch {}
-  }, [active, player]);
-  useEffect(() => {
-    playingRef.current = {
-      toggle: () => { try { if (player.playing) player.pause(); else player.play(); } catch {} },
-      setMuted: (m: boolean) => { try { player.muted = m; } catch {} },
-      progress: () => { try { return player.duration > 0 ? Math.min(1, player.currentTime / player.duration) : 0; } catch { return 0; } },
-    };
-    return () => { playingRef.current = null; };
-  }, [player, playingRef]);
-  return (
-    <VideoView player={player}
-      style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-      contentFit="cover" nativeControls={false} surfaceType="textureView" />
-  );
-}
-
 function ShortItem({ item, height, active, near, onComments, onShare }: {
   item: ShortVideo; height: number; active: boolean; near: boolean;
   onComments: (item: ShortVideo) => void; onShare: (item: ShortVideo) => void;
@@ -159,17 +96,11 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
   const [likes, setLikes] = useState(num(item?.likes));
   const [reposted, setReposted] = useState(!!item?.reposted);
   const [reposts, setReposts] = useState(num(item?.reposts));
-  const [paused, setPaused] = useState(false);
-  const [muted, setMuted] = useState(false);
-  const [prog, setProg] = useState(0);
   const [followOverride, setFollowOverride] = useState<{ userId: string; value: boolean } | null>(null);
   const followingDerived = !!state.me && !!authorId
     && (state.followEdges?.[state.me.id] ?? []).includes(authorId);
   const following = followOverride && authorId && followOverride.userId === authorId
     ? followOverride.value : followingDerived;
-  const playerRef = useRef<{ toggle: () => void; setMuted: (m: boolean) => void; progress: () => number } | null>(null);
-  const lastTap = useRef(0);
-  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const busyRef = useRef<Set<string>>(new Set());
   const [heartAt, setHeartAt] = useState<{ x: number; y: number } | null>(null);
   const heartScale = useSharedValue(0);
@@ -180,13 +111,6 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
   }));
   const railHeart = useSharedValue(1);
   const railHeartAnim = useAnimatedStyle(() => ({ transform: [{ scale: railHeart.value }] }));
-
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- volta a tocar ao ficar ativo
-  useEffect(() => { if (active) setPaused(false); }, [active]);
-  useEffect(() => () => { if (tapTimer.current) clearTimeout(tapTimer.current); }, []);
-  useEffect(() => { if (!active) return; const id = setInterval(() => {
-    try { setProg(playerRef.current?.progress() ?? 0); } catch {} }, 250);
-    return () => clearInterval(id); }, [active]);
 
   /** Uma ação por vez por botão: toque duplo não alterna duas vezes. */
   const once = async (key: string, fn: () => Promise<void>) => {
@@ -223,26 +147,6 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
     );
   };
 
-  const onTapVideo = (e: any) => {
-    const now = Date.now();
-    const x = num(e?.nativeEvent?.locationX);
-    const y = num(e?.nativeEvent?.locationY);
-    if (now - lastTap.current < 300) {
-      lastTap.current = 0;
-      if (tapTimer.current) { clearTimeout(tapTimer.current); tapTimer.current = null; }
-      burstHeart(x, y);
-      doLike(true);
-      return;
-    }
-    lastTap.current = now;
-    if (tapTimer.current) clearTimeout(tapTimer.current);
-    tapTimer.current = setTimeout(() => {
-      tapTimer.current = null;
-      try { playerRef.current?.toggle(); } catch {}
-      setPaused((p) => !p);
-    }, 300);
-  };
-
   const isMe = !!state.me && !!authorId && authorId === state.me.id;
   const openProfile = () => { if (username) safePush(`/perfil/${encodeURIComponent(username)}`); };
   // Botão da fileira de baixo: transparente sobre o vídeo, rótulo embaixo.
@@ -265,22 +169,16 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
             style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
         : null}
       {item?.videoUrl && near
-        ? <ShortPlayer url={item.videoUrl} active={active} playingRef={playerRef} />
+        ? <ScorpVideoPlayer url={item.videoUrl} poster={item.posterUrl}
+            autoPlay active={active} contentFit="cover"
+            controlsBottom={insets.bottom + 88}
+            onDoubleTap={(x, y) => { burstHeart(x, y); doLike(true); }} />
         : null}
       {!item?.videoUrl
         ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: '#8B8F98' }}>Vídeo indisponível</Text>
           </View>
         : null}
-      <Pressable onPress={onTapVideo}
-        accessibilityLabel={paused ? 'Tocar vídeo' : 'Pausar vídeo'}
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-        {paused && active
-          ? <View style={{ backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, padding: 16 }}>
-              <Play size={34} color="#fff" fill="#fff" />
-            </View>
-          : null}
-      </Pressable>
       {heartAt
         ? <Animated.View pointerEvents="none"
             style={[{
@@ -290,27 +188,11 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
             <Heart size={72} color={likeColor} fill={likeColor} strokeWidth={1.4} />
           </Animated.View>
         : null}
-      <View style={{ position: 'absolute', top: insets.top + 10, right: 16, flexDirection: 'row', gap: 8 }}>
-        <Pressable hitSlop={8} accessibilityLabel={paused ? 'Tocar vídeo' : 'Pausar vídeo'}
-          onPress={() => { try { playerRef.current?.toggle(); } catch {} setPaused(!paused); }}
-          style={{ backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 999, padding: 8 }}>
-          {paused ? <Play size={20} color="#fff" fill="#fff" /> : <Pause size={20} color="#fff" fill="#fff" />}
-        </Pressable>
-        <Pressable hitSlop={8} accessibilityLabel={muted ? 'Ativar som' : 'Silenciar'}
-          onPress={() => { const m = !muted; setMuted(m); try { playerRef.current?.setMuted(m); } catch {} }}
-          style={{ backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 999, padding: 8 }}>
-          {muted ? <VolumeX size={20} color="#fff" /> : <Volume2 size={20} color="#fff" />}
-        </Pressable>
-      </View>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3,
-        backgroundColor: 'rgba(255,255,255,0.25)' }}>
-        <View style={{ width: `${Math.round(prog * 100)}%`, height: 3, backgroundColor: '#fff' }} />
-      </View>
-      {/* Autor + legenda acima da fileira de ações de baixo */}
+      {/* Autor + legenda acima dos controles do player e da fileira de ações */}
       <View pointerEvents="box-none" style={{
         position: 'absolute', left: 0, right: 0, bottom: 0,
         paddingLeft: spacing.lg, paddingRight: spacing.lg,
-        paddingBottom: insets.bottom + 92, gap: 10,
+        paddingBottom: insets.bottom + 152, gap: 10,
       }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ borderWidth: 2, borderColor: '#fff', borderRadius: 999 }}>
