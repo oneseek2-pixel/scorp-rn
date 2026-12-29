@@ -23,7 +23,7 @@ export const SETTINGS_META:SettingsMeta[]=[
   {key:'privacidade2',Icon:Lock,title:'Privacidade e chat',sub:'Conta privada, DMs e status'},
   {key:'seguranca2',Icon:ShieldCheck,title:'Segurança e criptografia',sub:'2FA, confirmação extra e sessões'},
   {key:'idioma',Icon:Globe,title:'Idioma e região',sub:'Português (Brasil)'},
-  {key:'exibicao',Icon:Palette,title:'Exibição e acessibilidade',sub:'Tema Cinza escuro, Preto ou Branco, gestos nos posts e métricas do feed'},
+  {key:'exibicao',Icon:Palette,title:'Exibição e acessibilidade',sub:'Tema Preto ou Branco, gestos nos posts e métricas do feed'},
   {key:'personalizacao',Icon:Palette,title:'Personalização',sub:'Tema, cor de destaque, coração Premium e tamanho do texto',href:'/personalizacao'},
   {key:'liquid-glass',Icon:Droplets,title:'Liquid Glass',sub:'Barra arredondada e botões de vidro — desativado por padrão'},
   {key:'lgpd',Icon:FileLock2,title:'Privacidade e seus dados (LGPD)',sub:'Exportar dados e consentimentos',href:'/lgpd'},
@@ -32,7 +32,7 @@ export const SETTINGS_META:SettingsMeta[]=[
 export const settingsMeta=(key:string)=>SETTINGS_META.find(s=>s.key===key);
 
 const THEME_LABELS:{key:ThemeName;label:string}[]=[
-  {key:'cinza',label:'Cinza escuro'},{key:'preto',label:'Preto'},{key:'branco',label:'Branco'}];
+  {key:'preto',label:'Preto'},{key:'branco',label:'Branco'}];
 
 /**
  * Design A (28/12): corpo das Configurações Preto de verdade, independente
@@ -173,7 +173,7 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
           <View style={{flexDirection:'row',gap:12,alignItems:'center'}}><Palette size={20} color={A.text}/>
             <Text style={{color:A.text,fontWeight:'700',fontSize:14.5}}>Tema</Text></View>
           <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>{THEME_LABELS.map(t=>{
-            const selected=themeName===t.key||(t.key==='cinza'&&themeName==='escuro');
+            const selected=themeName===t.key;
             return (
             <Pressable key={t.key} onPress={()=>setThemeName(t.key)} accessibilityRole="button"
               accessibilityLabel={`Tema ${t.label}`} accessibilityState={{selected}}

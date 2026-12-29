@@ -63,7 +63,7 @@ export default function TabsLayout(){
     </View>
   );
   return <View style={{flex:1,backgroundColor:theme.bg}}>
-    <Tabs tabBar={tabBar} screenOptions={{headerShown:false,tabBarShowLabel:false,freezeOnBlur:false,
+    <Tabs tabBar={tabBar} screenOptions={{headerShown:false,tabBarShowLabel:false,freezeOnBlur:true,
       tabBarActiveTintColor:theme.text,tabBarInactiveTintColor:theme.muted}}>
       <Tabs.Screen name="index" options={{title:'Página Inicial',tabBarIcon:icon(Home)}}/>
       <Tabs.Screen name="buscar" options={{title:'Explorar',tabBarIcon:icon(Search)}}/>

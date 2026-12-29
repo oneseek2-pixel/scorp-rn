@@ -26,7 +26,6 @@ const TEXT_SIZES: { key: TextSizeName; label: string }[] = [
   { key: 'grande', label: 'Grande' },
 ];
 const THEME_OPTIONS: { key: ThemeName; label: string }[] = [
-  { key: 'cinza', label: 'Cinza escuro' },
   { key: 'preto', label: 'Preto' },
   { key: 'branco', label: 'Branco' },
 ];
@@ -59,7 +58,7 @@ export default function Personalizacao() {
     </Pressable>);
   const themeCard = (key: ThemeName, name: string) => {
     const t = themes[key];
-    const selected = themeName === key || (key === 'cinza' && themeName === 'escuro');
+    const selected = themeName === key;
     return (
       <Pressable key={key} onPress={() => setThemeName(key)} accessibilityRole="button"
         accessibilityLabel={`Tema ${name}`} accessibilityState={{ selected }}

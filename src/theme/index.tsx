@@ -1,6 +1,6 @@
 /**
  * Design system centralizado da Scorp (regras do Italo 27-28/12, site atual).
- * Três temas: Cinza escuro, Preto de verdade e Branco. Botão primário
+ * Dois temas (00:13): só Preto e Branco; Cinza/Escuro antigos migram p/ Preto. Botão primário
  * BRANCO texto escuro nos escuros, PRETO texto branco no Branco — sem azul
  * no chrome (azul só no selo Premium e na cor de destaque escolhida).
  * Modal/sheet na cor do tema (theme.modal), fundo só escurecido de leve
@@ -50,7 +50,7 @@ export const themes: Record<ThemeName, Theme> = {
   // Regras 27-28/12: tres temas. Cinza escuro fundo #26292f elevado #2f333a;
   // Preto #000 modal #141518; Branco #fff elevado #f7f9fa. Botao primario
   // BRANCO texto escuro nos escuros, PRETO texto branco no Branco (sem azul).
-  cinza: { name:'cinza', dark:true, bg:'#26292F', surface:'#31363F', surfaceMuted:'#3B414B', modal:'#2F333A', text:'#FFFFFF', muted:'#B8BDC4', faint:'#8A9099', border:'#3A3F47', button:'#FFFFFF', buttonText:'#111111', publish:'#FFFFFF', publishText:'#111111', input:'#2F333A', skeleton:'#363B44', overlay:'rgba(0,0,0,0.48)', danger:'#F4212E', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#2F333A', accent:'#1D9BF0' },
+  cinza: { name:'preto', dark:true, bg:'#000000', surface:'#101114', surfaceMuted:'#1E2023', modal:'#141518', text:'#FFFFFF', muted:'#A3A3A3', faint:'#737373', border:'#262626', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#141414', skeleton:'#1A1A1A', overlay:'rgba(0,0,0,0.55)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#141414', accent:'#FFFFFF' }, // legado = Preto
   preto: { name:'preto', dark:true, bg:'#000000', surface:'#101114', surfaceMuted:'#1E2023', modal:'#141518', text:'#FFFFFF', muted:'#A3A3A3', faint:'#737373', border:'#262626', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#141414', skeleton:'#1A1A1A', overlay:'rgba(0,0,0,0.55)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#141414', accent:'#1D9BF0' },
   branco: { name:'branco', dark:false, bg:'#FFFFFF', surface:'#F7F9FA', surfaceMuted:'#E9EEF1', modal:'#FFFFFF', text:'#0F1419', muted:'#536471', faint:'#8A9099', border:'#EFF3F4', button:'#0F1419', buttonText:'#FFFFFF', publish:'#0F1419', publishText:'#FFFFFF', input:'#EFF3F4', skeleton:'#EBEBEB', overlay:'rgba(0,0,0,0.38)', danger:'#C62F3B', human:'#9333EA', tabIndicator:'#0F1419', logo:'#0F1419', verifiedBlue:'#1D9BF0', bannerEmpty:'#EFF3F4', accent:'#1D9BF0' },
   // legado: 'escuro' antigo = Preto de verdade
@@ -86,7 +86,7 @@ const isHeart = (v:string|null): v is HeartColorName => HEART_COLORS.some(c=>c.k
 const isTextSize = (v:string|null): v is TextSizeName => v==='pequeno'||v==='padrao'||v==='grande';
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [themeName, setName] = useState<ThemeName>('cinza');
+  const [themeName, setName] = useState<ThemeName>('preto');
   const [accentName, setAccent] = useState<AccentName>('neutro');
   const [heartColorName, setHeart] = useState<HeartColorName>('padrao');
   const [textSize, setText] = useState<TextSizeName>('padrao');
@@ -103,8 +103,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem('scorp.reduceAnimations'), AsyncStorage.getItem('scorp.swipeGestures'),
         AsyncStorage.getItem('scorp.hideFeedMetrics'), AsyncStorage.getItem('scorp.liquidGlass')]);
       // Migração: temas antigos preto/cinza viram Escuro (e grava o novo nome).
-      if (t==='branco'||t==='preto'||t==='cinza') setName(t);
-      else if (t==='escuro') { setName('cinza'); AsyncStorage.setItem('scorp.theme','cinza').catch(()=>{}); }
+      if (t==='branco'||t==='preto') setName(t);
+      else if (t==='cinza'||t==='escuro') { setName('preto');
+        AsyncStorage.setItem('scorp.theme','preto').catch(()=>{}); }
       if (isAccent(ac)) setAccent(ac);
       if (isHeart(hc)) setHeart(hc);
       if (isTextSize(ts)) setText(ts);
@@ -115,7 +116,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } catch {} finally { setReady(true); }
   })(); }, []);
   const value = useMemo<Ctx>(() => {
-    const base = themes[themeName]??themes.cinza;
+    const base = themes[themeName]??themes.preto;
     const accent = accentName==='neutro'?base.text:accentColor(accentName);
     return {
       // accent embutido no tema: theme.accent (@/#/links/destaques)
@@ -125,7 +126,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       heartColor: heartColorOf(heartColorName), heartColorName,
       textSize, textScale: TEXT_SCALES[textSize]??1, reduceAnimations,
       swipeGestures, hideFeedMetrics, liquidGlass,
-      setThemeName:(n)=>{ setName(n); AsyncStorage.setItem('scorp.theme',n).catch(()=>{}); },
+      setThemeName:(n)=>{ const v=n==='branco'?'branco':'preto'; setName(v); n=v; AsyncStorage.setItem('scorp.theme',n).catch(()=>{}); },
       setAccentName:(n)=>{ setAccent(n); AsyncStorage.setItem('scorp.accent',n).catch(()=>{}); },
       setHeartColorName:(n)=>{ setHeart(n); AsyncStorage.setItem('scorp.heartColor',n).catch(()=>{}); },
       setTextSize:(n)=>{ setText(n); AsyncStorage.setItem('scorp.textSize',n).catch(()=>{}); },
