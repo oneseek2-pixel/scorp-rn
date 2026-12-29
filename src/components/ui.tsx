@@ -9,15 +9,23 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepe
 import { radius, spacing, useTheme } from '@/theme';
 import type { User } from '@/api/types';
 
-/** Logo oficial "S" geométrico (favicon.svg do APK original, viewBox 340x440, fill #fff1e7). */
-export function Logo({size=30,color,cutColor}:{size?:number;color?:string;cutColor?:string}){
-  const {theme}=useTheme(); const fill=color??theme.logo; const cut=cutColor??(color?'#101317':theme.bg);
-  return <Svg width={size*0.773} height={size} viewBox="0 0 340 440" accessibilityLabel="Scorp">
-    <Path fill={fill} stroke={cut} strokeWidth={7} strokeLinejoin="bevel"
-      d="M 170 12 L 265 108 L 269 177 L 174 183 L 287 250 L 298 319 L 184 428 L 49 322 L 55 258 L 174 257 L 53 184 L 55 113 Z"/>
-    <Path fill="none" stroke={cut} strokeWidth={9} strokeLinecap="square"
-      d="M 174 82 L 174 183 L 269 177"/>
-    <Path fill="none" stroke={cut} strokeWidth={9} strokeLinecap="square" d="M 181 257 L 181 328"/>
+/** Logo Scorp: escorpião minimalista azul original (desenho próprio, sem marca alheia). */
+export function Logo({size=30,color}:{size?:number;color?:string;cutColor?:string}){
+  const fill=color??'#1DA1F2';
+  const s=(d:string,w:number)=><Path d={d} fill="none" stroke={fill} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"/>;
+  return <Svg width={size} height={size} viewBox="0 0 512 512" accessibilityLabel="Scorp">
+    {s('M215 360 175 425 147 455M270 375 245 430 217 458M325 365 320 425 292 452',26)}
+    {s('M360 315C445 300 470 205 420 130',46)}
+    {s('M420 130C395 95 355 80 322 94',40)}
+    {s('M165 300C115 285 85 255 78 215',34)}
+    {s('M78 215C50 185 48 145 72 118',30)}
+    {s('M78 215C105 190 112 155 100 125',28)}
+    {s('M190 335C140 345 105 330 88 300',30)}
+    {s('M88 300C60 285 45 255 55 228',26)}
+    {s('M88 300C112 282 120 255 112 232',24)}
+    <Path fill={fill} transform="rotate(-14 260 320)" d="M130 320a130 65 0 1 0 260 0a130 65 0 1 0-260 0"/>
+    <Path fill={fill} d="M292 118C310 78 338 62 362 78C372 104 356 132 330 138C312 140 298 132 292 118Z"/>
+    <Path fill={fill} d="M301 108a27 27 0 1 0 54 0a27 27 0 1 0-54 0"/>
   </Svg>;
 }
 export const TEAM_GOLD=['scorp','oscix']; // dourado SO time/empresa oficial; conta comum nunca

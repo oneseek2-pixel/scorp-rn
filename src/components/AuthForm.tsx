@@ -32,9 +32,7 @@ const C = { bg: '#000000', field: '#1C1C1C', text: '#FFFFFF', muted: '#A3A3A3',
 type FieldKey = 'name' | 'username' | 'identifier' | 'password' | 'birth' | 'terms';
 
 function LogoA({ size = 72 }: { size?: number }) {
-  return <View style={{ width: size, height: size, borderRadius: size * 0.28,
-    backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-    <Logo size={size * 0.62} color="#000000" cutColor="#FFFFFF" /></View>;
+  return <Logo size={size} />;
 }
 
 
