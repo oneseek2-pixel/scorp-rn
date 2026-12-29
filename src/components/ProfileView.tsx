@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Animated, FlatList, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
 import { safeBack, safePush } from '@/state/nav';
-import { Ban, Bell, BellRing, CalendarDays, Camera, ChevronDown, ChevronLeft, Flag, Info, Link2, MapPin, MessageCircle, MoreHorizontal, Search, Settings, Share as ShareIcon, Star, VolumeX } from 'lucide-react-native';
+import { Ban, Bell, BellRing, Briefcase, CalendarDays, Camera, ChevronDown, ChevronLeft, Clock, Eye, EyeOff, Flag, Info, Link2, MapPin, MessageCircle, MoreHorizontal, Search, Settings, Share as ShareIcon, Star, VolumeX, X } from 'lucide-react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isEmptyPost, reportPost, setProfileSticker, startConversation, toggleBlockUser, toggleFollow, toggleMuteUser, updateProfile, uploadMedia } from '@/api/client';
@@ -12,7 +12,7 @@ import type { Post, User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { Avatar, EmptyState, Logo, Seals, Sheet, SkeletonPosts, sealKind, sealTag } from './ui';
+import { Avatar, ConfirmSheet, Dropdown, EmptyState, Logo, Seals, Sheet, SkeletonPosts, sealKind, sealTag } from './ui';
 import { PostCard } from './PostCard';
 import { MediaFullscreen } from './MediaFullscreen';
 
@@ -81,7 +81,9 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   const [avatarPreview,setAvatarPreview]=useState<string|null>(null);
   const [bannerPreview,setBannerPreview]=useState<string|null>(null);
   const [location,setLocation]=useState(''); const [website,setWebsite]=useState('');
-  const [options,setOptions]=useState(false);
+  const [options,setOptions]=useState(false); const [unfollowOpen,setUnfollowOpen]=useState(false);
+  const [preview,setPreview]=useState(false); const [sugFollow,setSugFollow]=useState<Record<string,boolean>>({});
+  const [sugUnfollow,setSugUnfollow]=useState<{id:string;username:string}|null>(null);
   const [about,setAbout]=useState(false);
   const [stickerOpen,setStickerOpen]=useState(false);
   const [stickerHandle,setStickerHandle]=useState('');
@@ -113,7 +115,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
     </View>
     <View style={{paddingHorizontal:spacing.lg,gap:10}}>
       <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end',marginTop:-36}}>
-        <View style={{borderWidth:4,borderColor:theme.bg,borderRadius:44}}><Avatar size={80}/></View>
+        <View style={{borderWidth:4,borderColor:theme.bg,borderRadius:44}}><Avatar size={72}/></View>
         {!signedIn?<Pressable onPress={()=>safePush('/login')}
           style={{backgroundColor:theme.button,borderRadius:radius.pill,height:36,paddingHorizontal:16,justifyContent:'center'}}>
           <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:13.5}}>Entrar</Text></Pressable>:null}
@@ -196,10 +198,20 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
     catch(e:any){ setMsg(e?.message??'Não foi possível salvar a figurinha agora.'); }
     finally{ setBusy(false); }
   };
-  const field=(label:string,value:string,set:(v:string)=>void,ph:string)=>(
-    <View style={{gap:8}}><Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>{label}</Text>
-      <TextInput value={value} onChangeText={set} placeholder={ph} placeholderTextColor={theme.faint}
-        autoCapitalize="none" style={{backgroundColor:theme.input,color:theme.text,borderRadius:radius.md,paddingHorizontal:16,height:48,fontSize:15}}/></View>);
+  // Campo editar perfil (vídeo 0:04 B): caixa borda #333 raio 8,
+  // label 13 muted dentro, valor 16, contador 13 muted embaixo à direita.
+  const field=(label:string,value:string,set:(v:string)=>void,ph:string,max=0,multiline=false)=>(
+    <View style={{gap:4}}>
+      <View style={{borderWidth:1,borderColor:theme.dark?'#333639':theme.border,borderRadius:8,
+        paddingHorizontal:12,paddingTop:8,paddingBottom:multiline?8:6,minHeight:multiline?96:56}}>
+        <Text style={{color:theme.muted,fontSize:13}}>{label}</Text>
+        <TextInput value={value} onChangeText={set} placeholder={ph} placeholderTextColor={theme.faint}
+          autoCapitalize="none" multiline={multiline} maxLength={max||undefined}
+          style={{color:theme.text,fontSize:16,lineHeight:21,paddingVertical:2,
+            minHeight:multiline?52:24,textAlignVertical:multiline?'top':'center'}}/>
+      </View>
+      {max?<Text style={{color:theme.muted,fontSize:13,textAlign:'right'}}>{value.length}/{max}</Text>:null}
+    </View>);
   // Figurinha discreta junto ao nome: logo S, estrela ou @ da filiação.
   const stickerView=sticker?(
     sticker.type==='affiliate'&&sticker.handle
@@ -232,8 +244,8 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end',marginTop:-36}}>
         <Pressable onPress={isMe?openEdit:()=>user.avatarUrl&&setFull(user.avatarUrl)}
           accessibilityLabel="Foto de perfil"
-          style={{borderWidth:4,borderColor:theme.bg,borderRadius:sealKind(user)==='gold'?27:44}}>
-          <Avatar user={user} size={80}/>
+          style={{borderWidth:4,borderColor:theme.bg,borderRadius:sealKind(user)==='gold'?24:40}}>
+          <Avatar user={user} size={72}/>
           {isMe?<View style={{position:'absolute',right:-2,bottom:-2,backgroundColor:theme.publish,borderRadius:999,padding:7}}>
             <Camera size={13} color={theme.publishText}/></View>:null}
         </Pressable>
@@ -261,7 +273,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       {(user.location||user.website)?
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:16,paddingTop:4}}>
           {user.location?<Text style={{color:theme.muted,fontSize:14}}><MapPin size={14} color={theme.muted}/> {user.location}</Text>:null}
-          {user.website?<Text style={{color:theme.accent,fontSize:14}}><Link2 size={14} color={theme.muted}/> {user.website}</Text>:null}
+          {user.website?<Text style={{color:theme.text,fontSize:14,textDecorationLine:'underline'}}><Link2 size={14} color={theme.muted}/> {user.website}</Text>:null}
                   </View>:null}
       <Pressable onPress={()=>setAbout(true)} hitSlop={6} accessibilityLabel="Sobre esta conta"
         style={{flexDirection:'row',alignItems:'center',gap:5,paddingVertical:2,alignSelf:'flex-start'}}>
@@ -289,8 +301,8 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
             <MessageCircle size={17} color={theme.text}/>
             <Text style={{color:theme.text,fontWeight:'700',fontSize:14}}>Mensagem</Text>
           </Pressable>
-          <Pressable onPress={doFollow} disabled={busy}
-            accessibilityLabel={following?'Seguindo':'Seguir'}
+          <Pressable onPress={()=>following?setUnfollowOpen(true):doFollow()} disabled={busy}
+            accessibilityLabel={following?`Deixar de seguir @${user.username}`:'Seguir'}
             style={({pressed})=>({flex:1,height:40,borderRadius:radius.pill,
               backgroundColor:following?'transparent':theme.publish,
               borderWidth:following?1:0,borderColor:theme.dark?'#536471':theme.border,
@@ -305,7 +317,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
           traço de 4px na largura do texto, inativas muted; roláveis,
           todas as categorias mantidas. */}
       {isMe&&!user.premium&&sealKind(user)!=='blue'&&sealKind(user)!=='gold'?<View style={{width:'100%',alignSelf:'stretch',gap:10,
-          backgroundColor:theme.dark?'#0F2A1D':theme.surface,borderRadius:16,padding:16,marginTop:16}}>
+          backgroundColor:theme.surface,borderRadius:16,padding:16,marginTop:16}}>
         <Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>Você ainda não é verificado</Text>
         <Text style={{color:theme.muted,fontSize:14,lineHeight:20}}>Faça a verificação para ter mais visibilidade nas respostas, estatísticas, navegação sem anúncios e muito mais. Atualize seu perfil agora.</Text>
         <Pressable onPress={()=>safePush('/premium')} accessibilityLabel="Obter verificação"
@@ -347,24 +359,34 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       onScroll={e=>{ const y=e.nativeEvent.contentOffset.y; scrollY.setValue(y);
         setScrolled(prev=>prev?y>210:y>240); }}
       renderItem={({item})=><PostCard post={item} onActionError={setMsg}/>}
-      ListFooterComponent={!isMe?(()=>{ const sug=(state.users??[])
-            .filter(u=>u.id!==user.id&&u.id!==state.me?.id&&
-              !/^(prova|qa|teste)/i.test(u.username??'')).slice(0,3);
-          return sug.length?<View style={{paddingHorizontal:spacing.lg,paddingTop:8,paddingBottom:24}}>
+      ListFooterComponent={(()=>{ const sug=(state.suggestedUsers??[])
+            .filter(u=>u.id!==user.id).slice(0,3);
+          return sug.length?<View style={{paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:24}}>
             <Text style={{color:theme.text,fontWeight:'800',fontSize:20,marginBottom:8}}>Sugeridos</Text>
-            {sug.map(u=><View key={u.id} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:10}}>
-              <Avatar user={u} size={40}/>
-              <View style={{flex:1,minWidth:0}}>
-                <Text numberOfLines={1} style={{color:theme.text,fontWeight:'700'}}>{u.name||u.username}</Text>
-                <Text numberOfLines={1} style={{color:theme.muted,fontSize:13}}>@{u.username}</Text>
-              </View>
-              <Pressable onPress={()=>safePush(`/perfil/${u.username}`)} accessibilityLabel={`Seguir @${u.username}`}
-                style={{backgroundColor:theme.button,borderRadius:radius.pill,height:32,
-                  paddingHorizontal:16,justifyContent:'center'}}>
-                <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:13.5}}>Seguir</Text>
+            {sug.map(u=>{ const fol=sugFollow[u.id]??false;
+              return <View key={u.id} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:10}}>
+              <Avatar user={u} size={40} onPress={()=>safePush(`/perfil/${u.username}`)}/>
+              <Pressable style={{flex:1,minWidth:0}} onPress={()=>safePush(`/perfil/${u.username}`)}>
+                <View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
+                  <Text numberOfLines={1} style={{color:theme.text,fontWeight:'700',fontSize:15,flexShrink:1}}>{u.name||u.username}</Text>
+                  <Seals user={u}/></View>
+                <Text numberOfLines={1} style={{color:theme.muted,fontSize:14}}>@{u.username}</Text>
+                {u.bio?<Text numberOfLines={1} style={{color:theme.text,fontSize:14}}>{u.bio}</Text>:null}
               </Pressable>
-            </View>)}
-          </View>:undefined; })():undefined}
+              <Pressable accessibilityLabel={fol?`Deixar de seguir @${u.username}`:`Seguir @${u.username}`}
+                onPress={async()=>{ if(fol){ setSugUnfollow({id:u.id,username:u.username}); return; }
+                  setSugFollow(o=>({...o,[u.id]:true}));
+                  try{ const done=await toggleFollow(u.id);
+                    setSugFollow(o=>({...o,[u.id]:done})); refresh(true); }
+                  catch(e:any){ setSugFollow(o=>({...o,[u.id]:false}));
+                    setMsg(e?.message??'Não foi possível seguir agora.'); } }}
+                style={{backgroundColor:fol?'transparent':theme.button,borderRadius:radius.pill,height:32,
+                  borderWidth:fol?1:0,borderColor:theme.dark?'#536471':theme.border,
+                  paddingHorizontal:16,justifyContent:'center'}}>
+                <Text style={{color:fol?theme.text:theme.buttonText,fontWeight:'700',fontSize:14}}>{fol?'Seguindo':'Seguir'}</Text>
+              </Pressable>
+            </View>; })}
+          </View>:undefined; })()}
       ListEmptyComponent={loading?<SkeletonPosts count={2}/>:<EmptyState title={`Nenhum item em ${cat}`}
         body={cat==='Posts'?'Quando houver posts aqui, eles aparecem nesta lista.':`Nada em ${cat} por enquanto.`}/>}/>
     <Animated.View pointerEvents={scrolled?'auto':'none'}
@@ -443,62 +465,116 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
           <Text style={{color:theme.danger,fontWeight:'700'}}>Tirar figurinha</Text></Pressable>:null}
       </View>
     </Sheet>
-    <Sheet visible={sortOpen} onClose={()=>setSortOpen(false)}><View style={{gap:8}}>
-      <Text style={{color:theme.text,fontWeight:'800',fontSize:19,paddingBottom:8}}>Ordenar posts</Text>
-      {([['recentes','Mais recentes'],['populares','Mais populares']] as const).map(([v,l])=>
-        <Pressable key={v} onPress={()=>{ setSort(v); setSortOpen(false); }}
-          style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',backgroundColor:sort===v?theme.surfaceMuted:theme.surface,borderRadius:16,paddingHorizontal:16,height:52}}>
-          <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>{l}</Text>
-          {sort===v?<Text style={{color:theme.text,fontWeight:'800'}}>✓</Text>:null}</Pressable>)}
-    </View></Sheet>
-    <Sheet visible={edit} onClose={()=>setEdit(false)}>
-      <View style={{gap:16}}>
-        <Text style={{color:theme.text,fontWeight:'800',fontSize:19}}>Editar perfil</Text>
-        {field('Nome',name,setName,'Seu nome')}
-        {field('Bio',bio,setBio,'Fale de você')}
-        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>Banner</Text>
-        <Pressable onPress={()=>pickPhoto('banner')} disabled={busy}>
-          {bannerPreview?<Image source={{uri:bannerPreview}} style={{width:'100%',height:110,borderRadius:16,backgroundColor:theme.surface}} contentFit="cover"/>
-            :<View style={{width:'100%',height:110,borderRadius:16,backgroundColor:theme.bannerEmpty,alignItems:'center',justifyContent:'center',gap:8}}>
-              <Camera size={24} color={theme.muted}/><Text style={{color:theme.muted,fontWeight:'700'}}>Escolher banner da galeria</Text></View>}
-        </Pressable>
-        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>Foto de perfil</Text>
-        <Pressable onPress={()=>pickPhoto('avatar')} disabled={busy} style={{alignSelf:'flex-start'}}>
-          {avatarPreview?<Image source={{uri:avatarPreview}} style={{width:88,height:88,borderRadius:sealKind(user)==='gold'?25:44,backgroundColor:theme.surface}} contentFit="cover"/>
-            :<View style={{width:88,height:88,borderRadius:44,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
-              <Camera size={26} color={theme.muted}/></View>}
-          <View style={{position:'absolute',right:0,bottom:0,backgroundColor:theme.publish,borderRadius:999,padding:8}}>
-            <Camera size={15} color={theme.publishText}/></View>
-        </Pressable>
-        <Text style={{color:theme.muted,fontSize:13,lineHeight:18}}>Toque na foto ou no banner para escolher da galeria. A imagem sobe para o servidor e aparece no app e no site.</Text>
-        {field('Localização',location,setLocation,'Cidade, Brasil')}
-        {field('Site',website,setWebsite,'https://…')}
-        {field('Data de nascimento',birthDate,setBirthDate,'DD/MM/AAAA')}
-        <Pressable onPress={()=>{ setEdit(false); setStickerHandle(sticker?.handle??'');
-            setTimeout(()=>setStickerOpen(true),260); }}
-          style={{flexDirection:'row',alignItems:'center',gap:12,height:52,borderRadius:16,paddingHorizontal:16,backgroundColor:theme.surface}}>
-          <Star size={19} color={theme.text} fill={sticker?theme.text:'transparent'}/>
-          <Text style={{color:theme.text,fontWeight:'700',fontSize:15,flex:1}}>Figurinha do perfil</Text>
-          <Text style={{color:theme.muted,fontSize:13}}>{sticker?(sticker.type==='logo'?'Logo':sticker.type==='star'?'Estrela':`@${sticker.handle??''}`):'Nenhuma'}</Text>
-        </Pressable>
-        <Text style={{color:theme.muted,fontSize:13}}>@{user.username} · para trocar o @, vá em Configurações → Sua conta.</Text>
-        <View style={{flexDirection:'row',gap:12}}>
-          <Pressable disabled={busy} onPress={async()=>{ setBusy(true);
-              try{ await updateProfile({avatar:''}); setAvatarPreview(null); setAvatar(''); setMsg('Foto de perfil removida.'); await refresh(); }
-              catch(e:any){ setMsg(e?.message??'Não foi possível remover.'); } finally{ setBusy(false); } }}
-            style={{flex:1,backgroundColor:theme.surfaceMuted,borderRadius:radius.pill,height:44,alignItems:'center',justifyContent:'center'}}>
-            <Text style={{color:theme.text,fontWeight:'700'}}>Remover foto</Text></Pressable>
-          <Pressable disabled={busy} onPress={async()=>{ setBusy(true);
-              try{ await updateProfile({banner:''}); setBannerPreview(null); setBanner(''); setMsg('Banner removido.'); await refresh(); }
-              catch(e:any){ setMsg(e?.message??'Não foi possível remover.'); } finally{ setBusy(false); } }}
-            style={{flex:1,backgroundColor:theme.surfaceMuted,borderRadius:radius.pill,height:44,alignItems:'center',justifyContent:'center'}}>
-            <Text style={{color:theme.text,fontWeight:'700'}}>Remover banner</Text></Pressable>
-        </View>
-        <Pressable onPress={saveEdit} disabled={busy||!editDirty}
-          style={{backgroundColor:theme.publish,opacity:editDirty?1:0.4,borderRadius:radius.pill,height:50,alignItems:'center',justifyContent:'center'}}>
-          {busy?<ActivityIndicator color={theme.publishText}/>:<Text style={{color:theme.publishText,fontWeight:'800'}}>Salvar</Text>}</Pressable>
+    <Dropdown visible={sortOpen} onClose={()=>setSortOpen(false)} items={[
+      {label:'Mais recentes',icon:<Clock size={18} color={theme.text}/>,selected:sort==='recentes',
+        onPress:()=>setSort('recentes')},
+      {label:'Mais populares',icon:<Star size={18} color={theme.text}/>,selected:sort==='populares',
+        onPress:()=>setSort('populares')}]}/>
+    {/* Editar perfil página cheia (vídeo 0:04 B): X + título + olho
+        preview + Salvar pill h32; banner largura cheia câmera/X em
+        círculos translúcidos; avatar 72 sobreposto; campos caixa. */}
+    <Modal visible={edit} animationType="slide" onRequestClose={()=>setEdit(false)} statusBarTranslucent>
+      <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'}
+        style={{flex:1,backgroundColor:theme.bg}}>
+      <View style={{paddingTop:insets.top+8,flexDirection:'row',alignItems:'center',gap:16,paddingHorizontal:16,height:52}}>
+        <Pressable onPress={()=>setEdit(false)} hitSlop={10} accessibilityLabel="Fechar editar perfil">
+          <X size={24} color={theme.text}/></Pressable>
+        <Text style={{flex:1,color:theme.text,fontWeight:'800',fontSize:17}}>Editar perfil</Text>
+        <Pressable onPress={()=>setPreview(!preview)} hitSlop={10}
+          accessibilityLabel={preview?'Esconder prévia':'Ver prévia do perfil'}>
+          {preview?<EyeOff size={22} color={theme.text}/>:<Eye size={22} color={theme.text}/>}</Pressable>
+        <Pressable onPress={saveEdit} disabled={busy||!editDirty} accessibilityLabel="Salvar perfil"
+          style={{backgroundColor:theme.publish,borderRadius:radius.pill,height:32,paddingHorizontal:16,
+            alignItems:'center',justifyContent:'center',opacity:editDirty?1:0.4}}>
+          {busy?<ActivityIndicator color={theme.publishText}/>
+            :<Text style={{color:theme.publishText,fontWeight:'800',fontSize:14}}>Salvar</Text>}</Pressable>
       </View>
-    </Sheet>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+        contentContainerStyle={{paddingBottom:48}}>
+        <View style={{width:'100%'}}>
+          {bannerPreview
+            ?<Image source={{uri:bannerPreview}} style={{width:'100%',aspectRatio:3,backgroundColor:theme.surface}} contentFit="cover"/>
+            :<View style={{width:'100%',aspectRatio:3,backgroundColor:theme.bannerEmpty}}/>}
+          <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,flexDirection:'row',
+            alignItems:'center',justifyContent:'center',gap:24}}>
+            <Pressable onPress={()=>pickPhoto('banner')} disabled={busy} hitSlop={8}
+              accessibilityLabel="Trocar banner"
+              style={{width:44,height:44,borderRadius:999,backgroundColor:'rgba(0,0,0,0.55)',
+                alignItems:'center',justifyContent:'center'}}>
+              <Camera size={20} color="#fff"/></Pressable>
+            {bannerPreview?<Pressable disabled={busy} hitSlop={8} accessibilityLabel="Remover banner"
+              onPress={async()=>{ setBusy(true);
+                try{ await updateProfile({banner:''}); setBannerPreview(null); setBanner(''); await refresh(); }
+                catch(e:any){ setMsg(e?.message??'Não foi possível remover.'); } finally{ setBusy(false); } }}
+              style={{width:44,height:44,borderRadius:999,backgroundColor:'rgba(0,0,0,0.55)',
+                alignItems:'center',justifyContent:'center'}}>
+              <X size={20} color="#fff"/></Pressable>:null}
+          </View>
+        </View>
+        <View style={{paddingHorizontal:16,gap:14}}>
+          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end',marginTop:-36}}>
+            <Pressable onPress={()=>pickPhoto('avatar')} disabled={busy} accessibilityLabel="Trocar foto de perfil"
+              style={{borderWidth:4,borderColor:theme.bg,borderRadius:sealKind(user)==='gold'?24:40}}>
+              {avatarPreview
+                ?<Image source={{uri:avatarPreview}} style={{width:72,height:72,borderRadius:sealKind(user)==='gold'?20:36,backgroundColor:theme.surface}} contentFit="cover"/>
+                :<Avatar user={user} size={72}/>}
+              <View style={{position:'absolute',left:0,right:0,top:0,bottom:0,borderRadius:36,
+                backgroundColor:'rgba(0,0,0,0.35)',alignItems:'center',justifyContent:'center'}}>
+                <Camera size={20} color="#fff"/></View>
+            </Pressable>
+            {avatarPreview?<Pressable disabled={busy} accessibilityLabel="Remover foto de perfil"
+              onPress={async()=>{ setBusy(true);
+                try{ await updateProfile({avatar:''}); setAvatarPreview(null); setAvatar(''); await refresh(); }
+                catch(e:any){ setMsg(e?.message??'Não foi possível remover.'); } finally{ setBusy(false); } }}
+              style={{borderWidth:1,borderColor:theme.dark?'#536471':theme.border,borderRadius:radius.pill,
+                height:36,paddingHorizontal:16,justifyContent:'center'}}>
+              <Text style={{color:theme.text,fontWeight:'700',fontSize:14}}>Remover foto</Text></Pressable>:null}
+          </View>
+          {preview?<View style={{backgroundColor:theme.surface,borderRadius:16,padding:16,gap:4}}>
+            <Text style={{color:theme.muted,fontSize:13,fontWeight:'700'}}>Prévia</Text>
+            <View style={{flexDirection:'row',gap:6,alignItems:'center'}}>
+              <Text numberOfLines={1} style={{color:theme.text,fontWeight:'800',fontSize:20,flexShrink:1}}>{name||user.name}</Text>
+              <Seals user={user}/></View>
+            <Text style={{color:theme.muted,fontSize:15}}>@{user.username}</Text>
+            {bio?<Text style={{color:theme.text,fontSize:15,lineHeight:20}}>{bio}</Text>:null}
+            {(location||website)?<Text style={{color:theme.muted,fontSize:14}}>
+              {[location,website].filter(Boolean).join(' · ')}</Text>:null}
+          </View>:null}
+          {field('Nome',name,setName,'Seu nome',50)}
+          {field('Bio',bio,setBio,'Fale de você',160,true)}
+          {field('Localização',location,setLocation,'Cidade, Brasil',30)}
+          {field('Site',website,setWebsite,'https://…',100)}
+          {field('Data de nascimento',birthDate,setBirthDate,'DD/MM/AAAA')}
+          <Pressable onPress={()=>{ setEdit(false); setStickerHandle(sticker?.handle??'');
+              setTimeout(()=>setStickerOpen(true),260); }}
+            style={{flexDirection:'row',alignItems:'center',gap:12,minHeight:56,borderRadius:12,
+              borderWidth:1,borderStyle:'dashed',borderColor:theme.dark?'#333639':theme.border,
+              paddingHorizontal:16}}>
+            <Briefcase size={19} color={theme.text}/>
+            <Text style={{color:theme.text,fontWeight:'700',fontSize:15,flex:1}}>Figurinha do perfil</Text>
+            <Text style={{color:theme.muted,fontSize:13}}>{sticker?(sticker.type==='logo'?'Logo':sticker.type==='star'?'Estrela':`@${sticker.handle??''}`):'Nenhuma'}</Text>
+          </Pressable>
+          <Text style={{color:theme.muted,fontSize:13}}>@{user.username} · para trocar o @, vá em Configurações → Sua conta.</Text>
+          {msg?<Text style={{color:theme.muted,lineHeight:19}}>{msg}</Text>:null}
+        </View>
+      </ScrollView>
+      </KeyboardAvoidingView>
+    </Modal>
+    <ConfirmSheet visible={unfollowOpen} danger
+      title={`Deixar de seguir @${user.username}?`}
+      body="Os posts dessa conta saem do seu feed Seguindo. Você pode seguir de novo quando quiser."
+      confirmLabel="Deixar de seguir" busy={busy}
+      onConfirm={()=>{ setUnfollowOpen(false); doFollow(); }}
+      onClose={()=>setUnfollowOpen(false)}/>
+    <ConfirmSheet visible={!!sugUnfollow} danger
+      title={sugUnfollow?`Deixar de seguir @${sugUnfollow.username}?`:''}
+      confirmLabel="Deixar de seguir"
+      onConfirm={async()=>{ const t=sugUnfollow; setSugUnfollow(null); if(!t) return;
+        setSugFollow(o=>({...o,[t.id]:false}));
+        try{ await toggleFollow(t.id); refresh(true); }
+        catch(e:any){ setSugFollow(o=>({...o,[t.id]:true}));
+          setMsg(e?.message??'Não foi possível agora.'); } }}
+      onClose={()=>setSugUnfollow(null)}/>
     <MediaFullscreen uri={about||stickerOpen||sortOpen||edit||options?null:full} user={user} onClose={()=>setFull(null)}/>
     <Sheet visible={options} onClose={()=>setOptions(false)}>
       <View style={{gap:4}}>

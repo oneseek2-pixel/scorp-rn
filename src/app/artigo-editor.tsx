@@ -5,11 +5,12 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { ImagePlus, X } from 'lucide-react-native';
+import { Eye, EyeOff, ImagePlus, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createPost, uploadMedia } from '@/api/client';
 import { useAppState } from '@/state/AppState';
+import { Avatar, Logo, Seals } from '@/components/ui';
 import { safeBack } from '@/state/nav';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -23,7 +24,7 @@ const DRAFT_KEY = 'scorp_article_draft'; // mesmo rascunho do site (neste aparel
  */
 export default function ArtigoEditor() {
   const { theme } = useTheme();
-  const { refresh, signedIn } = useAppState();
+  const { state, refresh, signedIn } = useAppState(); const [preview, setPreview] = useState(false);
   const [cover, setCover] = useState('');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -105,15 +106,49 @@ export default function ArtigoEditor() {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.bg }}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: spacing.lg, paddingBottom: 8 }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16, height: 52 }}>
           <Pressable onPress={safeBack} hitSlop={10} accessibilityLabel="Fechar editor">
             <X size={24} color={theme.text} />
           </Pressable>
-          <Text style={{ color: theme.text, fontWeight: '700', fontSize: 17 }}>Escrever artigo</Text>
+          <Text style={{ flex: 1, color: theme.text, fontWeight: '800', fontSize: 17 }}>Escrever artigo</Text>
+          <Pressable onPress={() => setPreview(!preview)} hitSlop={10}
+            accessibilityLabel={preview ? 'Esconder prévia' : 'Ver prévia do artigo'}>
+            {preview ? <EyeOff size={22} color={theme.text} /> : <Eye size={22} color={theme.text} />}
+          </Pressable>
+          <Pressable onPress={publish} disabled={busy} accessibilityLabel="Publicar artigo"
+            style={{ backgroundColor: theme.publish, borderRadius: radius.pill, height: 32,
+              paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.6 : 1 }}>
+            {busy ? <ActivityIndicator color={theme.publishText} />
+              : <Text style={{ color: theme.publishText, fontWeight: '800', fontSize: 14 }}>Publicar</Text>}
+          </Pressable>
         </View>
         <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 16, paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled">
+          {preview ? <View style={{ gap: 10 }}>
+            {/^https?:\/\//.test(cover.trim())
+              ? <Image source={{ uri: cover.trim() }} contentFit="cover"
+                  style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 16, backgroundColor: theme.surface }} />
+              : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Logo size={15} />
+              <Text style={{ color: theme.muted, fontSize: 13, fontWeight: '600' }}>
+                Artigo · {Math.max(1, Math.ceil(body.split(/\s+/).filter(Boolean).length / 200))} min de leitura</Text>
+            </View>
+            <Text style={{ color: theme.text, fontSize: 30, fontWeight: '800', lineHeight: 36 }}>
+              {title.trim() || 'Título do artigo'}</Text>
+            {state.me ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Avatar user={state.me} size={40} />
+              <View>
+                <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}>
+                  <Text style={{ color: theme.text, fontWeight: '700', fontSize: 15 }}>{state.me.name}</Text>
+                  <Seals user={state.me} /></View>
+                <Text style={{ color: theme.muted, fontSize: 13.5 }}>@{state.me.username}</Text>
+              </View></View> : null}
+            {body.split(/\n+/).map(t => t.trim()).filter(Boolean).map((para, i) => (
+              <Text key={i} style={{ color: theme.text, fontSize: 17.5, lineHeight: 28 }}>{para}</Text>))}
+            {!body.trim() ? <Text style={{ color: theme.muted, fontSize: 15 }}>O texto do artigo aparece aqui.</Text> : null}
+          </View> : null}
           <View style={{ gap: 8 }}>
             {label('Capa (URL da imagem, opcional)')}
             <TextInput value={cover} onChangeText={setCover} placeholder="https://…"
@@ -135,13 +170,13 @@ export default function ArtigoEditor() {
               : null}
           </View>
           <View style={{ gap: 8 }}>
-            {label('Título')}
+            {label(`Título · ${title.length}/120`)}
             <TextInput value={title} onChangeText={setTitle} maxLength={120}
               placeholderTextColor={theme.faint}
-              style={[input, { height: 48, backgroundColor: theme.input, color: theme.text }]} />
+              style={{ color: theme.text, fontSize: 24, fontWeight: '800', lineHeight: 30, paddingVertical: 6 }} />
           </View>
           <View style={{ gap: 8 }}>
-            {label('Texto')}
+            {label(`Texto · ${body.trim() ? body.trim().split(/\s+/).length : 0} palavras`)}
             <TextInput value={body} onChangeText={setBody} multiline
               placeholderTextColor={theme.faint} textAlignVertical="top"
               style={[input, { minHeight: 200, paddingVertical: 14, lineHeight: 22, backgroundColor: theme.input, color: theme.text }]} />

@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { Building2, Clock, KeyRound, Landmark, LayoutDashboard, Megaphone, User } from 'lucide-react-native';
+import { Building2, Check, Clock, KeyRound, Landmark, LayoutDashboard, Megaphone, User, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ScreenHeader } from '@/components/ScreenHeader';
 import { ConfirmSheet, SealIcon, Sheet } from '@/components/ui';
 import { activatePremiumToken, joinPremiumWaitlist } from '@/api/client';
 import { useAppState } from '@/state/AppState';
@@ -38,6 +37,7 @@ export default function Premium() {
   const [ok, setOk] = useState(false);
   const [confirmRedeem, setConfirmRedeem] = useState(false);
   const [sealsOpen, setSealsOpen] = useState(false);
+  const [seg, setSeg] = useState<'codigo'|'fila'|'selos'|'beneficios'>('codigo');
 
   const run = async (fn: () => Promise<string>) => {
     setBusy(true); setMsg(null);
@@ -70,10 +70,10 @@ export default function Premium() {
     });
   };
 
-  const card = { backgroundColor: theme.surface, borderRadius: 16, padding: 20, gap: 12 } as const;
+  const card = { backgroundColor: theme.surface, borderRadius: 24, padding: 16, gap: 12 } as const;
   const whiteBtn = (label: string, onPress: () => void, disabled = false) => (
     <Pressable onPress={onPress} disabled={disabled || busy} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => ({ backgroundColor: theme.publish, borderRadius: radius.pill, height: 48,
+      style={({ pressed }) => ({ backgroundColor: theme.publish, borderRadius: radius.pill, height: 52,
         alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : pressed || busy ? 0.75 : 1 })}>
       {busy ? <ActivityIndicator color={theme.publishText} />
         : <Text style={{ color: theme.publishText, fontWeight: '700', fontSize: 15 }}>{label}</Text>}
@@ -89,11 +89,16 @@ export default function Premium() {
     </Pressable>);
 
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.bg }}>
-    <ScreenHeader title="Premium" subtitle="Verificação" />
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 8 }}>
+      <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Fechar Premium"
+        style={{ width: 36, height: 36, borderRadius: 999, backgroundColor: theme.surface,
+          alignItems: 'center', justifyContent: 'center' }}>
+        <X size={20} color={theme.text} /></Pressable>
+    </View>
     <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 16, paddingBottom: 48, maxWidth: 560, width: '100%', alignSelf: 'center' }}
       keyboardShouldPersistTaps="handled">
       <View style={{ gap: 8, paddingTop: 4 }}>
-        <Text style={{ color: theme.text, fontWeight: '800', fontSize: 28 }}>Scorp Premium</Text>
+        <Text style={{ color: theme.text, fontWeight: '800', fontSize: 26 }}>Scorp Premium</Text>
         <Text style={{ color: theme.muted, fontSize: 15, lineHeight: 21 }}>
           Premium não se compra no app: entra com um código de acesso de 1 mês
           ou pela fila gratuita de 30 dias.</Text>
@@ -104,7 +109,32 @@ export default function Premium() {
           : null}
       </View>
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+
+      {/* Segmented pill h44 #202327, selecionado #3A3F44 (spec Premium) */}
+      <View style={{ flexDirection: 'row', height: 44, borderRadius: 999,
+        backgroundColor: theme.input, padding: 4 }}>
+        {([['codigo','Código'],['fila','Fila grátis'],['selos','Selos'],['beneficios','Benefícios']] as const).map(([k,label]) => (
+          <Pressable key={k} onPress={() => setSeg(k)} accessibilityRole="tab"
+            accessibilityState={{ selected: seg === k }} accessibilityLabel={label}
+            style={{ flex: 1, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
+              backgroundColor: seg === k ? (theme.dark ? '#3A3F44' : theme.surface) : 'transparent' }}>
+            <Text numberOfLines={1} style={{ color: seg === k ? theme.text : theme.muted,
+              fontSize: 13.5, fontWeight: seg === k ? '700' : '500' }}>{label}</Text>
+          </Pressable>))}
+      </View>
+      {/* Dois cartões lado a lado; selecionado borda branca 2px (zero azul) */}
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        {([['codigo','Código de acesso','1 mês'],['fila','Fila gratuita','30 dias']] as const).map(([k,t,per]) => (
+          <Pressable key={k} onPress={() => setSeg(k)} accessibilityRole="button" accessibilityLabel={`${t} ${per}`}
+            style={{ flex: 1, minHeight: 72, borderRadius: 16, padding: 14, gap: 2, justifyContent: 'center',
+              backgroundColor: theme.surface,
+              borderWidth: seg === k ? 2 : 1,
+              borderColor: seg === k ? theme.text : theme.border }}>
+            <Text style={{ color: theme.text, fontWeight: '800', fontSize: 16 }}>{t}</Text>
+            <Text style={{ color: theme.muted, fontSize: 13 }}>{per} de Premium</Text>
+          </Pressable>))}
+      </View>
+      {seg === 'beneficios' ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {benefit('selo', <SealIcon color={theme.verifiedBlue} size={28} />, 'Verificação',
           'Selo ao lado do seu nome em todo o app.',
           () => setSealsOpen(true))}
@@ -117,9 +147,29 @@ export default function Premium() {
         {benefit('studio', <LayoutDashboard size={28} strokeWidth={1.7} color={theme.text} />, 'Creator Studio',
           'Seus números reais e posts em destaque.',
           () => router.push('/creator-studio' as any))}
-      </View>
+      </View> : null}
+      {seg === 'beneficios' ? <View style={card}>
+        {['Selo de verificação ao lado do nome','Ads para anunciar na Scorp',
+          'Empresas com selo dourado e afiliados','Creator Studio com seus números reais'].map(b => (
+          <View key={b} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <Check size={18} color={theme.text} />
+            <Text style={{ flex: 1, color: theme.text, fontSize: 15, lineHeight: 20 }}>{b}</Text>
+          </View>))}
+      </View> : null}
+      {seg === 'selos' ? <View style={card}>
+        {SEALS.map(x => (
+          <View key={x.title} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+            <View style={{ paddingTop: 2 }}><SealIcon color={x.color} size={22} /></View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15 }}>{x.title}</Text>
+              <Text style={{ color: theme.muted, fontSize: 13.5, lineHeight: 19 }}>{x.body}</Text>
+            </View>
+          </View>))}
+        <Text style={{ color: theme.muted, fontSize: 13.5, lineHeight: 19 }}>
+          Separado deles, o selo roxo simples marca contas de humano real.</Text>
+      </View> : null}
 
-      <View style={card}>
+      {seg === 'codigo' ? <View style={card}>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <KeyRound size={19} strokeWidth={1.8} color={theme.text} />
           <Text style={{ color: theme.text, fontWeight: '700', fontSize: 17 }}>Código de acesso · 1 mês</Text>
@@ -137,9 +187,9 @@ export default function Premium() {
           ? <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 18 }}>
               Premium já ativo: o resgate fica bloqueado para você não gastar um código à toa.</Text>
           : null}
-      </View>
+      </View> : null}
 
-      <View style={card}>
+      {seg === 'fila' ? <View style={card}>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <Clock size={19} strokeWidth={1.8} color={theme.text} />
           <Text style={{ color: theme.text, fontWeight: '700', fontSize: 17 }}>Fila gratuita · 30 dias</Text>
@@ -148,8 +198,11 @@ export default function Premium() {
           Sem código? Entre na fila de liberação gratuita e receba 30 dias de
           Premium com verificação.</Text>
         {whiteBtn('Entrar na fila gratuita', joinQueue, premiumActive)}
-      </View>
+      </View> : null}
 
+      <Text style={{ color: theme.muted, fontSize: 11.5, lineHeight: 16, textAlign: 'center' }}>
+        Premium não se compra no app. Código de acesso é de uso único e ativa 1 mês;
+        a fila gratuita libera 30 dias. Sem cobrança automática.</Text>
       {msg ? <Text style={{ color: ok ? theme.text : theme.danger, lineHeight: 20, textAlign: 'center' }}>{msg}</Text> : null}
     </ScrollView>
 

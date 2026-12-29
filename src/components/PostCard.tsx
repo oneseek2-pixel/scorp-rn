@@ -9,7 +9,8 @@ import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSequence, with
 import { bookmarkPost, isEmptyPost, boostPost, deletePost, dislikePost, hidePost, likePost, postShareUrl, reportPost, repostPost, toggleBlockUser, toggleFollow, toggleMuteUser, togglePinPost, votePoll } from '@/api/client';
 import type { Post } from '@/api/types';
 import { spacing, useTheme } from '@/theme';
-import { Avatar, GlassSheetSurface, Seals, useModalMounted } from './ui';
+import { Avatar, ConfirmSheet, GlassSheetSurface, Seals, useModalMounted } from './ui';
+import { ShareSheet } from './ShareSheet';
 import { safePush as navPush, safePushAfterClose } from '@/state/nav';
 import { FeedVideo } from './FeedVideo';
 import { MediaFullscreen } from './MediaFullscreen';
@@ -60,14 +61,12 @@ function GlassSheet({visible,onClose,children}:
       <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,
           backgroundColor:theme.overlay}}
         onPress={close} accessibilityLabel="Fechar"/>
-      <Animated.View style={[{maxHeight:'78%',zIndex:999,elevation:0,shadowOpacity:0,borderWidth:0,marginHorizontal:12,
-        marginBottom:insets.bottom+12,borderRadius:28,overflow:'hidden',backgroundColor:theme.modal},anim]}>
+      <Animated.View style={[{maxHeight:'78%',zIndex:999,elevation:0,shadowOpacity:0,borderWidth:0,marginHorizontal:8,
+        marginBottom:insets.bottom+8,borderRadius:24,overflow:'hidden',backgroundColor:theme.modal},anim]}>
         <GlassSheetSurface
           style={{backgroundColor:theme.modal,paddingTop:12}}>
-          <View style={{alignSelf:'center',width:36,height:4,borderRadius:2,
-            backgroundColor:theme.dark?'rgba(255,255,255,0.35)':'rgba(0,0,0,0.22)',marginBottom:8}}/>
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-            contentContainerStyle={{paddingHorizontal:24,paddingBottom:24}}>
+            contentContainerStyle={{paddingHorizontal:16,paddingBottom:16,paddingTop:8}}>
             {children}
           </ScrollView>
         </GlassSheetSurface>
@@ -84,9 +83,9 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
   const {theme,swipeGestures,hideFeedMetrics}=useTheme(); const {state,refresh}=useAppState();
   // Um modal por vez: menu/compartilhar/repostar/confirmação são o
   // mesmo estado; a foto cheia nunca abre junto com uma folha.
-  const [modal,setModal]=useState<null|'menu'|'share'|'repost'|'confirm'>(null);
+  const [modal,setModal]=useState<null|'menu'|'repost'|'confirm'>(null); const [shareOpen,setShareOpen]=useState(false); const [unfollowOpen,setUnfollowOpen]=useState(false);
   const [lightbox,setLightbox]=useState<string|null>(null);
-  const openModal=(m:'menu'|'share'|'repost'|'confirm')=>{ setLightbox(null); setModal(m); };
+  const openModal=(m:'menu'|'repost'|'confirm')=>{ setLightbox(null); setShareOpen(false); setModal(m); };
   const [voted,setVoted]=useState<string|undefined>(post.poll?.votedOptionId);
   const [confirm,setConfirm]=useState<null|{title:string;body:string;label:string;fn:()=>Promise<string>}>(null); const isMine=!!state.me&&!!post?.author?.id&&post.author.id===state.me.id;
   const followingAuthor=!!state.me&&!!post?.author?.id&&(state.followEdges?.[state.me.id]??[]).includes(post.author.id);
@@ -111,7 +110,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
     if(busyRef.current.has(key)) return; busyRef.current.add(key);
     try{ await fn(); }catch{}finally{ busyRef.current.delete(key); } };
   const doLike=()=>once('like',async()=>{ if(!post?.id) return; const next=!liked;
-    heartScale.value=withSequence(withTiming(1.16,{duration:150}),withTiming(1,{duration:200})); // suave, sem quicar
+    if(next){ heartScale.value=0.72; heartScale.value=withSequence(withSpring(1.38,{damping:9,stiffness:420}),withSpring(1,{damping:14,stiffness:320})); } else { heartScale.value=withSequence(withTiming(0.82,{duration:90}),withTiming(1,{duration:140})); }
     setLiked(next); setLikes(v=>Math.max(0,v+(next?1:-1)));
     try{ await likePost(post.id); }catch(e:any){ setLiked(!next); setLikes(v=>Math.max(0,v+(next?-1:1))); notify(typeof e?.message==='string'?e.message:'Não foi possível curtir agora.'); } });
   const doRepost=()=>once('repost',async()=>{ if(!post?.id) return;
@@ -260,7 +259,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
             {action(<Animated.View style={heartAnim}><Heart size={18} color={liked?likeColor:theme.muted} fill={liked?likeColor:'transparent'}/></Animated.View>,likes,doLike,liked?'Descurtir':'Curtir')}
             {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
             {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,null,doSave,saved?'Remover dos salvos':'Salvar',true)}
-            {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>openModal('share'),'Compartilhar',true)}
+            {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>{ setLightbox(null); setModal(null); setShareOpen(true); },'Compartilhar',true)}
           </View>:null}
         </View>
       </Animated.View>
@@ -281,9 +280,11 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
           safeShare(post.text??''); return 'Texto pronto para compartilhar.'; })}
         {opt(<BarChart3 size={21} color={theme.text}/>,'Ver estatísticas do post',async()=>
           `${num(post.views)} visualizações · ${likes} curtidas · ${reposts} reposts · ${num(post.comments)} comentários · ${num(post.bookmarks)} salvos`)}
-        {!isMine&&post.author?.id?opt(followingAuthor?<UserMinus size={21} color={theme.text}/>:<UserPlus size={21} color={theme.text}/>,
+        {!isMine&&post.author?.id?opt(followingAuthor?<UserMinus size={21} color="#F4212E"/>:<UserPlus size={21} color={theme.text}/>,
           followingAuthor?`Deixar de seguir @${post.author.username??''}`:`Seguir @${post.author.username??''}`,
-          async()=> (await toggleFollow(post.author.id))?`Você seguiu @${post.author.username??''}.`:`Você deixou de seguir @${post.author.username??''}.`):null}
+          async()=>{ if(followingAuthor){ setUnfollowOpen(true); return ''; }
+            await toggleFollow(post.author.id); return `Você seguiu @${post.author.username??''}.`; },
+          followingAuthor):null}
         {!isMine&&post.author?.id?opt(<VolumeX size={21} color={theme.text}/>,`Silenciar @${post.author.username??''}`,
           async()=> (await toggleMuteUser(post.author.id))?`@${post.author.username??''} silenciado. Desfaça em Configurações → Privacidade.`:`@${post.author.username??''} dessilenciado.`):null}
         {!isMine?opt(<EyeOff size={21} color={theme.text}/>,'Não tenho interesse neste post',
@@ -307,13 +308,6 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
           async()=>{ setConfirm({title:'Excluir este post?',body:'Isso apaga o post para todo mundo e não dá para desfazer.',
             label:'Excluir',fn:async()=>{ if(post?.id) await deletePost(post.id); return 'Post excluído.'; }});
             openModal('confirm'); return ''; },true):null}
-      </View>
-      :modal==='share'?<View style={{gap:4}}>
-        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>Compartilhar post</Text>
-        {shareOpt(<Link2 size={21} color={theme.text}/>,'Copiar link do post',post?.id?postShareUrl(post.id):'')}
-        {shareOpt(<Copy size={21} color={theme.text}/>,'Copiar texto',post.text||(post?.id?postShareUrl(post.id):''))}
-        {shareOpt(<ShareIcon size={21} color={theme.text}/>,'Enviar para…',`${post.text?post.text+'\n':''}${post?.id?postShareUrl(post.id):''}`)}
-        {shareOpt(<Bookmark size={21} color={theme.text}/>,saved?'Remover dos salvos':'Salvar post',null)}
       </View>
       :modal==='repost'?<View style={{gap:4}}>
         <Pressable onPress={()=>{ setModal(null); doRepost().catch(()=>{}); }}
@@ -345,20 +339,23 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
         </Pressable>
       </View>:null}
     </GlassSheet>
-    <MediaFullscreen uri={modal?null:lightbox} user={post.author??null} post={post} onClose={()=>setLightbox(null)}/>
+    <ShareSheet visible={shareOpen} onClose={()=>setShareOpen(false)}
+      url={post?.id?postShareUrl(post.id):''} title="Compartilhar post" onDone={notify}/>
+    <ConfirmSheet visible={unfollowOpen} danger
+      title={`Deixar de seguir @${post.author?.username??''}?`}
+      body="Os posts dessa conta saem do seu feed Seguindo."
+      confirmLabel="Deixar de seguir"
+      onConfirm={async()=>{ setUnfollowOpen(false); if(!post.author?.id) return;
+        try{ await toggleFollow(post.author.id); notify(`Você deixou de seguir @${post.author.username??''}.`); safeRefresh(); }
+        catch(e:any){ notify(typeof e?.message==='string'?e.message:'Não foi possível agora.'); } }}
+      onClose={()=>setUnfollowOpen(false)}/>
+    <MediaFullscreen uri={modal||shareOpen?null:lightbox} user={post.author??null} post={post} onClose={()=>setLightbox(null)}/>
   </View>;
-  function shareOpt(icon:React.ReactNode,label:string,message:string|null){
-    return <Pressable key={label} onPress={()=>{ setModal(null);
-        if(message===null){ doSave().then(()=>notify(saved?'Removido dos salvos.':'Salvo em Salvos.')).catch(()=>{}); return; }
-        if(message) safeShare(message); }}
-      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:14,opacity:pressed?0.6:1})}>
-      {icon}<Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text></Pressable>;
-  }
   function opt(icon:React.ReactNode,label:string,fn:()=>Promise<string>,danger=false){
     return <Pressable key={label} onPress={async()=>{ setModal(null);
         try{ const m=await fn(); if(m) notify(m); safeRefresh(); }
         catch(e:any){ notify(typeof e?.message==='string'?e.message:'Não foi possível agora.'); } }}
-      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:14,opacity:pressed?0.6:1})}>
+      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,minHeight:44,paddingVertical:10,opacity:pressed?0.6:1})}>
       {icon}<Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text></Pressable>;
   }
 }

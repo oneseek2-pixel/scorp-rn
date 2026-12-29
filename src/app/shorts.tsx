@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable,
-  ScrollView, Share, Text, TextInput, View, useWindowDimensions,
+  ScrollView, Text, TextInput, View, useWindowDimensions,
 } from 'react-native';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { safeBack, safePush, safePushAfterClose } from '@/state/nav';
 import {
-  ChevronLeft, Heart, Link2, MessageCircle, Play, Repeat2,
-  Share as ShareIcon, User,
+  ChevronLeft, Heart, MessageCircle, Play, Repeat2,
+  Share as ShareIcon,
 } from 'lucide-react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { Image } from 'expo-image';
@@ -16,6 +16,7 @@ import Animated, {
   useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming,
 } from 'react-native-reanimated';
 import { Avatar, EmptyState, GlassSheetSurface, Seals, useModalMounted } from '@/components/ui';
+import { ShareSheet } from '@/components/ShareSheet';
 import { createPost, likePost, postShareUrl, repostPost, toggleFollow } from '@/api/client';
 import { playableVideoUri } from '@/api/videoSource';
 import { useAppState } from '@/state/AppState';
@@ -38,9 +39,6 @@ import { spacing, useTheme } from '@/theme';
  */
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 /* safePush vem de @/state/nav: trava anti toque-duplo, sem tela duplicada */
-const safeShare = (message: string) => {
-  try { Share.share({ message }).catch(() => {}); } catch {}
-};
 function withAlpha(color: string, alpha: number): string {
   const m = /^#([0-9a-f]{6})$/i.exec(color.trim());
   if (!m) return color;
@@ -63,21 +61,18 @@ function GlassSheet({ visible, onClose, children }: {
   const mounted = useModalMounted(visible); if (!mounted) return null;
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
-      <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={0}
+      <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={0}
         style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
             backgroundColor: theme.overlay }}
           onPress={close} accessibilityLabel="Fechar" />
-        <Animated.View style={[{ maxHeight: '80%', marginHorizontal: 12,
-          marginBottom: insets.bottom + 12, borderRadius: 28, overflow: 'hidden',
+        <Animated.View style={[{ maxHeight: '80%', marginHorizontal: 8,
+          marginBottom: insets.bottom + 8, borderRadius: 24, overflow: 'hidden',
           backgroundColor: theme.modal, borderWidth: 0, elevation: 0, shadowOpacity: 0 }, anim]}>
           <GlassSheetSurface
             style={{ backgroundColor: theme.modal, paddingTop: 12 }}>
-            <View style={{ alignSelf: 'center', width: 42, height: 5, borderRadius: 3,
-              backgroundColor: theme.dark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.22)',
-              marginBottom: 8 }} />
             <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: spacing.xl, paddingBottom: spacing.xl }}>
+              contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, paddingTop: 8 }}>
               {children}
             </ScrollView>
           </GlassSheetSurface>
@@ -180,6 +175,8 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
     opacity: heartOpacity.value,
     transform: [{ scale: heartScale.value }],
   }));
+  const railHeart = useSharedValue(1);
+  const railHeartAnim = useAnimatedStyle(() => ({ transform: [{ scale: railHeart.value }] }));
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- volta a tocar ao ficar ativo
   useEffect(() => { if (active) setPaused(false); }, [active]);
@@ -195,6 +192,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
   const doLike = (onlyLike = false) => once('like', async () => {
     if (!item?.id || (onlyLike && liked)) return;
     const next = !liked;
+    if (next) { railHeart.value = 0.72; railHeart.value = withSequence(withSpring(1.38, { damping: 9, stiffness: 420 }), withSpring(1, { damping: 14, stiffness: 320 })); }
     setLiked(next); setLikes((v) => Math.max(0, v + (next ? 1 : -1)));
     try { await likePost(item.id); }
     catch { setLiked(!next); setLikes((v) => Math.max(0, v + (next ? -1 : 1))); }
@@ -344,7 +342,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
         alignItems: 'center', gap: 14, backgroundColor: 'rgba(0,0,0,0.45)',
         borderRadius: 999, paddingVertical: 16, paddingHorizontal: 4,
       }}>
-        {btn(<Heart size={25} color={liked ? likeColor : '#fff'} fill={liked ? likeColor : 'transparent'} />,
+        {btn(<Animated.View style={railHeartAnim}><Heart size={25} color={liked ? likeColor : '#fff'} fill={liked ? likeColor : 'transparent'} /></Animated.View>,
           String(likes || ''),
           // eslint-disable-next-line react-hooks/refs -- handler de toque, não render
           () => doLike(), liked ? 'Descurtir' : 'Curtir')}
@@ -539,40 +537,14 @@ export default function Shorts() {
         </View>
       </GlassSheet>
 
-      {/* Compartilhar: mesma folha flutuante dos outros modais, opaca
-          na cor do tema, sem linha ao redor, um modal por vez. */}
-      {shareFor ? <Modal visible transparent animationType="fade"
-        onRequestClose={() => setShareFor(null)} statusBarTranslucent>
-        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-          <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-              backgroundColor: theme.overlay }}
-            onPress={() => setShareFor(null)} accessibilityLabel="Fechar" />
-          <View style={{ backgroundColor: theme.modal, borderRadius: 28, borderWidth: 0,
-            elevation: 0, shadowOpacity: 0, marginHorizontal: 12,
-            marginBottom: insets.bottom + 12, paddingHorizontal: 24, paddingTop: 14,
-            paddingBottom: 24, gap: 4 }}>
-            <View style={{ alignSelf: 'center', width: 42, height: 5, borderRadius: 3,
-              backgroundColor: theme.dark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.22)', marginBottom: 12 }} />
-            <Text style={{ color: theme.muted, fontWeight: '700', fontSize: 13, paddingBottom: 8 }}>
-              Compartilhar vídeo</Text>
-            {[
-              { Icon: ShareIcon, label: 'Enviar para…', fn: () => { if (shareFor?.id) safeShare(postShareUrl(shareFor.id)); } },
-              { Icon: Link2, label: 'Copiar link do vídeo', fn: () => { if (shareFor?.id) safeShare(postShareUrl(shareFor.id)); } },
-              { Icon: MessageCircle, label: 'Ver respostas', fn: () => { const it = shareFor; setShareFor(null); if (it) setTimeout(() => setCommentsFor(it), 180); } },
-              { Icon: User, label: shareFor?.author?.username ? `Ver perfil de @${shareFor.author.username}` : 'Ver perfil',
-                fn: () => { const u = shareFor?.author?.username; setShareFor(null);
-                  if (u) safePushAfterClose(`/perfil/${encodeURIComponent(u)}`); } },
-            ].map(({ Icon, label, fn }) => (
-              <Pressable key={label} accessibilityRole="button" accessibilityLabel={label}
-                onPress={() => { if (label !== 'Ver respostas' && !label.startsWith('Ver perfil')) setShareFor(null); fn(); }}
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16,
-                  paddingVertical: 14, opacity: pressed ? 0.6 : 1 })}>
-                <Icon size={22} color={theme.text} />
-                <Text style={{ color: theme.text, fontWeight: '600', fontSize: 16 }}>{label}</Text>
-              </Pressable>))}
-          </View>
-        </View>
-      </Modal> : null}
+      {notice && !commentsFor ? <Pressable onPress={() => setNotice(null)}
+        style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 96,
+          backgroundColor: theme.modal, borderRadius: 16, padding: 14 }}>
+        <Text style={{ color: theme.text, textAlign: 'center', fontWeight: '600' }}>{notice}</Text>
+      </Pressable> : null}
+      <ShareSheet visible={!!shareFor} onClose={() => setShareFor(null)}
+        url={shareFor?.id ? postShareUrl(shareFor.id) : ''} title="Compartilhar vídeo"
+        onDone={setNotice} />
     </View>
   );
 }

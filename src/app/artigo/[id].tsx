@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -8,7 +8,9 @@ import { Avatar, EmptyState, Logo, Seals } from '@/components/ui';
 import {
   articleBody, articleCover, articleDate, articleTitle, readingMinutes,
 } from '@/components/ArticleCard';
-import { registerView } from '@/api/client';
+import { postShareUrl, registerView } from '@/api/client';
+import { ShareSheet } from '@/components/ShareSheet';
+import { Share as ShareIcon } from 'lucide-react-native';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -22,7 +24,7 @@ export default function ArtigoLeitura() {
   const { theme } = useTheme();
   const { state, loading, error, refresh, signedIn } = useAppState();
   useEffect(() => { refresh(true); if (id) registerView(id); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const post = state.allPosts.find((p) => p.id === id);
+  const post = state.allPosts.find((p) => p.id === id); const [shareOpen, setShareOpen] = useState(false);
 
   if (!post) {
     return (
@@ -91,6 +93,14 @@ export default function ArtigoLeitura() {
             </Text>
           ))}
         </View>
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+        <Pressable onPress={() => setShareOpen(true)} accessibilityRole="button" accessibilityLabel="Compartilhar artigo"
+          style={({ pressed }) => ({ flexDirection: 'row', gap: 8, alignItems: 'center',
+            backgroundColor: theme.publish, borderRadius: radius.pill,
+            paddingVertical: 11, paddingHorizontal: 20, opacity: pressed ? 0.7 : 1 })}>
+          <ShareIcon size={17} color={theme.publishText} />
+          <Text style={{ color: theme.publishText, fontWeight: '700', fontSize: 14.5 }}>Compartilhar</Text>
+        </Pressable>
         <Pressable onPress={() => router.push(`/post/${post.id}` as any)}
           accessibilityRole="button" accessibilityLabel="Abrir post original"
           style={({ pressed }) => ({
@@ -99,7 +109,10 @@ export default function ArtigoLeitura() {
           })}>
           <Text style={{ color: theme.text, fontWeight: '600', fontSize: 14.5 }}>Abrir post original</Text>
         </Pressable>
+        </View>
       </ScrollView>
+      <ShareSheet visible={shareOpen} onClose={() => setShareOpen(false)}
+        url={postShareUrl(post.id)} title="Compartilhar artigo" />
     </SafeAreaView>
   );
 }

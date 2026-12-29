@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { fetchAds, isEmptyPost, isTestAccount, saveRecentSearch, toggleFollow, type ScorpAd } from '@/api/client';
 import { AdCard, HOUSE_AD } from '@/components/AdCard';
 import { PostCard } from '@/components/PostCard';
-import { Avatar, Seals, Sheet, SkeletonPosts } from '@/components/ui';
+import { Avatar, ConfirmSheet, Seals, Sheet, SkeletonPosts } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 import { safePush } from '@/state/nav';
@@ -20,7 +20,7 @@ export default function Buscar(){
   const {theme}=useTheme(); const {state,loading,error,refresh}=useAppState();
   const [followOverride,setFollowOverride]=useState<Record<string,boolean>>({}); const [q,setQ]=useState(''); const [cat,setCat]=useState(CATS[0]); const [qtab,setQtab]=useState(QTABS[0]); const [notice,setNotice]=useState<string|null>(null);
   // Busca avancada (folha): de quem, tipo, periodo e ordem — filtros reais
-  const [advOpen,setAdvOpen]=useState(false);
+  const [advOpen,setAdvOpen]=useState(false); const [unfollow,setUnfollow]=useState<{id:string;username:string}|null>(null);
   const [fFrom,setFFrom]=useState('Todos'); const [fType,setFType]=useState('Todos');
   const [fPeriod,setFPeriod]=useState('Tudo'); const [fSort,setFSort]=useState('Recentes');
   const [now]=useState(()=>Date.now());
@@ -157,10 +157,11 @@ export default function Buscar(){
             style={{flexDirection:'row',alignItems:'flex-start',gap:12,paddingHorizontal:spacing.lg,paddingVertical:12}}>
             <Avatar user={u} size={40}/><View style={{flex:1,minWidth:0}}>
               <View style={{flexDirection:'row',gap:4,alignItems:'center'}}><Text numberOfLines={1} style={{color:theme.text,fontWeight:'700',fontSize:15,flexShrink:1}}>{u.name}</Text><Seals user={u}/></View>
-              <Text numberOfLines={1} style={{color:theme.muted,fontSize:15}}>@{u.username}</Text>{u.bio?<Text numberOfLines={2} style={{color:theme.text,fontSize:15,lineHeight:20}}>{u.bio}</Text>:null}</View>
+              <Text numberOfLines={1} style={{color:theme.muted,fontSize:15}}>@{u.username}</Text>{u.bio?<Text numberOfLines={1} style={{color:theme.text,fontSize:15,lineHeight:20}}>{u.bio}</Text>:null}</View>
             {state.me&&u.id!==state.me.id?(()=>{ const following=followOverride[u.id]??(state.followEdges[state.me.id]??[]).includes(u.id);
               return <Pressable accessibilityLabel={following?`Deixar de seguir @${u.username}`:`Seguir @${u.username}`}
-                onPress={async()=>{ const next=!following;
+                onPress={async()=>{ if(following){ setUnfollow({id:u.id,username:u.username}); return; }
+                  const next=!following;
                   setFollowOverride(o=>({...o,[u.id]:next}));
                   try{ const done=await toggleFollow(u.id);
                     setFollowOverride(o=>({...o,[u.id]:done})); refresh(true); }
@@ -174,6 +175,16 @@ export default function Buscar(){
           </Pressable>))}</View>:null}</View>}
         renderItem={({item})=><PostCard post={item} onActionError={setNotice}/>}
         ListEmptyComponent={(users.length||assuntos.length)&&(!query||qtab!=='Posts'&&qtab!=='Mídia')?<View/>:<View style={{paddingHorizontal:spacing.lg,paddingVertical:16}}><Text style={{color:theme.muted,fontSize:13.5,lineHeight:18}}>{query?'Nada encontrado. Tente outro nome, @ ou assunto.':'Nenhum assunto agora.'}</Text></View>}/>}
+    <ConfirmSheet visible={!!unfollow} danger
+      title={unfollow?`Deixar de seguir @${unfollow.username}?`:''}
+      body="Os posts dessa conta saem do seu feed Seguindo."
+      confirmLabel="Deixar de seguir"
+      onConfirm={async()=>{ const t=unfollow; setUnfollow(null); if(!t) return;
+        setFollowOverride(o=>({...o,[t.id]:false}));
+        try{ await toggleFollow(t.id); refresh(true); }
+        catch(e:any){ setFollowOverride(o=>({...o,[t.id]:true}));
+          setNotice(e?.message??'Não foi possível agora.'); } }}
+      onClose={()=>setUnfollow(null)}/>
     <Sheet visible={advOpen} onClose={()=>setAdvOpen(false)}>
       <View style={{gap:18}}>
         <Text style={{color:theme.text,fontWeight:'700',fontSize:19}}>Busca avançada</Text>

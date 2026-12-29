@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CircleUserRound, RotateCcw } from 'lucide-react-native';
+import { Check, CircleUserRound, RotateCcw } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import { radius, spacing, useTheme } from '@/theme';
@@ -207,38 +207,80 @@ export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>vo
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={0} style={{flex:1,justifyContent:'flex-end'}}>
       <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:theme.overlay}}
         onPress={onClose} accessibilityLabel="Fechar"/>
-      <Animated.View style={[{maxHeight:'80%',zIndex:999,elevation:0,shadowOpacity:0,borderWidth:0,paddingTop:12,marginHorizontal:12,
-        marginBottom:insets.bottom+12,borderRadius:28,overflow:'hidden',
+      <Animated.View style={[{maxHeight:'82%',zIndex:999,elevation:0,shadowOpacity:0,borderWidth:0,paddingTop:16,marginHorizontal:8,
+        marginBottom:insets.bottom+8,borderRadius:24,overflow:'hidden',
         backgroundColor:theme.modal},anim]}>
-        <View style={{alignSelf:'center',width:36,height:4,borderRadius:2,
-          backgroundColor:theme.dark?'rgba(255,255,255,0.28)':'rgba(0,0,0,0.22)',marginBottom:8}}/>
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-          contentContainerStyle={{paddingHorizontal:spacing.xl,paddingBottom:spacing.xl}}>
+          contentContainerStyle={{paddingHorizontal:spacing.lg,paddingBottom:spacing.lg}}>
           {children}
         </ScrollView>
       </Animated.View>
     </KeyboardAvoidingView></Modal>;
 }
-/** Confirmação no mesmo sheet do site (excluir, bloquear, encerrar…). */
+/** Confirmação centrada (vídeo 0:42): ~85% largura, raio 24, cinza
+ * #16181C sem borda/linha branca; destrutivo vermelho pill h48,
+ * cancelar outline h48. Vermelho só destrutivo (deixar de seguir). */
 export function ConfirmSheet({visible,title,body,confirmLabel,danger,onConfirm,onClose,busy}:
   {visible:boolean;title:string;body?:string;confirmLabel:string;danger?:boolean;
    onConfirm:()=>void;onClose:()=>void;busy?:boolean}){
-  const {theme}=useTheme();
-  return <Sheet visible={visible} onClose={onClose}>
-    <View style={{gap:12}}>
-      <Text style={{color:theme.text,fontWeight:'700',fontSize:19,lineHeight:25}}>{title}</Text>
-      {body?<Text style={{color:theme.muted,lineHeight:20}}>{body}</Text>:null}
-      <Pressable onPress={onConfirm} disabled={busy}
-        style={({pressed})=>({backgroundColor:danger?theme.danger:theme.publish,borderRadius:radius.pill,
-          height:50,alignItems:'center',justifyContent:'center',opacity:pressed||busy?0.7:1})}>
-        <Text style={{color:danger?'#fff':theme.publishText,fontWeight:'600',fontSize:15}}>{confirmLabel}</Text>
-      </Pressable>
-      <Pressable onPress={onClose} disabled={busy}
-        style={({pressed})=>({backgroundColor:theme.surfaceMuted,borderRadius:radius.pill,height:50,
-          alignItems:'center',justifyContent:'center',opacity:pressed?0.7:1})}>
-        <Text style={{color:theme.text,fontWeight:'600',fontSize:15}}>Cancelar</Text>
-      </Pressable>
-    </View>
-  </Sheet>;
+  const {theme}=useTheme(); const mounted=useModalMounted(visible);
+  const scale=useSharedValue(0.95);
+  useEffect(()=>{ if(visible){ try{ scale.value=0.95;
+    scale.value=withTiming(1,{duration:160}); }catch{} } },[visible,scale]);
+  const anim=useAnimatedStyle(()=>({transform:[{scale:scale.value}]}));
+  if(!mounted) return null;
+  return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <View style={{flex:1,alignItems:'center',justifyContent:'center',paddingHorizontal:24}}>
+      <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:theme.overlay}}
+        onPress={onClose} accessibilityLabel="Fechar"/>
+      <Animated.View style={[{width:'100%',maxWidth:340,backgroundColor:theme.modal,borderRadius:24,
+        borderWidth:0,elevation:0,shadowOpacity:0,padding:20,gap:12},anim]}>
+        <Text style={{color:theme.text,fontWeight:'800',fontSize:20,lineHeight:25}}>{title}</Text>
+        {body?<Text style={{color:theme.muted,fontSize:15,lineHeight:20}}>{body}</Text>:null}
+        <Pressable onPress={onConfirm} disabled={busy} accessibilityRole="button" accessibilityLabel={confirmLabel}
+          style={({pressed})=>({backgroundColor:danger?'#F4212E':theme.publish,borderRadius:radius.pill,
+            height:48,alignItems:'center',justifyContent:'center',opacity:pressed||busy?0.7:1})}>
+          <Text style={{color:danger?'#fff':theme.publishText,fontWeight:'700',fontSize:15}}>{confirmLabel}</Text>
+        </Pressable>
+        <Pressable onPress={onClose} disabled={busy} accessibilityRole="button" accessibilityLabel="Cancelar"
+          style={({pressed})=>({backgroundColor:'transparent',borderWidth:1,
+            borderColor:theme.dark?'#536471':theme.border,borderRadius:radius.pill,height:48,
+            alignItems:'center',justifyContent:'center',opacity:pressed?0.7:1})}>
+          <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>Cancelar</Text>
+        </Pressable>
+      </Animated.View>
+    </View></Modal>;
+}
+/** Dropdown cinza sem linha branca (spec): nasce scale/fade, raio 16,
+ * padding 6-8, item h44, ícone 18 + texto 15, check à direita. */
+export function Dropdown({visible,onClose,items}:
+  {visible:boolean;onClose:()=>void;
+   items:{label:string;icon?:React.ReactNode;selected?:boolean;danger?:boolean;onPress:()=>void}[]}){
+  const {theme}=useTheme(); const insets=useSafeAreaInsets();
+  const mounted=useModalMounted(visible);
+  const scale=useSharedValue(0.95); const op=useSharedValue(0);
+  useEffect(()=>{ if(visible){ try{ scale.value=0.95; op.value=0;
+    scale.value=withTiming(1,{duration:150}); op.value=withTiming(1,{duration:150}); }catch{} } },
+    [visible,scale,op]);
+  const anim=useAnimatedStyle(()=>({opacity:op.value,transform:[{scale:scale.value}]}));
+  if(!mounted) return null;
+  return <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+    <Pressable style={{flex:1,backgroundColor:'transparent'}} onPress={onClose} accessibilityLabel="Fechar menu">
+      <Animated.View style={[{position:'absolute',left:16,right:16,bottom:insets.bottom+76,
+        backgroundColor:theme.modal,borderRadius:16,borderWidth:0,elevation:0,shadowOpacity:0,
+        padding:6},anim]}>
+        {items.map(it=><Pressable key={it.label} accessibilityRole="menuitem" accessibilityLabel={it.label}
+          accessibilityState={{selected:!!it.selected}}
+          onPress={()=>{ onClose(); it.onPress(); }}
+          style={({pressed})=>({height:44,flexDirection:'row',alignItems:'center',gap:12,
+            paddingHorizontal:10,borderRadius:10,
+            backgroundColor:pressed?theme.surfaceMuted:'transparent'})}>
+          {it.icon}
+          <Text numberOfLines={1} style={{flex:1,color:it.danger?'#F4212E':theme.text,
+            fontSize:15,fontWeight:it.selected?'700':'500'}}>{it.label}</Text>
+          {it.selected?<Check size={18} color={theme.muted}/>:null}
+        </Pressable>)}
+      </Animated.View>
+    </Pressable></Modal>;
 }
 export const styles=StyleSheet.create({ row:{flexDirection:'row',alignItems:'center'} });

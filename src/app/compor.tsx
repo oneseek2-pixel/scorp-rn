@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { safeBack } from '@/state/nav';
-import { BarChart3, CalendarClock, Clapperboard, Code2, FileText, ImagePlus, MapPin, Users, X } from 'lucide-react-native';
+import { BarChart3, CalendarClock, Clapperboard, Code2, FileText, Globe, ImagePlus, Lock, MapPin, Users, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Avatar, Sheet } from '@/components/ui';
+import { Avatar, Dropdown, Sheet } from '@/components/ui';
 import { FeedVideo } from '@/components/FeedVideo';
 import { createPost, deleteDraft, saveDraft, uploadMedia } from '@/api/client';
 import type { PostMedia } from '@/api/types';
@@ -21,7 +21,7 @@ export default function Compor(){
   const [pollOn,setPollOn]=useState(false); const [pollOpts,setPollOpts]=useState(['','']);
   const [coAuthors,setCoAuthors]=useState<string[]>([]); const [location,setLocation]=useState('');
   const [text,setText]=useState(params.draftText??''); const [busy,setBusy]=useState(false);
-  const [discardOpen,setDiscardOpen]=useState(false);
+  const [discardOpen,setDiscardOpen]=useState(false); const [audOpen,setAudOpen]=useState(false);
   const [error,setError]=useState<string|null>(null); const [media,setMedia]=useState<Picked|null>(null);
   const [communityId,setCommunityId]=useState<string|null>(params.communityId??null);
   const [audience,setAudience]=useState<'everyone'|'closeFriends'>('everyone');
@@ -59,19 +59,19 @@ export default function Compor(){
     }catch(e:any){ setError(e?.message??'Não foi possível publicar agora. Seu texto continua aqui.'); }
     finally{ setBusy(false); }
   };
+  const canPost=!!(text.trim()||media)&&!busy;
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
-    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',padding:spacing.lg}}>
-      <Pressable onPress={close} hitSlop={10} accessibilityLabel="Fechar composer"><X size={26} color={theme.text}/></Pressable>
-      <Pressable onPress={publish} disabled={busy||(!text.trim()&&!media)}
-        style={{backgroundColor:theme.publish,borderRadius:radius.pill,height:36,paddingHorizontal:20,alignItems:'center',justifyContent:'center',opacity:!text.trim()&&!media?0.45:1}}>
-        {busy?<ActivityIndicator color={theme.publishText}/>:<Text style={{color:theme.publishText,fontWeight:'800'}}>Publicar</Text>}
-      </Pressable>
+    <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={{flex:1}}>
+    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16,height:52}}>
+      <Pressable onPress={close} hitSlop={10} accessibilityLabel="Fechar composer"><X size={24} color={theme.text}/></Pressable>
+      <Pressable onPress={()=>router.push('/rascunhos' as any)} hitSlop={10} accessibilityLabel="Rascunhos">
+        <Text style={{color:theme.text,fontWeight:'600',fontSize:14}}>Rascunhos</Text></Pressable>
     </View>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:40}}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={{flex:1}} contentContainerStyle={{paddingBottom:16}}>
     <View style={{flexDirection:'row',gap:12,paddingHorizontal:spacing.lg}}>
       <Avatar user={state.me} size={40}/>
-      <TextInput value={text} onChangeText={setText} placeholder="O que está acontecendo?" placeholderTextColor={theme.faint}
-        multiline autoFocus maxLength={280} style={{flex:1,color:theme.text,fontSize:20,lineHeight:25,minHeight:120,textAlignVertical:'top'}}/>
+      <TextInput value={text} onChangeText={setText} placeholder="O que está acontecendo?" placeholderTextColor={theme.muted}
+        multiline autoFocus maxLength={280} style={{flex:1,color:theme.text,fontSize:17,lineHeight:22,minHeight:96,textAlignVertical:'top'}}/>
     </View>
     {quoted?<View style={{marginHorizontal:spacing.lg,marginTop:12,backgroundColor:theme.surface,borderRadius:16,padding:16,gap:4}}>
       <Text style={{color:theme.muted,fontSize:13,fontWeight:'700'}}>Citando @{quoted.author.username}</Text>
@@ -80,13 +80,18 @@ export default function Compor(){
       {pollOpts.map((o,i)=><View key={i} style={{flexDirection:'row',gap:8,alignItems:'center'}}>
         <TextInput value={o} placeholder={`Opção ${i+1}`} maxLength={60}
           onChangeText={v=>setPollOpts(pollOpts.map((x,j)=>j===i?v:x))} placeholderTextColor={theme.faint}
-          style={{flex:1,backgroundColor:'transparent',borderWidth:1,borderColor:theme.border,color:theme.text,borderRadius:12,paddingHorizontal:16,height:52,fontSize:15}}/>
+          style={{flex:1,backgroundColor:theme.surface,color:theme.text,borderRadius:999,paddingHorizontal:16,height:44,fontSize:15}}/>
         {pollOpts.length>2?<Pressable hitSlop={8} accessibilityLabel={`Remover opção ${i+1}`}
           onPress={()=>setPollOpts(pollOpts.filter((_,j)=>j!==i))}>
           <X size={19} color={theme.muted}/></Pressable>:null}
       </View>)}
-      {pollOpts.length<4?<Pressable onPress={()=>setPollOpts([...pollOpts,''])}>
-        <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>Adicionar opção</Text></Pressable>:null}
+      {pollOpts.length<4?<Pressable onPress={()=>setPollOpts([...pollOpts,''])} accessibilityLabel="Adicionar opção"
+        style={{height:44,borderRadius:999,borderWidth:1,borderColor:theme.dark?'#536471':theme.border,
+          alignItems:'center',justifyContent:'center'}}>
+        <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>Adicionar opção +</Text></Pressable>:null}
+      <View style={{flexDirection:'row'}}><View style={{height:32,borderRadius:999,borderWidth:1,
+        borderColor:theme.dark?'#536471':theme.border,paddingHorizontal:14,justifyContent:'center'}}>
+        <Text style={{color:theme.muted,fontSize:13,fontWeight:'600'}}>Termina em 24 horas</Text></View></View>
     </View>:null}
     {media?<View style={{marginHorizontal:spacing.lg,marginTop:8}}>
       {media.type==='image'
@@ -96,24 +101,32 @@ export default function Compor(){
         style={{position:'absolute',top:10,right:10,backgroundColor:'rgba(0,0,0,0.6)',borderRadius:999,padding:8}}>
         <X size={18} color="#fff"/></Pressable>
     </View>:null}
-    <View style={{flexDirection:'row',alignItems:'center',gap:16,paddingHorizontal:spacing.xl,paddingTop:16}}>
-      <Pressable onPress={()=>pick('image')} hitSlop={8} accessibilityLabel="Anexar foto"><ImagePlus size={20} color={theme.text}/></Pressable>
-      <Pressable onPress={()=>pick('video')} hitSlop={8} accessibilityLabel="Anexar vídeo curto"><Clapperboard size={20} color={theme.text}/></Pressable>
+    </ScrollView>
+    <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:16,paddingVertical:10}}>
+      <Pressable onPress={()=>pick('image')} hitSlop={8} accessibilityLabel="Anexar foto"><ImagePlus size={20} color={theme.muted}/></Pressable>
+      <Pressable onPress={()=>pick('video')} hitSlop={8} accessibilityLabel="Anexar vídeo curto"><Clapperboard size={20} color={theme.muted}/></Pressable>
       <Pressable onPress={()=>setPollOn(!pollOn)} hitSlop={8} accessibilityLabel="Adicionar enquete">
         <BarChart3 size={20} color={pollOn?theme.text:theme.muted}/></Pressable>
       <Pressable hitSlop={8} accessibilityLabel="Inserir código"
         onPress={()=>setText(v=>(v?v.replace(/\s+$/,'')+'\n\n':'')+'```\n\n```')}>
-        <Code2 size={20} color={theme.text}/></Pressable>
+        <Code2 size={20} color={theme.muted}/></Pressable>
       <Pressable onPress={()=>router.push('/artigo-editor' as any)} hitSlop={8} accessibilityLabel="Escrever artigo">
-        <FileText size={20} color={theme.text}/></Pressable>
-      <Text style={{flex:1,color:theme.faint,textAlign:'right'}}>{text.length}/280</Text>
+        <FileText size={20} color={theme.muted}/></Pressable>
+      <Pressable onPress={()=>setAudOpen(true)} hitSlop={8} accessibilityLabel="Quem pode ver">
+        {audience==='everyone'?<Globe size={20} color={theme.muted}/>:<Lock size={20} color={theme.text}/>}</Pressable>
+      <Text style={{flex:1,color:theme.faint,textAlign:'right',fontSize:13}}>{text.length}/280</Text>
+      <Pressable onPress={publish} disabled={!canPost} accessibilityLabel="Postar"
+        style={{backgroundColor:canPost?theme.publish:(theme.dark?'#3A3F44':theme.surfaceMuted),
+          borderRadius:radius.pill,height:32,paddingHorizontal:16,alignItems:'center',justifyContent:'center'}}>
+        {busy?<ActivityIndicator color={theme.publishText}/>
+          :<Text style={{color:canPost?theme.publishText:theme.muted,fontWeight:'800',fontSize:15}}>Postar</Text>}
+      </Pressable>
     </View>
+    <ScrollView keyboardShouldPersistTaps="handled" style={{flexGrow:0}}>
     <View style={{paddingHorizontal:spacing.xl,paddingTop:16,gap:12}}>
       <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
-        <Pressable onPress={()=>setAudience(audience==='everyone'?'closeFriends':'everyone')}
-          style={{backgroundColor:theme.surfaceMuted,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:16}}>
-          <Text style={{color:theme.text,fontWeight:'700',fontSize:13}}>
-            Quem pode ver: {audience==='everyone'?'Todos':'Amigos próximos'}</Text></Pressable>
+        <Text style={{color:theme.muted,fontWeight:'600',fontSize:13,paddingVertical:8}}>
+          Quem pode ver: {audience==='everyone'?'Todos':'Amigos próximos'}</Text>
         {myCommunities.map(c=><Pressable key={c.id} onPress={()=>setCommunityId(communityId===c.id?null:c.id)}
           style={{flexDirection:'row',gap:8,alignItems:'center',backgroundColor:communityId===c.id?theme.publish:theme.surfaceMuted,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:16}}>
           <Users size={14} color={communityId===c.id?theme.publishText:theme.text}/>
@@ -152,6 +165,11 @@ export default function Compor(){
       Vídeos publicados aparecem em Vídeos curtos, em tela cheia.</Text>:null}
     {error?<Text style={{color:theme.danger,padding:spacing.xl,lineHeight:20}}>{error}</Text>:null}
     </ScrollView>
+    <Dropdown visible={audOpen} onClose={()=>setAudOpen(false)} items={[
+      {label:'Todos podem ver',icon:<Globe size={18} color={theme.text}/>,
+        selected:audience==='everyone',onPress:()=>setAudience('everyone')},
+      {label:'Amigos próximos',icon:<Lock size={18} color={theme.text}/>,
+        selected:audience==='closeFriends',onPress:()=>setAudience('closeFriends')}]}/>
     {/* Descartar post: salvar rascunho de verdade ou descartar. */}
     <Sheet visible={discardOpen} onClose={()=>setDiscardOpen(false)}>
       <View style={{gap:12}}>
@@ -179,5 +197,6 @@ export default function Compor(){
           <Text style={{color:theme.muted,fontWeight:'700'}}>Continuar escrevendo</Text></Pressable>
       </View>
     </Sheet>
+    </KeyboardAvoidingView>
   </SafeAreaView>;
 }
