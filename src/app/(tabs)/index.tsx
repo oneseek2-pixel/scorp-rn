@@ -10,7 +10,7 @@ import {
   EXTRA_TABS, FeedPickerSheet, feedLabel, postInFeed,
   type ExtraTabId, type FeedCat,
 } from '@/components/FeedPickerSheet';
-import { Avatar, EmptyState, LoadingLogo, Logo, SkeletonPosts, mixColor } from '@/components/ui';
+import { Avatar, EmptyState, LoadingLogo, Logo, SealIcon, SkeletonPosts, mixColor } from '@/components/ui';
 import { usePullRefresh } from '@/state/pullRefresh';
 import { useAppState } from '@/state/AppState';
 import { reportFeedScroll, resetChrome } from '@/state/scrollChrome';
@@ -121,6 +121,15 @@ export default function Home() {
         </Pressable>
       </View>
       <View style={{ flex: 1 }} />
+      {/* Selo de verificação (sem coroa no topbar): centrado na mesma
+          linha da logo/avatar/sino, proporcional ao sino, cor do tema;
+          tocar abre a página Premium. */}
+      <Pressable onPress={() => safePush('/premium')} hitSlop={10}
+        accessibilityRole="button" accessibilityLabel="Scorp Premium · verificação"
+        style={({ pressed }) => ({ width: 40, height: 40, alignItems: 'center',
+          justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+        <SealIcon size={23} color={theme.verifiedBlue} />
+      </Pressable>
       <Pressable onPress={() => safePush('/notificacoes')} hitSlop={10}
         accessibilityRole="button" accessibilityLabel="Notificações"
         style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>

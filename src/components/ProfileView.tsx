@@ -242,7 +242,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       </View>
       <View style={{flexDirection:'row',gap:6,alignItems:'center',maxWidth:'100%'}}>
         <Text numberOfLines={1} style={{color:theme.text,fontWeight:'800',fontSize:20,flexShrink:1}}>{user.name}</Text>
-        <Seals user={user}/>
+        <Seals user={user} size={19}/>
         {stickerView}
       </View>
       <Text style={{color:theme.muted,fontSize:15}}>@{user.username}</Text>

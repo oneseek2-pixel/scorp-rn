@@ -41,16 +41,21 @@ export function LoadingLogo({size=40,color}:{size?:number;color?:string}){
   return <View accessibilityLabel="Carregando" accessibilityRole="progressbar">
     <Logo size={size} color={mixColor(base,theme.muted,t*0.55)}/></View>;
 }
-/** Logo Premium: o "S" com o SELO de verificação no topo (pedido
- * 29/12 18:28: coroa vira selo). Assinatura compatível com ícone
- * Lucide (size/color) p/ menu/listas/topbar. */
+/** Logo Premium: o "S" com o SELO de verificação (nunca coroa fora da
+ * página Premium). Composição centrada DENTRO da caixa do ícone: o S
+ * sobe/recua de leve e o selo fecha o canto inferior direito sem vazar
+ * nem encostar embaixo, então alinha pelo centro com os outros ícones
+ * e botões da linha em qualquer tamanho. Assinatura compatível com
+ * ícone Lucide (size/color) p/ menu/listas/topbar. */
 export function PremiumLogo({size=30,color}:{size?:number;color?:string;strokeWidth?:number}){
   const {theme}=useTheme();
   return <View accessibilityLabel="Scorp Premium"
-    style={{width:size,height:size,alignItems:'center',justifyContent:'flex-end'}}>
-    <Logo size={size*0.8} color={color}/>
-    <View style={{position:'absolute',top:-size*0.02,right:-size*0.08}}>
-      <SealIcon size={size*0.46} color={theme.verifiedBlue}/>
+    style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}>
+    <View style={{transform:[{translateX:-size*0.07},{translateY:-size*0.05}]}}>
+      <Logo size={size*0.84} color={color}/>
+    </View>
+    <View style={{position:'absolute',right:0,bottom:0}}>
+      <SealIcon size={size*0.44} color={theme.verifiedBlue}/>
     </View>
   </View>;
 }
@@ -97,14 +102,14 @@ export function SealIcon({color,size=16}:{color:string;size?:number}){
  * (governo/organização). Nunca dois selos: o de verificação vence o roxo
  * de humano real, que só aparece sozinho.
  */
-export function Seals({user}:{user:User;size?:number}){
+export function Seals({user,size=16}:{user:User;size?:number}){
   const {theme}=useTheme();
   if(!user) return null;
   const kind=sealKind(user);
-  if(kind==='gold') return <SealIcon size={16} color="#E2B719"/>;
-  if(kind==='gray') return <SealIcon size={16} color="#829AAB"/>;
-  if(kind==='blue') return <SealIcon size={16} color={theme.verifiedBlue}/>;
-  if(user.humanReal) return <SealIcon size={16} color={theme.human}/>;
+  if(kind==='gold') return <SealIcon size={size} color="#E2B719"/>;
+  if(kind==='gray') return <SealIcon size={size} color="#829AAB"/>;
+  if(kind==='blue') return <SealIcon size={size} color={theme.verifiedBlue}/>;
+  if(user.humanReal) return <SealIcon size={size} color={theme.human}/>;
   return null;
 }
 /** Micro-interação estilo Meta: encolhe de leve ao tocar (só transform/opacity). */
