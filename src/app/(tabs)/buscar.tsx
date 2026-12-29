@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { FlatList, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { AudioLines, Radio, Search, Settings, SlidersHorizontal } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -113,6 +114,30 @@ export default function Buscar(){
             </View>
             <Radio size={22} color="#FFFFFF"/>
           </Pressable>:null}
+          {!query?<View style={{paddingHorizontal:spacing.lg,paddingTop:16}}>
+            <View style={{backgroundColor:theme.surface,borderRadius:16,overflow:'hidden'}}>
+              <Image source={require('../../../assets/clash-royale-ad.jpg')} contentFit="cover"
+                style={{width:'100%',aspectRatio:235/138,backgroundColor:theme.surfaceMuted}}
+                accessibilityLabel="Imagem do anúncio do Clash Royale"/>
+              <View style={{padding:16,gap:8}}>
+                <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
+                  <View style={{backgroundColor:'#F5C518',borderRadius:999,paddingHorizontal:10,paddingVertical:3}}>
+                    <Text style={{color:'#000',fontWeight:'800',fontSize:12}}>Anúncio</Text>
+                  </View>
+                  <Text style={{color:theme.muted,fontSize:13}}>Supercell</Text>
+                </View>
+                <Text style={{color:theme.text,fontWeight:'800',fontSize:19}}>Clash Royale</Text>
+                <Text style={{color:theme.muted,lineHeight:20}}>
+                  Batalhas em tempo real com cartas e torres. Conheça o jogo no site oficial da Supercell.</Text>
+                <Pressable onPress={()=>Linking.openURL('https://supercell.com/games/clashroyale').catch(()=>{})}
+                  accessibilityRole="button" accessibilityLabel="Saiba mais sobre Clash Royale no site oficial"
+                  style={({pressed})=>({alignSelf:'flex-start',backgroundColor:theme.publish,borderRadius:999,
+                    paddingHorizontal:20,height:38,alignItems:'center',justifyContent:'center',opacity:pressed?0.75:1})}>
+                  <Text style={{color:theme.publishText,fontWeight:'700',fontSize:14}}>Saiba mais</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>:null}
           {!query?<View style={{paddingHorizontal:spacing.lg,paddingTop:16,gap:2}}>
             <Text style={{color:theme.text,fontWeight:'800',fontSize:17,paddingBottom:6}}>Tendências</Text>
             {!state.trends.length?<Text style={{color:theme.muted,lineHeight:19,paddingBottom:8}}>
