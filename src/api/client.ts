@@ -59,9 +59,13 @@ const num=(v:any)=>typeof v==='number'&&Number.isFinite(v)?v:Array.isArray(v)?v.
 /** URL de mídia/avatar virando absoluta válida no servidor atual.
  *  - avatar padrão do site (./assets/default_avatar.svg) -> undefined (ícone local)
  *  - upload salvo pelo site de teste (/scorp-teste/api/uploads/x) -> API_BASE/api/uploads/x */
+// Uploads sólidos azuis de prova (300x300, cor única) que viraram
+// avatar/capa nos prints: sem foto de verdade -> inicial neutra/card compacto.
+const SOLID_BLUE_PLACEHOLDERS=['a46422e8b30d92c6b236','82024f1e2525f57d7095','72d647d6a32c68978716'];
 export function absUrl(u?:string):string|undefined{
   if(!u) return undefined;
-  if(u.includes('default_avatar')) return undefined;
+  if(u.includes('default_avatar')||/assets\/[a-z_]*avatar\.svg/i.test(u)) return undefined;
+  if(SOLID_BLUE_PLACEHOLDERS.some(id=>u.includes(id))) return undefined;
   // blob: salvo no estado é de uma sessão web morta, nunca carrega no app
   if(u.startsWith('blob:')) return undefined;
   if(u.startsWith('data:')){
@@ -196,7 +200,7 @@ export function normalizeState(raw:any):ScorpState{
   for(const p of allPosts) p.comments=Math.max(p.comments,replyCount.get(p.id)??0);
   const hidden=new Set(ids(raw.hiddenPostIds));
   const mutedSet=new Set([...ids(raw.mutedUserIds),...ids(raw.blockedUserIds)]);
-  const posts=allPosts.filter(p=>!p.replyToId&&!hidden.has(p.id)&&!(p.author.id!==meId&&mutedSet.has(p.author.id))&&!(p.author.id!==meId&&isTestAccount(p.author)));
+  const posts=allPosts.filter(p=>!p.replyToId&&!isEmptyPost(p)&&!hidden.has(p.id)&&!(p.author.id!==meId&&mutedSet.has(p.author.id))&&!(p.author.id!==meId&&isTestAccount(p.author)));
   const followIds=new Set(edges[meId]??[]);
   const conversations:Conversation[]=dedupe(objs(raw.conversations??raw.chats)
     .filter((c:any)=>!meId||ids(c.participantIds??c.userIds).includes(meId))
@@ -240,6 +244,7 @@ export function normalizeState(raw:any):ScorpState{
       createdAt:p.createdAt,actor:p.author,postId:p.id,read:false}));
     notifications=[...mentions,...notifications.filter(n=>!mentions.some(m=>m.id===n.id))];
   }
+  notifications=notifications.filter(n=>!n.actor||n.actor.id===meId||!isTestAccount(n.actor));
   if(!notifications.length&&meId){
     const derived:any[]=[];
     for(const p of allPosts){
@@ -259,7 +264,7 @@ export function normalizeState(raw:any):ScorpState{
     users, posts, allPosts,
     followingPosts:posts.filter(p=>followIds.has(p.author.id)||p.author.id===meId),
     followEdges:edges,
-    shorts:allPosts.filter(p=>p.videoUrl&&!p.replyToId&&!hidden.has(p.id)).map(p=>({id:p.id,author:p.author,caption:p.text,
+    shorts:allPosts.filter(p=>p.videoUrl&&!p.replyToId&&!hidden.has(p.id)&&!(p.author.id!==meId&&isTestAccount(p.author))).map(p=>({id:p.id,author:p.author,caption:p.text,
       videoUrl:p.videoUrl,posterUrl:p.imageUrl,likes:p.likes,comments:p.comments,reposts:p.reposts,
       liked:p.liked,reposted:p.reposted,bookmarked:p.bookmarked})),
     notifications, conversations,
@@ -268,7 +273,7 @@ export function normalizeState(raw:any):ScorpState{
       if(fromServer.length) return fromServer;
       // sem trends do servidor: derivar das hashtags reais dos posts
       const count=new Map<string,number>();
-      for(const p of allPosts) for(const m of p.text.matchAll(/#[\p{L}0-9_]+/gu))
+      for(const p of allPosts) if(!isTestAccount(p.author)) for(const m of p.text.matchAll(/#[\p{L}0-9_]+/gu))
         count.set(m[0],(count.get(m[0])??0)+1);
       return [...count.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([t])=>t); })(),
     mutedUserIds:ids(raw.mutedUserIds), blockedUserIds:ids(raw.blockedUserIds),
@@ -327,7 +332,11 @@ export const getMutationEpoch=()=>mutationEpoch;
 export const bumpMutation=()=>{ mutationEpoch++; };
 /** Conta de prova/teste descartável: fora do feed e do Quem seguir. */
 export const isTestAccount=(u?:{username?:string;name?:string}|null)=>
-  !!u&&/(prova|teste|test_|_test|descart|smoke)/i.test(`${u.username??''} ${u.name??''}`)||!!u&&(/^(qa|qa_)/i.test(u.username??'')||/^qa\b/i.test(u.name??''));
+  !!u&&/(^|[^a-z0-9])(qa|prova|teste|test|smoke|fixture|descart\w*|seed)([^a-z0-9]|$)/i.test(`${u.username??''} ${u.name??''}`)
+  ||!!u&&/^(qa|prova|teste|test|smoke|fixture|descart)/i.test(u.username??'');
+/** Post vazio (sem texto, mídia, enquete, citação ou artigo): fora das listas. */
+export const isEmptyPost=(p?:{text?:string;media?:unknown[];videoUrl?:string;poll?:unknown;quotePostId?:string;isArticle?:boolean}|null)=>
+  !p||(!p.text?.trim()&&!(p.media??[]).length&&!p.videoUrl&&!p.poll&&!p.quotePostId&&!p.isArticle);
 export const rawState=()=>lastRawState;
 export const myId=()=>String(lastRawState?.me?.id??lastRawState?.currentUserId??'');
 export async function fetchState():Promise<ScorpState>{

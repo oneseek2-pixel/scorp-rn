@@ -156,7 +156,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
   const { state, refresh, signedIn } = useAppState();
   const insets = useSafeAreaInsets();
   const { heartColor } = useTheme();
-  const likeColor = state.me?.premium ? heartColor : '#FFFFFF'; // curtido branco; colorido so Premium
+  const likeColor = state.me?.premium && heartColor ? heartColor : '#FFFFFF'; // curtido branco; colorido so Premium
   const author = item?.author ?? null;
   const authorId = author?.id ?? '';
   const username = author?.username ?? '';

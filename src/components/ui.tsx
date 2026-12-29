@@ -51,10 +51,13 @@ export function Avatar({user,size=40,onPress}:{user?:User|null;size?:number;onPr
   const failed=!!user?.avatarUrl&&failedUrl===user.avatarUrl;
   // dourado: quadrado bordas arredondadas (28%); demais bolota redonda
   const rad=sealKind(user)==='gold'?size*0.28:size/2;
+  const initial=(user?.name||user?.username||'S').trim().charAt(0).toUpperCase()||'S';
+  const official=['scorp','oscix'].includes((user?.username??'').replace(/^@/,'').toLowerCase());
   const inner=user?.avatarUrl&&!failed
     ? <Image source={{uri:user.avatarUrl}} onError={()=>setFailedUrl(user.avatarUrl??null)} style={{width:size,height:size,borderRadius:rad,backgroundColor:theme.surfaceMuted}} contentFit="cover"/>
     : <View style={{width:size,height:size,borderRadius:rad,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
-        <CircleUserRound size={size*0.72} color={theme.muted}/></View>;
+        {official?<Logo size={size*0.58}/>
+          :<Text style={{color:theme.text,fontWeight:'700',fontSize:Math.max(11,size*0.42),lineHeight:size*0.5}}>{initial}</Text>}</View>;
   return onPress?<Pressable onPress={onPress} hitSlop={10} accessibilityRole="button" style={({pressed})=>({opacity:pressed?0.75:1})}>{inner}</Pressable>:inner;
 }
 /** Selo verificado desenhado: medalha preenchida com check vazado (igual ao site). */

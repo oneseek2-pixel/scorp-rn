@@ -148,7 +148,7 @@ export default function Personalizacao() {
                       backgroundColor: heartColorName === c.key ? A.chip : A.field,
                       borderWidth: 0, alignItems: 'center',
                       justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-                    <Heart size={21} color={c.color} fill={c.color} />
+                    <Heart size={21} color={c.color||A.text} fill={c.color||A.text} />
                   </Pressable>))}
               </View>
             </>
@@ -158,12 +158,12 @@ export default function Personalizacao() {
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12,
                 backgroundColor: A.field, borderRadius: 16, borderWidth: 0, padding: 14,
                 opacity: pressed ? 0.7 : 1 })}>
-              <Heart size={22} color="#E5484D" fill="#E5484D" />
+              <Heart size={22} color={A.text} fill={A.text} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ color: A.text, fontWeight: '600', fontSize: 14 }}>
                   Coração colorido é Premium</Text>
                 <Text style={{ color: A.muted, fontSize: 13, lineHeight: 17 }}>
-                  Sem Premium o coração fica no padrão. Toque para conhecer.</Text>
+                  Sem Premium o coração fica branco/preto, na cor do tema. Toque para conhecer.</Text>
               </View>
               <Lock size={17} color={A.faint} />
               <ChevronRight size={18} color={A.faint} />

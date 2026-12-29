@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { BarChart3, Bookmark, Copy, EyeOff, Flag, Heart, Link2, MessageCircle, MoreHorizontal, Pin, Play, Quote, Repeat2, Rocket, Share as ShareIcon, ThumbsDown, Trash2, UserMinus, UserPlus, Users, VolumeX } from 'lucide-react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
-import { bookmarkPost, boostPost, deletePost, dislikePost, hidePost, likePost, postShareUrl, reportPost, repostPost, toggleBlockUser, toggleFollow, toggleMuteUser, togglePinPost, votePoll } from '@/api/client';
+import { bookmarkPost, isEmptyPost, boostPost, deletePost, dislikePost, hidePost, likePost, postShareUrl, reportPost, repostPost, toggleBlockUser, toggleFollow, toggleMuteUser, togglePinPost, votePoll } from '@/api/client';
 import type { Post } from '@/api/types';
 import { spacing, useTheme } from '@/theme';
 import { Avatar, GlassSheetSurface, Seals, useModalMounted } from './ui';
@@ -94,11 +94,12 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
   const [voted,setVoted]=useState<string|undefined>(post.poll?.votedOptionId);
   const [confirm,setConfirm]=useState<null|{title:string;body:string;label:string;fn:()=>Promise<string>}>(null); const isMine=!!state.me&&!!post?.author?.id&&post.author.id===state.me.id;
   const followingAuthor=!!state.me&&!!post?.author?.id&&(state.followEdges?.[state.me.id]??[]).includes(post.author.id);
-  const likeColor=state.me?.premium?heartColor:theme.text; // curtido branco/preto; colorido só Premium
+  const likeColor=state.me?.premium&&heartColor?heartColor:theme.text; // curtido branco/preto; colorido só Premium
   const showMetrics=!(feed&&hideFeedMetrics); // so o feed esconde; post aberto/perfil/busca mostram tudo
   const [liked,setLiked]=useState(!!post?.liked); const [likes,setLikes]=useState(num(post?.likes));
   const [reposted,setReposted]=useState(!!post?.reposted); const [reposts,setReposts]=useState(num(post?.reposts));
   const [saved,setSaved]=useState(!!post?.bookmarked);
+  const [brokenMedia,setBrokenMedia]=useState<Set<string>>(new Set());
   const busyRef=React.useRef<Set<string>>(new Set());
   // Like/repost/salvar acompanham o servidor quando o estado atualiza
   // (antes nasciam uma vez e congelavam/dessincronizavam entre telas).
@@ -139,11 +140,12 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
       {count!==null?<Text numberOfLines={1}
         style={{color:theme.muted,fontSize:13,width:32,fontVariant:['tabular-nums']}}>{fmt(count)}</Text>:null}
     </Pressable>);
+  if(isEmptyPost(post)) return null; // post vazio fora, sem buraco na lista
   return <View style={{backgroundColor:theme.bg}}>
     <Animated.View pointerEvents="none" style={[{position:'absolute',left:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},likeBox]}>
       <Heart size={22} color={likeColor} fill={likeColor}/></Animated.View>
     <Animated.View pointerEvents="none" style={[{position:'absolute',right:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},repostBox]}>
-      <Repeat2 size={22} color="#1FA37A"/></Animated.View>
+      <Repeat2 size={22} color={theme.text}/></Animated.View>
     <GestureDetector gesture={pan}>
       <Animated.View style={[{flexDirection:'row',gap:12,paddingHorizontal:16,paddingVertical:12,backgroundColor:theme.bg},cardAnim]}>
         <Avatar user={post.author??null} size={40} onPress={openProfile}/>
@@ -224,10 +226,10 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
             </>; })()}</>:null}
           {!isArticle(post)&&!post.videoUrl&&(post.media??[]).filter(m=>m?.type==='image'&&!!m.url).length?
             <View style={{flexDirection:'row',flexWrap:'wrap',gap:4,marginTop:12,marginLeft:-52,borderRadius:16,overflow:'hidden'}}>
-              {(post.media??[]).filter(m=>m?.type==='image'&&!!m.url).slice(0,4).map(m=>(
+              {(post.media??[]).filter(m=>m?.type==='image'&&!!m.url&&!brokenMedia.has(m.url)).slice(0,4).map(m=>(
                 <Pressable key={m.url} onPress={()=>{ if(!modal) setLightbox(m.url); }}
                   style={{flexGrow:1,flexBasis:(post.media??[]).filter(x=>x?.type==='image'&&!!x.url).length>1?'48%':'100%'}}>
-                  <Image source={{uri:m.url}} style={{width:'100%',aspectRatio:(post.media??[]).filter(x=>x?.type==='image'&&!!x.url).length>1?1:16/10,backgroundColor:theme.surface}} contentFit="cover"/>
+                  <Image source={{uri:m.url}} onError={()=>setBrokenMedia(s=>new Set(s).add(m.url))} style={{width:'100%',aspectRatio:(post.media??[]).filter(x=>x?.type==='image'&&!!x.url).length>1?1:16/10,backgroundColor:theme.surface}} contentFit="cover"/>
                 </Pressable>))}
             </View>:null}
           {!isArticle(post)&&post.videoUrl?<View style={{marginLeft:-52}}><FeedVideo url={post.videoUrl} poster={post.imageUrl} postId={post.id}/></View>:null}
@@ -239,7 +241,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
                   setVoted(o.id);
                   try{ await votePoll(post.id,o.id); safeRefresh(); }
                   catch(e:any){ setVoted(undefined); notify(typeof e?.message==='string'?e.message:'Não foi possível votar.'); } })}
-                style={{backgroundColor:'transparent',borderWidth:1,borderColor:voted?theme.border:theme.muted,borderRadius:999,minHeight:38,paddingHorizontal:16,justifyContent:'center',overflow:'hidden'}}>
+                style={{backgroundColor:theme.surface,borderRadius:999,minHeight:38,paddingHorizontal:16,justifyContent:'center',overflow:'hidden'}}>
                 {voted?<View style={{position:'absolute',left:0,top:0,bottom:0,width:`${pct}%`,backgroundColor:theme.surfaceMuted}}/>:null}
                 <View style={{flexDirection:'row',justifyContent:'space-between'}}>
                   <Text style={{color:theme.text,fontSize:15,fontWeight:mine?'800':'700'}}>{o.text}</Text>
@@ -251,7 +253,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
             if(!q) return <View style={{backgroundColor:theme.surface,borderRadius:16,padding:16,marginTop:12}}>
               <Text style={{color:theme.muted}}>Post citado não está mais disponível.</Text></View>;
             return <Pressable onPress={()=>safePush(`/post/${encodeURIComponent(q.id)}`)}
-              style={{backgroundColor:'transparent',borderWidth:1,borderColor:theme.border,borderRadius:16,padding:12,marginTop:12,gap:4}}>
+              style={{backgroundColor:theme.surface,borderRadius:16,padding:12,marginTop:12,gap:4}}>
               <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
                 <Avatar user={q.author??null} size={24}/>
                 <Text numberOfLines={1} style={{color:theme.text,fontWeight:'700',fontSize:14,flexShrink:1}}>{q.author?.name??'Scorp'}</Text>
@@ -263,7 +265,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
             </Pressable>; })():null}
           {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',height:40,marginTop:2}}>
             {action(<MessageCircle size={19} color={theme.muted}/>,num(post.comments),openPost,'Comentar')}
-            {action(<Repeat2 size={20} color={reposted?'#1FA37A':theme.muted}/>,reposts,()=>openModal('repost'),'Repostar')}
+            {action(<Repeat2 size={20} color={reposted?theme.text:theme.muted}/>,reposts,()=>openModal('repost'),'Repostar')}
             {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
             {action(<Animated.View style={heartAnim}><Heart size={19} color={liked?likeColor:theme.muted} fill={liked?likeColor:'transparent'}/></Animated.View>,likes,doLike,liked?'Descurtir':'Curtir')}
             {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}

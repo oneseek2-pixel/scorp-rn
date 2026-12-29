@@ -3,7 +3,7 @@ import { FlatList } from 'react-native';
 import { router } from 'expo-router';
 import { UserPlus } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { toggleFollow } from '@/api/client';
+import { isTestAccount, toggleFollow } from '@/api/client';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { EmptyState } from '@/components/ui';
 import { GrayBtn, Notice, SectionLabel, UserRow } from '@/components/common';
@@ -16,7 +16,7 @@ export default function Conectar(){
   useEffect(()=>{ refresh(true); },[refresh]);
   const following=new Set(state.me?state.followEdges[state.me.id]??[]:[]);
   const people=(state.suggestedUsers.length?[...state.suggestedUsers]
-    :state.users.filter(u=>u.id!==state.me?.id))
+    :state.users.filter(u=>u.id!==state.me?.id&&!isTestAccount(u)))
     .sort((a,b)=>(b.followers??0)-(a.followers??0));
   const postCount=(id:string)=>state.allPosts.filter(p=>p.author.id===id&&!p.replyToId).length;
   const creators=people.filter(u=>postCount(u.id)>0)

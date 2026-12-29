@@ -27,9 +27,9 @@ export const ACCENTS: { key: AccentName; label: string; color: string }[] = [
 ];
 export const accentColor = (n: AccentName) => ACCENTS.find(a => a.key === n)?.color ?? '';
 /** Coração padrão (sem Premium e opção "Padrão" do Premium). */
-export const HEART_DEFAULT = '#E5484D';
+export const HEART_DEFAULT = ''; // '' = cor do tema (branco no Preto, preto no Branco); colorido só Premium escolhendo
 export const HEART_COLORS: { key: HeartColorName; label: string; color: string }[] = [
-  { key: 'padrao', label: 'Padrão', color: HEART_DEFAULT },
+  { key: 'padrao', label: 'Tema', color: HEART_DEFAULT },
   ...ACCENTS,
 ];
 export const heartColorOf = (n: HeartColorName) =>

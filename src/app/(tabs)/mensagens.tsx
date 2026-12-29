@@ -96,7 +96,7 @@ export default function Mensagens(){
       {notice?<Pressable onPress={()=>setNotice(null)}><Text style={{color:theme.muted,fontSize:13.5}}>{notice}</Text></Pressable>:null}
       {roomsError?<Pressable onPress={loadRooms}><Text style={{color:theme.muted,fontSize:13.5}}>Grupos e canais não carregaram. Toque para tentar de novo.</Text></Pressable>:null}
     </View>
-    <FlatList data={items} keyExtractor={i=>i.key} contentContainerStyle={{paddingBottom:140,paddingTop:8}}
+    <FlatList data={items} keyExtractor={i=>i.key} contentContainerStyle={{paddingBottom:168,paddingTop:8}}
       renderItem={({item})=>{
         if(item.room){ const r=item.room; const official=r.verified==='gold'||r.handle==='scorp';
           return <Pressable onPress={()=>router.push(`/sala/${r.id}` as any)}

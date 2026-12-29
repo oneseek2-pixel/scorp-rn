@@ -28,7 +28,7 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
   { uri: string | null; user?: User | null; post?: Post; caption?: string; onClose: () => void }) {
   const { state, refresh, signedIn } = useAppState();
   const { heartColor } = useTheme();
-  const likeColor = state.me?.premium ? heartColor : '#FFFFFF';
+  const likeColor = state.me?.premium && heartColor ? heartColor : '#FFFFFF';
   const win = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [chrome, setChrome] = useState(true);

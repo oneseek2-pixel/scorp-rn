@@ -21,16 +21,16 @@ const LABELS:Record<string,string>={index:'Início',buscar:'Explorar',amigos:'Am
 export default function TabsLayout(){
   const {theme}=useTheme(); const insets=useSafeAreaInsets(); const {state,signedIn}=useAppState(); const pathname=usePathname(); const showFab=signedIn&&!/(perfil|mensagens)/.test(pathname??'');
   const icon=(Icon:any)=>function TabIcon({focused}:{focused:boolean}){
-    return <Icon size={26} color={theme.text} strokeWidth={2}/>;
+    return <Icon size={24} color={theme.text} strokeWidth={2}/>;
   };
   const tabBar=({state:nav,descriptors}:any)=>(
-    <View style={{position:'absolute',left:16,right:16,
-        bottom:insets.bottom+10,height:58,
+    <View style={{position:'absolute',left:20,right:20,
+        bottom:Math.max(insets.bottom,8)+6,height:56,
         borderRadius:999,overflow:'hidden',
-        backgroundColor:theme.dark?'rgba(22,24,28,0.82)':'rgba(255,255,255,0.88)',
-        shadowColor:'#000',shadowOpacity:0.25,shadowRadius:14,
-        shadowOffset:{width:0,height:6},elevation:8}}>
-      <View style={{flex:1,flexDirection:'row',alignItems:'stretch',paddingHorizontal:6}}>
+        backgroundColor:theme.dark?'rgba(22,24,28,0.92)':'rgba(255,255,255,0.94)',
+        shadowColor:'#000',shadowOpacity:0.18,shadowRadius:10,
+        shadowOffset:{width:0,height:4},elevation:4}}>
+      <View style={{flex:1,flexDirection:'row',alignItems:'stretch',paddingHorizontal:10}}>
         {nav.routes.map((route:any,index:number)=>{
           const focused=nav.index===index;
           const options=descriptors[route.key]?.options??{};
@@ -46,7 +46,7 @@ export default function TabsLayout(){
             try{ router.navigate(href as any); }
             catch{ try{ router.replace(href as any); }catch{} }
           };
-          const content=options.tabBarIcon?.({focused,color:theme.text,size:26});
+          const content=options.tabBarIcon?.({focused:false,color:theme.text,size:24});
           return <Pressable key={route.key} onPress={onPress}
             accessibilityRole="tab" accessibilityState={{selected:focused}}
             accessibilityLabel={options.title??label} hitSlop={4}
@@ -66,11 +66,11 @@ export default function TabsLayout(){
       <Tabs.Screen name="amigos" options={{title:'Amigos',tabBarIcon:icon(Users)}}/>
       <Tabs.Screen name="mensagens" options={{title:'Mensagens',tabBarIcon:icon(Mail)}}/>
       <Tabs.Screen name="perfil" options={{title:'Perfil',tabBarIcon:()=>state.me
-        ? <Avatar user={state.me} size={27}/>
-        : <CircleUserRound size={26} color={theme.text}/>}}/>
+        ? <Avatar user={state.me} size={26}/>
+        : <CircleUserRound size={24} color={theme.text}/>}}/>
     </Tabs>
     {showFab?<View style={{position:'absolute',right:16,
-        bottom:80+insets.bottom}}>
+        bottom:78+Math.max(insets.bottom,8)}}>
       <Pressable onPress={()=>safePush('/compor')} accessibilityLabel="Publicar" hitSlop={8}
         style={({pressed})=>({opacity:pressed?0.8:1,transform:[{scale:pressed?0.94:1}]})}>
         {/* FAB compor: circulo solido branco no Preto (preto no Branco),

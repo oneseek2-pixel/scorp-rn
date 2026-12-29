@@ -3,7 +3,7 @@ import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-na
 import { router } from 'expo-router';
 import { AudioLines, Radio, Search, Settings, SlidersHorizontal } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { isTestAccount, saveRecentSearch, toggleFollow } from '@/api/client';
+import { isEmptyPost, isTestAccount, saveRecentSearch, toggleFollow } from '@/api/client';
 import { PostCard } from '@/components/PostCard';
 import { Avatar, EmptyState, Seals, Sheet, SkeletonPosts } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
@@ -22,10 +22,10 @@ export default function Buscar(){
   const [now]=useState(()=>Date.now());
   const advActive=[fFrom,fType,fPeriod].filter(v=>v!=='Todos'&&v!=='Tudo').length+(fSort!=='Recentes'?1:0);
   const query=q.trim().toLowerCase();
-  const users=useMemo(()=>state.users.filter(u=>!query||u.name.toLowerCase().includes(query)||u.username.toLowerCase().includes(query.replace(/^@/,''))),[state,query]);
+  const users=useMemo(()=>state.users.filter(u=>(u.id===state.me?.id||!isTestAccount(u))&&(!query||u.name.toLowerCase().includes(query)||u.username.toLowerCase().includes(query.replace(/^@/,'')))),[state,query]);
   const posts=useMemo(()=>{
-    let list=state.allPosts.filter(p=>!query||p.text.toLowerCase().includes(query)
-      ||p.author.username.toLowerCase().includes(query.replace(/^@/,''))||p.author.name.toLowerCase().includes(query));
+    let list=state.allPosts.filter(p=>!isEmptyPost(p)&&(p.author.id===state.me?.id||!isTestAccount(p.author))&&(!query||p.text.toLowerCase().includes(query)
+      ||p.author.username.toLowerCase().includes(query.replace(/^@/,''))||p.author.name.toLowerCase().includes(query)));
     if(!query&&cat!=='Assuntos do momento'){
       const filtered=cat==='Notícias'?list.filter(p=>/not[ií]cia|jornal|governo|pol[ií]tica/i.test(p.text))
         :cat==='Esportes'?list.filter(p=>/futebol|jogo|gol|esporte|time/i.test(p.text))
@@ -49,7 +49,7 @@ export default function Buscar(){
     return list;
   },[state,query,cat,qtab,fFrom,fType,fPeriod,fSort,now]);
   const trendCounts=useMemo(()=>{ const m=new Map<string,number>();
-    for(const p of state.allPosts) for(const tag of p.text.matchAll(/#[\p{L}0-9_]+/gu))
+    for(const p of state.allPosts) if(!isTestAccount(p.author)) for(const tag of p.text.matchAll(/#[\p{L}0-9_]+/gu))
       m.set(tag[0],(m.get(tag[0])??0)+1);
     return m; },[state.allPosts]);
   const liveNow=state.spaces.filter(s=>s.status==='live');
@@ -74,7 +74,7 @@ export default function Buscar(){
       {(query?QTABS:CATS).map(c=>{ const active=(query?qtab:cat)===c; return <Pressable key={c}
         onPress={()=>query?setQtab(c):setCat(c)} accessibilityRole="tab" accessibilityState={{selected:active}}
         style={{height:48,justifyContent:'center',paddingHorizontal:16}}>
-        <View style={{height:48,justifyContent:'center',borderBottomWidth:4,
+        <View style={{height:48,justifyContent:'center',borderBottomWidth:3,borderRadius:2,
           borderBottomColor:active?theme.text:'transparent'}}>
         <Text style={{color:active?theme.text:theme.muted,fontWeight:active?'800':'500',fontSize:15}}>{c}</Text>
         </View>
@@ -83,7 +83,7 @@ export default function Buscar(){
     {notice?<Pressable onPress={()=>setNotice(null)} style={{backgroundColor:theme.surface,padding:12}}><Text style={{color:theme.text,textAlign:'center'}}>{notice}</Text></Pressable>:null}
     {(loading||error)&&posts.length===0&&users.length===0?<><SkeletonPosts/>
       {error&&!loading?<Pressable onPress={()=>refresh()} style={{padding:16}}><Text style={{color:theme.muted,textAlign:'center',fontSize:13}}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable>:null}</>
-    : <FlatList data={query&&qtab==='Contas'?[]:posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:140}} windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
+    : <FlatList data={query&&qtab==='Contas'?[]:posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:168}} windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
         ListHeaderComponent={<View>
           {!query&&state.recentSearches.length?<View style={{paddingHorizontal:spacing.lg,paddingVertical:12,gap:8}}>
             <Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>Buscas recentes</Text>
@@ -136,7 +136,7 @@ export default function Buscar(){
                     setFollowOverride(o=>({...o,[u.id]:done})); refresh(true); }
                   catch(e:any){ setFollowOverride(o=>({...o,[u.id]:following}));
                     setNotice(e?.message??'Não foi possível seguir agora.'); } }}
-                style={{flexShrink:0,backgroundColor:following?'transparent':theme.publish,borderWidth:following?1:0,borderColor:theme.border,borderRadius:999,
+                style={{flexShrink:0,backgroundColor:following?theme.surfaceMuted:theme.publish,borderRadius:999,
                   paddingHorizontal:16,height:32,alignItems:'center',justifyContent:'center'}}>
                 <Text style={{color:following?theme.text:theme.publishText,fontWeight:'700',fontSize:14}}>
                   {following?'Seguindo':'Seguir'}</Text></Pressable>; })():null}
