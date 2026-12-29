@@ -72,8 +72,9 @@ export default function Home() {
   const liveStudio = state.liveStudio ?? {};
   const posts = useMemo(() => {
     const base = cat === 'seguindo' ? state.followingPosts : state.posts;
-    return base.filter(p => postInFeed(p, cat));
-  }, [cat, state.posts, state.followingPosts]);
+    const prova=/^(prova\d|prova_|provaapk|qa\d|qa_|testeapp|teste\d|teste_)/i;
+    return base.filter(p => postInFeed(p, cat) && (p.author?.id===state.me?.id || !prova.test((p.author?.username??'').replace(/^@/,''))));
+  }, [cat, state.posts, state.followingPosts, state.me?.id]);
 
   // "Mostrar N posts": post novo que chega com o feed rolado nao empurra
   // a leitura nem recarrega a lista — fica atras da pill ate tocar.

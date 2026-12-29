@@ -48,7 +48,8 @@ export function ScorpArt({height=92}:{height?:number}){
 }
 export function Avatar({user,size=40,onPress}:{user?:User|null;size?:number;onPress?:()=>void}){
   const {theme}=useTheme(); const [failedUrl,setFailedUrl]=useState<string|null>(null);
-  const failed=!!user?.avatarUrl&&failedUrl===user.avatarUrl;
+  const bluePlaceholder=/a46422e8b30d92c6b236|82024f1e2525f57d7095|72d647d6a32c68978716/.test(user?.avatarUrl??'');
+  const failed=bluePlaceholder||(!!user?.avatarUrl&&failedUrl===user.avatarUrl);
   // dourado: quadrado bordas arredondadas (28%); demais bolota redonda
   const rad=sealKind(user)==='gold'?size*0.28:size/2;
   const initial=(user?.name||user?.username||'S').trim().charAt(0).toUpperCase()||'S';

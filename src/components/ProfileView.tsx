@@ -214,7 +214,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         alignItems:'center',justifyContent:'center'})}>{icon}</Pressable>);
   const header=<View>
     <View>
-      {user.bannerUrl?<Pressable onPress={()=>isMe?openEdit():setFull(user.bannerUrl!)}>
+      {user.bannerUrl&&!(user.bannerUrl.startsWith('data:image/jpeg;base64,/9j/4AAQ')&&user.bannerUrl.length<3000)?<Pressable onPress={()=>isMe?openEdit():setFull(user.bannerUrl!)}>
           <Image source={{uri:user.bannerUrl}} style={{width:'100%',height:132,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>
         :<View style={{width:'100%',height:132,backgroundColor:theme.surface}}/>}
       <BannerFog/>
