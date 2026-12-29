@@ -3,6 +3,8 @@ import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Play } from 'lucide-react-native';
 import { ScorpVideoPlayer } from './ScorpVideoPlayer';
+import { useAppState } from '@/state/AppState';
+import { safePush } from '@/state/nav';
 
 /**
  * Vídeo no feed/detalhe/chat/prévia do compositor com o player
@@ -10,27 +12,40 @@ import { ScorpVideoPlayer } from './ScorpVideoPlayer';
  * central, progresso fino, tempo, mudo, tela cheia própria — sem
  * controle nativo do celular em nenhuma superfície).
  *
- * No feed e no chat nenhum player nasce antes do toque (player por
- * post da lista derrubava o app): a prévia é a miniatura com o botão
+ * No feed (post com `postId`, sem `autoMount`) o toque abre direto
+ * a versão de vídeos curtos (/shorts) já nesse vídeo, em tela
+ * cheia — não toca pequeno dentro do post. Se o post não está na
+ * lista de curtos (resposta, oculto), cai para tocar ali dentro.
+ * No chat nenhum player nasce antes do toque (player por post da
+ * lista derrubava o app): a prévia é a miniatura com o botão
  * central e o toque monta o player já tocando ali dentro. No detalhe
  * do post e na prévia do compositor (`autoMount`) o player já nasce
  * montado e pausado, com progresso/tempo/mudo/tela cheia visíveis.
+ * Borda quase quadrada, só levemente arredondada.
  */
-export function FeedVideo({ url, poster, autoMount = false }:
+export function FeedVideo({ url, poster, postId, autoMount = false }:
   { url: string; poster?: string; postId?: string; inline?: boolean; autoMount?: boolean }) {
+  const { state } = useAppState();
   const [started, setStarted] = useState(autoMount);
   const [aspect, setAspect] = useState(16 / 10);
   const [boxW, setBoxW] = useState(0);
   const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 16 / 10;
   const w = boxW ? Math.min(boxW, 560 * safeAspect) : undefined;
   const hasUrl = typeof url === 'string' && url.length > 0;
+  const opensShorts = !autoMount && !!postId
+    && (state.shorts ?? []).some((s) => s?.id === postId);
+  const onPress = () => {
+    if (!hasUrl) return;
+    if (opensShorts) safePush(`/shorts?postId=${encodeURIComponent(postId as string)}`);
+    else setStarted(true);
+  };
   return (
     <View onLayout={(e) => {
         const width = e?.nativeEvent?.layout?.width;
         if (typeof width === 'number' && Number.isFinite(width) && width > 0) setBoxW(width);
       }}
       style={{ width: '100%', marginTop: 10, alignItems: 'center' }}>
-      <View style={{ width: w ?? '100%', aspectRatio: safeAspect, borderRadius: 16, backgroundColor: '#000', overflow: 'hidden' }}>
+      <View style={{ width: w ?? '100%', aspectRatio: safeAspect, borderRadius: 6, backgroundColor: '#000', overflow: 'hidden' }}>
         {started && hasUrl
           ? <ScorpVideoPlayer url={url} poster={poster} autoPlay={!autoMount}
               onAspect={setAspect} />
@@ -38,8 +53,8 @@ export function FeedVideo({ url, poster, autoMount = false }:
               {poster
                 ? <Image source={{ uri: poster }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
                 : null}
-              <Pressable onPress={() => { if (hasUrl) setStarted(true); }} disabled={!hasUrl}
-                accessibilityLabel="Tocar vídeo"
+              <Pressable onPress={onPress} disabled={!hasUrl}
+                accessibilityLabel={opensShorts ? 'Abrir vídeo curto' : 'Tocar vídeo'}
                 style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
                 <View style={{ width: 64, height: 64, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, alignItems: 'center', justifyContent: 'center' }}>
                   <Play size={31} color="#fff" fill="#fff" style={{ marginLeft: 4 }} />

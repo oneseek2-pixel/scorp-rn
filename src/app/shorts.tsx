@@ -248,8 +248,12 @@ export default function Shorts() {
     try { refresh(silent).catch(() => {}); } catch {}
   }, [refresh]);
   useFocusEffect(React.useCallback(() => { safeRefresh(true); }, [safeRefresh]));
+  // Abrir pelo vídeo do feed (?postId=): já nasce nesse vídeo, ativo
+  // e tocando — não no primeiro da lista.
+  const shortsNow = (state.shorts ?? []).filter((s) => !!s?.id);
+  const foundNow = params?.postId ? shortsNow.findIndex((s) => s.id === params.postId) : -1;
   const [boxH, setBoxH] = useState(0);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(foundNow > 0 ? foundNow : 0);
   const [commentsFor, setCommentsFor] = useState<ShortVideo | null>(null);
   const [shareFor, setShareFor] = useState<ShortVideo | null>(null);
   const winH = useWindowDimensions().height;
