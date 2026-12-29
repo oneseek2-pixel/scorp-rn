@@ -208,9 +208,11 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         alignItems:'center',justifyContent:'center'})}>{icon}</Pressable>);
   const header=<View style={{width:'100%',alignSelf:'stretch'}}>
     <View style={{width:'100%'}}>
-      {user.bannerUrl&&!(user.bannerUrl.startsWith('data:image/jpeg;base64,/9j/4AAQ')&&user.bannerUrl.length<3000)?<Pressable onPress={()=>isMe?openEdit():setFull(user.bannerUrl!)}>
+      {user.bannerUrl&&!/assets\//i.test(user.bannerUrl)&&!(user.bannerUrl.startsWith('data:image/jpeg;base64,/9j/4AAQ')&&user.bannerUrl.length<3000)?<Pressable onPress={()=>isMe?openEdit():setFull(user.bannerUrl!)}>
           <Image source={{uri:user.bannerUrl}} style={{width:'100%',aspectRatio:3,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>
-        :<View style={{width:'100%',aspectRatio:3,backgroundColor:theme.surface}}/>}
+        :<View style={{width:'100%',aspectRatio:3,
+            // @s: banner PRETO mesmo sem banner/asset do servidor
+            backgroundColor:(user.username??'').replace(/^@/,'').toLowerCase()==='s'||/black|preto/i.test(user.bannerUrl??'')?'#000':theme.surface}}/>}
       {/* Névoa do banner até a cor do tema (sem linha na base) */}
       <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:44}}>
         {[0.08,0.22,0.42,0.68,0.92].map((a,i)=><View key={i}
@@ -251,6 +253,13 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         {stickerView}
       </View>
       <Text style={{color:theme.muted,fontSize:15}}>@{user.username}</Text>
+      {user.affiliatedTo?<Pressable hitSlop={6} accessibilityRole="button"
+          accessibilityLabel={`Afiliado a @${user.affiliatedTo}`}
+          onPress={()=>safePush(`/perfil/${encodeURIComponent(user.affiliatedTo??'')}`)}
+          style={({pressed})=>({alignSelf:'flex-start',backgroundColor:theme.surface,borderRadius:radius.pill,
+            paddingHorizontal:10,paddingVertical:4,opacity:pressed?0.65:1})}>
+          <Text style={{color:theme.muted,fontSize:13}}>Afiliado a <Text style={{color:theme.text,fontWeight:'700'}}>@{user.affiliatedTo}</Text></Text>
+        </Pressable>:null}
       {tag||user.humanReal?<Text style={{color:theme.muted,fontSize:13}}>
         {[tag,user.humanReal?'Humano real':null].filter(Boolean).join(' · ')}</Text>:null}
       {user.bio?<Text style={{color:theme.text,fontSize:15,lineHeight:20}}>{user.bio}</Text>:null}

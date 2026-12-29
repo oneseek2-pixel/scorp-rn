@@ -6,7 +6,9 @@ export interface User { id:string; name:string; username:string; avatarUrl?:stri
   bio?:string; location?:string; website?:string; joinedDate?:string; email?:string; birthDate?:string;
   followers?:number; following?:number; postsCount?:number;
   verified?:SealKind|boolean; verifiedHidden?:boolean; humanReal?:boolean; premium?:boolean; premiumExpiresAt?:string|null;
-  profileSticker?:{type:'logo'|'star'|'affiliate';handle?:string}|null; fanTeam?:{name:string;color:string}|null; }
+  profileSticker?:{type:'logo'|'star'|'affiliate';handle?:string}|null; fanTeam?:{name:string;color:string}|null;
+  /** Afiliacao oficial (ex.: 's'); servidor v38+ manda affiliatedTo/affiliateHandle. */
+  affiliatedTo?:string|null; }
 export interface PostMedia { type:'image'|'video'|'file'; url:string; }
 export interface PollOption { id:string; text:string; votes:number; voterIds:string[]; }
 export interface PostPoll { options:PollOption[]; votedOptionId?:string; endsAt?:string; }

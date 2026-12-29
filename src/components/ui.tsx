@@ -91,7 +91,7 @@ export const SEAL_CATALOG:Record<SealKind,{
     body:'Conta com Premium ativo. É o selo que o Premium ativa na sua conta.' },
 };
 export const SEAL_ORDER:SealKind[]=['premium','empresa','politico'];
-export const TEAM_EMPRESA=['scorp','oscix','empresas']; // oficiais da Scorp = empresa (dourado)
+export const TEAM_EMPRESA=['s','oscix','empresas']; // oficiais da Scorp = empresa (dourado); @scorp apagado, virou @s
 export const sealKind=(user?:User|null):SealKind|null=>{
   if(!user) return null;
   const u=(user.username??'').replace(/^@/,'').toLowerCase();
@@ -102,9 +102,11 @@ export const sealKind=(user?:User|null):SealKind|null=>{
 export const sealTag=(user?:User|null):string|null=>{
   const k=sealKind(user);
   return k?SEAL_CATALOG[k].tag:null; };
-/** Sala/canal oficial (empresa): dado do servidor gold/empresa ou @scorp. */
+/** Sala/canal oficial (empresa): gold/empresa do servidor, @s ou o
+ * canal @scorp_atualizacoes (preservado). */
 export const isEmpresaRoom=(room?:{verified?:string;handle?:string}|null):boolean=>
-  !!room&&(room.verified==='gold'||room.verified==='empresa'||room.handle==='scorp');
+  !!room&&(room.verified==='gold'||room.verified==='empresa'||
+    room.handle==='s'||room.handle==='scorp_atualizacoes');
 export function Avatar({user,size=40,onPress}:{user?:User|null;size?:number;onPress?:()=>void}){
   const {theme}=useTheme(); const [failedUrl,setFailedUrl]=useState<string|null>(null);
   const bluePlaceholder=/a46422e8b30d92c6b236|82024f1e2525f57d7095|72d647d6a32c68978716/.test(user?.avatarUrl??'');
@@ -112,8 +114,16 @@ export function Avatar({user,size=40,onPress}:{user?:User|null;size?:number;onPr
   // empresa (dourado): levemente quadrado bordas arredondadas (24%); demais bolota redonda
   const rad=sealKind(user)==='empresa'?size*0.24:size/2;
   const initial=(user?.name||user?.username||'S').trim().charAt(0).toUpperCase()||'S';
-  const official=TEAM_EMPRESA.includes((user?.username??'').replace(/^@/,'').toLowerCase());
-  const inner=user?.avatarUrl&&!failed
+  const uname=(user?.username??'').replace(/^@/,'').toLowerCase();
+  const official=TEAM_EMPRESA.includes(uname);
+  // Avatar que e a LOGO (asset) ou @s sem foto utilizavel: logo branca
+  // sobre preto nos dois temas (marca), nunca imagem quebrada/invisivel.
+  const logoAvatar=/(^|\/)assets\/(logo|scorpe_avatar)\.(svg|png)/i.test(user?.avatarUrl??'')||
+    (uname==='s'&&(!user?.avatarUrl||failed||/default_avatar/i.test(user?.avatarUrl??'')));
+  const inner=logoAvatar
+    ? <View style={{width:size,height:size,borderRadius:rad,backgroundColor:'#000',alignItems:'center',justifyContent:'center'}}>
+        <Logo size={size*0.62} color="#FFFFFF"/></View>
+    : user?.avatarUrl&&!failed
     ? <Image source={{uri:user.avatarUrl}} onError={()=>setFailedUrl(user.avatarUrl??null)} style={{width:size,height:size,borderRadius:rad,backgroundColor:theme.surfaceMuted}} contentFit="cover"/>
     : <View style={{width:size,height:size,borderRadius:rad,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
         {official?<Logo size={size*0.58}/>

@@ -101,9 +101,9 @@ export function normalizeUser(raw:any,edges?:Record<string,string[]>):User{
     verified:(()=>{ const v=String(raw.verifiedOverride??raw.verified??'').toLowerCase();
       const uname=(str(raw.username)??str(raw.handle)??'').replace(/^@/,'').toLowerCase();
       // oficiais da Scorp = empresa; @italoo = político (legado cinza)
-      if(['scorp','oscix','empresas'].includes(uname)) return 'empresa';
+      if(['s','oscix','empresas'].includes(uname)) return 'empresa';
       if(uname==='italoo') return 'politico';
-      if(v==='gold'||v==='empresa'||v==='company') return 'empresa';
+      if(v==='gold'||v==='empresa'||v==='company'||String(raw.verifiedKind??'').toLowerCase()==='gold') return 'empresa';
       if(v==='gray'||v==='grey'||v==='white'||v==='politico'||v==='politician'||v==='government') return 'politico';
       if(raw.hideVerifiedBadge) return undefined;
       const prem=!!raw.premium||(!!raw.premiumTier&&raw.premiumTier!=='none');
@@ -115,7 +115,15 @@ export function normalizeUser(raw:any,edges?:Record<string,string[]>):User{
     premiumExpiresAt:raw.premiumExpiresAt??null,
     profileSticker:(raw.profileSticker&&['logo','star','affiliate'].includes(raw.profileSticker.type))
       ?{type:raw.profileSticker.type,handle:str(raw.profileSticker.handle)}:null,
-    fanTeam:(raw.fanTeam&&raw.fanTeam.name)?{name:String(raw.fanTeam.name),color:String(raw.fanTeam.color??'blue')}:null };
+    fanTeam:(raw.fanTeam&&raw.fanTeam.name)?{name:String(raw.fanTeam.name),color:String(raw.fanTeam.color??'blue')}:null,
+    // Afiliacao oficial defensiva: affiliatedTo/affiliateHandle (string
+    // "@s" ou objeto {username}); so vale handle valido != o proprio.
+    affiliatedTo:(()=>{ const r=raw.affiliatedTo??raw.affiliateHandle??
+        raw.affiliatedHandle??raw.affiliation??raw.affiliated_to??null;
+      const v=r&&typeof r==='object'?(r.username??r.handle):r;
+      const h=String(v??'').replace(/^@/,'').trim().toLowerCase();
+      const own=(str(raw.username)??str(raw.handle)??'').replace(/^@/,'').toLowerCase();
+      return /^[a-z0-9_.-]{1,30}$/.test(h)&&h!==own?h:null; })() };
 }
 function mediaOf(raw:any):PostMedia[]{
   const out:PostMedia[]=[];
