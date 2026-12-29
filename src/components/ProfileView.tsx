@@ -133,6 +133,9 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
     :cat==='Respostas'?mine.filter(p=>p.replyToId)
     :cat==='Destaques'?mine.filter(p=>p.highlighted)
     :allPosts.filter(p=>(p?.likedByIds??[]).includes(user.id));
+  const editDirty=name!==(user.name??'')||bio!==(user.bio??'')||
+    location!==(user.location??'')||website!==(user.website??'')||
+    birthDate!==(user.birthDate??'')||!!avatar||!!banner;
   const sticker:Sticker=stickerOverride!==undefined?stickerOverride:(user.profileSticker??null);
   const tag=sealTag(user);
   const doFollow=async()=>{
@@ -462,8 +465,8 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
             style={{flex:1,backgroundColor:theme.surfaceMuted,borderRadius:radius.pill,height:44,alignItems:'center',justifyContent:'center'}}>
             <Text style={{color:theme.text,fontWeight:'700'}}>Remover banner</Text></Pressable>
         </View>
-        <Pressable onPress={saveEdit} disabled={busy}
-          style={{backgroundColor:theme.publish,borderRadius:radius.pill,height:50,alignItems:'center',justifyContent:'center'}}>
+        <Pressable onPress={saveEdit} disabled={busy||!editDirty}
+          style={{backgroundColor:theme.publish,opacity:editDirty?1:0.4,borderRadius:radius.pill,height:50,alignItems:'center',justifyContent:'center'}}>
           {busy?<ActivityIndicator color={theme.publishText}/>:<Text style={{color:theme.publishText,fontWeight:'800'}}>Salvar</Text>}</Pressable>
       </View>
     </Sheet>
