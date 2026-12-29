@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { Maximize2, Minimize2, Pause, Play, Volume2, VolumeX } from 'lucide-react-native';
+import { ChevronRight, Maximize2, Minimize2, MoreHorizontal, Pause, Play, Volume2, VolumeX } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { playableVideoUri } from '@/api/videoSource';
 
@@ -106,6 +106,9 @@ function ScorpVideoPlayerReady({
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
+  const [rate, setRate] = useState(1);
+  const [repeat, setRepeat] = useState(loop);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [barW, setBarW] = useState(0);
   const lastTap = useRef(0);
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -220,6 +223,30 @@ function ScorpVideoPlayerReady({
   };
 
   const ratio = duration > 0 ? Math.min(1, Math.max(0, current / duration)) : 0;
+  const RATES = [1, 1.25, 1.5, 2, 0.5];
+  const cycleRate = () => {
+    const next = RATES[(RATES.indexOf(rate) + 1) % RATES.length];
+    setRate(next);
+    // eslint-disable-next-line react-hooks/immutability -- player do expo-video é mutável
+    try { player.playbackRate = next; } catch {}
+  };
+  const toggleRepeat = () => {
+    const next = !repeat; setRepeat(next);
+    // eslint-disable-next-line react-hooks/immutability -- player do expo-video é mutável
+    try { player.loop = next; } catch {}
+  };
+  const toggleRow = (label: string, on: boolean, onPress: () => void) => (
+    <Pressable onPress={onPress} accessibilityRole="switch" accessibilityLabel={label}
+      accessibilityState={{ checked: on }}
+      style={{ height: 40, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12 }}>
+      <Text style={{ flex: 1, color: '#E7E9EA', fontSize: 14 }}>{label}</Text>
+      <View style={{ width: 44, height: 26, borderRadius: 999, padding: 2,
+        backgroundColor: on ? '#FFFFFF' : '#3A3F44',
+        alignItems: on ? 'flex-end' : 'flex-start', justifyContent: 'center' }}>
+        <View style={{ width: 22, height: 22, borderRadius: 999,
+          backgroundColor: on ? '#000000' : '#E7E9EA' }} />
+      </View>
+    </Pressable>);
 
   const surface = (inFullscreen: boolean) => (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000' }}>
@@ -296,13 +323,26 @@ function ScorpVideoPlayerReady({
             fontVariant: ['tabular-nums'],
             textShadowColor: 'rgba(0,0,0,0.65)', textShadowOffset: { width: 0, height: 1 },
             textShadowRadius: 3 }}>
-            {fmtTime(current)} / {fmtTime(duration)}
+            -{fmtTime(Math.max(0, duration - current))}
           </Text>
           <View style={{ flex: 1 }} />
+          <Pressable onPress={cycleRate} hitSlop={8}
+            accessibilityLabel={`Velocidade ${rate}x. Toque para mudar`}
+            style={{ backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999,
+              paddingHorizontal: 8, height: 30, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>
+              {String(rate).replace('.', ',')}x</Text>
+          </Pressable>
           <Pressable onPress={toggleMute} hitSlop={8}
             accessibilityLabel={muted ? 'Ativar som' : 'Silenciar'}
             style={{ backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, padding: 7 }}>
             {muted ? <VolumeX size={16} color="#fff" /> : <Volume2 size={16} color="#fff" />}
+          </Pressable>
+          <Pressable onPress={() => setSettingsOpen(!settingsOpen)} hitSlop={8}
+            accessibilityLabel="Configurações do vídeo"
+            accessibilityState={{ expanded: settingsOpen }}
+            style={{ backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, padding: 7 }}>
+            <MoreHorizontal size={16} color="#fff" />
           </Pressable>
           <Pressable onPress={() => setFullscreen(!inFullscreen)} hitSlop={8}
             accessibilityLabel={inFullscreen ? 'Sair da tela cheia' : 'Vídeo em tela cheia'}
@@ -313,6 +353,21 @@ function ScorpVideoPlayerReady({
           </Pressable>
         </View>
       </View>
+      {settingsOpen ? <View style={{ position: 'absolute', right: 8,
+          bottom: (inFullscreen ? insets.bottom : controlsBottom) + 64,
+          width: '92%', maxWidth: 340, backgroundColor: '#16181C', borderRadius: 24,
+          borderWidth: 0, elevation: 0, shadowOpacity: 0, paddingVertical: 8 }}>
+        <Pressable onPress={cycleRate} accessibilityRole="button"
+          accessibilityLabel={`Velocidade de reprodução ${rate}x`}
+          style={{ height: 40, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12 }}>
+          <Text style={{ flex: 1, color: '#E7E9EA', fontSize: 14 }}>Velocidade</Text>
+          <Text style={{ color: '#71767B', fontSize: 14 }}>
+            {String(rate).replace('.', ',')}x</Text>
+          <ChevronRight size={16} color="#71767B" />
+        </Pressable>
+        {toggleRow('Repetir vídeo', repeat, toggleRepeat)}
+        {toggleRow('Som ligado', !muted, toggleMute)}
+      </View> : null}
     </View>
   );
 

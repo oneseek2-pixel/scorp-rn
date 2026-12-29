@@ -21,7 +21,7 @@ export function ShareSheet({ visible, onClose, url, title = 'Compartilhar', onDo
   { visible: boolean; onClose: () => void; url: string; title?: string;
     onDone?: (msg: string) => void }) {
   const { theme } = useTheme(); const insets = useSafeAreaInsets();
-  const { state, signedIn } = useAppState();
+  const { state, signedIn, loading } = useAppState();
   const [q, setQ] = useState(''); const [sending, setSending] = useState<string | null>(null);
   const mounted = useModalMounted(visible);
   const y = useSharedValue(240);
@@ -92,7 +92,16 @@ export function ShareSheet({ visible, onClose, url, title = 'Compartilhar', onDo
             </View>
             {sending === u.id ? <ActivityIndicator color={theme.muted} /> : null}
           </Pressable>)}
-          {!people.length ? <Text style={{ color: theme.muted, fontSize: 14, paddingVertical: 12 }}>
+          {!people.length && loading && !q.trim() ? <View style={{ gap: 14, paddingVertical: 10 }}>
+            {[0,1,2].map(i => <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ width: 40, height: 40, borderRadius: 999, backgroundColor: theme.input }} />
+              <View style={{ flex: 1, gap: 6 }}>
+                <View style={{ height: 12, width: '52%', borderRadius: 8, backgroundColor: theme.input }} />
+                <View style={{ height: 12, width: '34%', borderRadius: 8, backgroundColor: theme.input }} />
+              </View>
+            </View>)}
+          </View> : null}
+          {!people.length && !loading ? <Text style={{ color: theme.muted, fontSize: 14, paddingVertical: 12 }}>
             {q.trim() ? 'Nenhuma pessoa com esse nome.' : 'Nenhuma pessoa para enviar ainda.'}</Text> : null}
           <View style={{ height: 1, backgroundColor: theme.dark ? '#26292E' : theme.border, marginVertical: 6 }} />
           {ext('Copiar link', <Link2 size={20} color={theme.text} />)}

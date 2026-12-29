@@ -4,12 +4,12 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowUpDown, ImagePlus, X } from 'lucide-react-native';
+import { ChevronDown, Clock, ImagePlus, Star, X } from 'lucide-react-native';
 import { createPost, registerView, uploadMedia } from '@/api/client';
 import type { PostMedia } from '@/api/types';
 import { PostCard } from '@/components/PostCard';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { Avatar, EmptyState, Seals, Sheet } from '@/components/ui';
+import { Avatar, Dropdown, EmptyState, Seals, Sheet } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
 import { safePushAfterClose } from '@/state/nav';
 import { radius, spacing, useTheme } from '@/theme';
@@ -78,7 +78,8 @@ export default function PostAberto(){
           <PostCard post={parent} onActionError={setNotice}/></>:null}
         <PostCard post={post} onActionError={setNotice} detail/>
         <View style={{paddingHorizontal:spacing.lg,paddingTop:12,gap:12,paddingBottom:16}}>
-          {post.createdAt?<Text style={{color:theme.muted,fontSize:13.5}}>{fullDate(post.createdAt)}</Text>:null}
+          {post.createdAt?<Text style={{color:theme.muted,fontSize:15,lineHeight:20}}>
+            {fullDate(post.createdAt)} · <Text style={{color:theme.text,fontWeight:'700'}}>{post.views}</Text> Visualizações</Text>:null}
           <View style={{flexDirection:'row',flexWrap:'wrap',gap:16}}>
             {stat('Curtidas',post.likes,post.likedByIds)}
             {stat('Reposts',post.reposts,post.repostedByIds)}
@@ -89,13 +90,14 @@ export default function PostAberto(){
         </View>
         <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',
           paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:8}}>
-          <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,letterSpacing:0.6}}>
-            RESPOSTAS{replies.length?` · ${replies.length}`:''}</Text>
           <Pressable onPress={()=>setSortSheet(true)} hitSlop={8}
-            style={{flexDirection:'row',gap:8,alignItems:'center'}}>
-            <ArrowUpDown size={15} color={theme.muted}/>
-            <Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>
-              {sort==='recentes'?'Mais recentes':'Mais populares'}</Text></Pressable>
+            accessibilityRole="button" accessibilityLabel="Ordenar respostas"
+            style={{flexDirection:'row',gap:4,alignItems:'center'}}>
+            <Text style={{color:theme.text,fontWeight:'800',fontSize:15}}>
+              {sort==='populares'?'Relevante':'Mais recentes'}</Text>
+            <ChevronDown size={16} color={theme.text}/></Pressable>
+          <Text style={{color:theme.muted,fontWeight:'600',fontSize:13}}>
+            {replies.length?`${replies.length} ${replies.length===1?'resposta':'respostas'}`:''}</Text>
         </View>
       </View>}
       renderItem={({item})=>{
@@ -140,18 +142,12 @@ export default function PostAberto(){
             </View></Pressable>; })}
       </View>
     </Sheet>
-    <Sheet visible={sortSheet} onClose={()=>setSortSheet(false)}>
-      <View style={{gap:4}}>
-        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>Ordenar respostas</Text>
-        {(['recentes','populares'] as const).map(k=>(
-          <Pressable key={k} onPress={()=>{ setSort(k); setSortSheet(false); }}
-            style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingVertical:16,
-              backgroundColor:sort===k?theme.surfaceMuted:'transparent',borderRadius:12,paddingHorizontal:12}}>
-            <Text style={{color:theme.text,fontWeight:'700',fontSize:15.5}}>
-              {k==='recentes'?'Mais recentes':'Mais populares'}</Text>
-            {sort===k?<Text style={{color:theme.text,fontWeight:'800'}}>✓</Text>:null}
-          </Pressable>))}
-      </View>
-    </Sheet>
+    <Dropdown visible={sortSheet} onClose={()=>setSortSheet(false)} items={[
+      {label:'Relevante',sub:'Respostas com mais curtidas primeiro',
+        icon:<Star size={18} color={theme.text}/>,selected:sort==='populares',
+        onPress:()=>setSort('populares')},
+      {label:'Mais recentes',sub:'Da mais nova para a mais antiga',
+        icon:<Clock size={18} color={theme.text}/>,selected:sort==='recentes',
+        onPress:()=>setSort('recentes')}]}/>
   </KeyboardAvoidingView></SafeAreaView>;
 }

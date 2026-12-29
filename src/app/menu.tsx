@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { safeBack, safePushAfterClose, safeReplaceAfterClose } from '@/state/nav';
-import { Bell, Bookmark, Building2, List, LogOut, Megaphone, Newspaper, Radio, Settings, User, Users, UsersRound, X } from 'lucide-react-native';
+import { Bell, Bookmark, Building2, History, LayoutDashboard, List, LogOut, Megaphone, Newspaper, Radio, Settings, User, Users, UsersRound, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logout } from '@/api/client';
 import { Avatar, ConfirmSheet, PremiumLogo, Seals } from '@/components/ui';
@@ -26,7 +26,7 @@ export default function Menu(){
     <Pressable key={label} onPress={()=>href?go(href):setConfirmOut(true)}
       accessibilityRole="button" accessibilityLabel={label}
       style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:20,
-        paddingVertical:14,paddingLeft:20,paddingRight:20,opacity:pressed?0.55:1})}>
+        paddingVertical:15,paddingLeft:20,paddingRight:20,opacity:pressed?0.55:1})}>
       <Icon size={24} strokeWidth={1.8} color={c}/>
       <Text style={{color:c,fontSize:20,fontWeight:'700'}}>{label}</Text>
     </Pressable>);
@@ -75,6 +75,8 @@ export default function Menu(){
         {item(Bookmark,'Salvos','/salvos')}
         {item(Users,'Amigos','/(tabs)/amigos')}
         {item(UsersRound,'Comunidades','/comunidades')}
+        {item(History,'História','/historia')}
+        {item(LayoutDashboard,'Creator Studio','/creator-studio')}
         {item(Settings,'Configurações e privacidade','/configuracoes')}
         {item(LogOut,'Sair')}
       </ScrollView>

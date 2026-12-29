@@ -136,15 +136,13 @@ export function FeedPickerSheet({ visible, active, extraTabs, onClose, onPick, o
         <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
           backgroundColor: theme.overlay }} onPress={() => safe(onClose)} accessibilityLabel="Fechar" />
         <Animated.View style={{ transform: [{ translateY: y }], maxHeight: '80%',
-          marginHorizontal: 12, marginBottom: insets.bottom + 12,
-          borderRadius: 28, overflow: 'hidden', backgroundColor: theme.modal, borderWidth: 0, elevation: 0, shadowOpacity: 0 }}>
+          marginHorizontal: 8, marginBottom: insets.bottom + 8,
+          borderRadius: 24, overflow: 'hidden', backgroundColor: theme.modal, borderWidth: 0, elevation: 0, shadowOpacity: 0 }}>
           <GlassSheetSurface
             style={{ backgroundColor: theme.modal,
-              paddingHorizontal: 18, paddingTop: 10, paddingBottom: 18 }}>
+              paddingHorizontal: 16, paddingTop: 10, paddingBottom: 16 }}>
           <View {...drag.panHandlers} accessibilityLabel="Arraste para fechar"
             style={{ alignSelf: 'stretch', alignItems: 'center', paddingVertical: 8, marginTop: -4 }}>
-            <View style={{ width: 44, height: 5, borderRadius: 99,
-              backgroundColor: theme.dark ? 'rgba(255,255,255,0.45)' : 'rgba(15,20,25,0.30)' }} />
           </View>
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             {mode === 'feed' ? <>

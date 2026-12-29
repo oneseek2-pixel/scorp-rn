@@ -317,9 +317,9 @@ export function ConfirmSheet({visible,title,body,confirmLabel,danger,onConfirm,o
 }
 /** Dropdown cinza sem linha branca (spec): nasce scale/fade, raio 16,
  * padding 6-8, item h44, ícone 18 + texto 15, check à direita. */
-export function Dropdown({visible,onClose,items}:
-  {visible:boolean;onClose:()=>void;
-   items:{label:string;icon?:React.ReactNode;selected?:boolean;danger?:boolean;onPress:()=>void}[]}){
+export function Dropdown({visible,onClose,items,anchor='bottom'}:
+  {visible:boolean;onClose:()=>void;anchor?:'bottom'|'top';
+   items:{label:string;sub?:string;icon?:React.ReactNode;selected?:boolean;danger?:boolean;onPress:()=>void}[]}){
   const {theme}=useTheme(); const insets=useSafeAreaInsets();
   const mounted=useModalMounted(visible);
   const scale=useSharedValue(0.95); const op=useSharedValue(0);
@@ -330,18 +330,24 @@ export function Dropdown({visible,onClose,items}:
   if(!mounted) return null;
   return <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
     <Pressable style={{flex:1,backgroundColor:'transparent'}} onPress={onClose} accessibilityLabel="Fechar menu">
-      <Animated.View style={[{position:'absolute',left:16,right:16,bottom:insets.bottom+76,
+      <Animated.View style={[{position:'absolute',
+        ...(anchor==='top'
+          ?{right:12,top:insets.top+54,width:292,maxWidth:'86%'}
+          :{left:16,right:16,bottom:insets.bottom+76}),
         backgroundColor:theme.modal,borderRadius:16,borderWidth:0,elevation:0,shadowOpacity:0,
         padding:6},anim]}>
         {items.map(it=><Pressable key={it.label} accessibilityRole="menuitem" accessibilityLabel={it.label}
           accessibilityState={{selected:!!it.selected}}
           onPress={()=>{ onClose(); it.onPress(); }}
-          style={({pressed})=>({height:44,flexDirection:'row',alignItems:'center',gap:12,
-            paddingHorizontal:10,borderRadius:10,
+          style={({pressed})=>({minHeight:44,flexDirection:'row',alignItems:'center',gap:12,
+            paddingHorizontal:10,paddingVertical:it.sub?8:0,borderRadius:10,
             backgroundColor:pressed?theme.surfaceMuted:'transparent'})}>
           {it.icon}
-          <Text numberOfLines={1} style={{flex:1,color:it.danger?'#F4212E':theme.text,
-            fontSize:15,fontWeight:it.selected?'700':'500'}}>{it.label}</Text>
+          <View style={{flex:1,minWidth:0,gap:1}}>
+            <Text numberOfLines={1} style={{color:it.danger?'#F4212E':theme.text,
+              fontSize:15,fontWeight:it.selected?'700':'500'}}>{it.label}</Text>
+            {it.sub?<Text numberOfLines={2} style={{color:theme.muted,fontSize:13,lineHeight:17}}>{it.sub}</Text>:null}
+          </View>
           {it.selected?<Check size={18} color={theme.muted}/>:null}
         </Pressable>)}
       </Animated.View>

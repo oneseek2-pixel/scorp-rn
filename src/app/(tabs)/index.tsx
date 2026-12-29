@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ArrowUp, Bell } from 'lucide-react-native';
+import { Bell, Plus } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PostCard } from '@/components/PostCard';
 import { SpaceSheet } from '@/components/SpaceSheet';
@@ -97,6 +97,9 @@ export default function Home() {
     setSnapshotIds(posts.map(p => p.id));
   }
   const showNew = () => { setSnapshotIds(posts.map(p => p.id)); scrollTop(); };
+  const newAuthors = snapshotIds && snapshotIds.length
+    ? [...new Map(posts.filter(p => !snapshotIds.includes(p.id))
+        .map(p => [p.author?.id ?? p.id, p.author])).values()].slice(0, 3) : [];
 
   const emptyTitle = cat === 'feed' ? 'Nada por aqui ainda'
     : cat === 'seguindo' ? 'Você ainda não segue ninguém por aqui'
@@ -136,14 +139,20 @@ export default function Home() {
         <Bell size={25} color={theme.text} />
       </Pressable>
     </View>
-    {/* Abas do video 15:09: Para voce / Seguindo, traco branco */}
-    <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: theme.border }}>
-      {([['feed','Para você'],['seguindo','Seguindo']] as const).map(([id,label]) => {
-        const on = cat === id || (id === 'feed' && cat !== 'seguindo');
+    {/* Abas roláveis do vídeo (B 1:10): Para você / Seguindo /
+        Política / Notícias / Esportes + extras escolhidas, última
+        cortada e "+" abre o seletor da logo. Traço branco 4px só
+        sob o texto, sem linha azul. */}
+    <ScrollView horizontal showsHorizontalScrollIndicator={false}
+      style={{ flexGrow: 0, borderBottomWidth: 1, borderBottomColor: theme.border }}
+      contentContainerStyle={{ paddingHorizontal: 8 }}>
+      {([['feed','Para você'],['seguindo','Seguindo'],['politica','Política'],
+         ['noticias','Notícias'],['esportes','Esportes']] as const).map(([id,label]) => {
+        const on = cat === id;
         return <Pressable key={id} accessibilityRole="tab"
           accessibilityState={{ selected: on }} accessibilityLabel={label}
           onPress={() => { setCat(id); setSnapshotIds(null); setAtTop(true); requestAnimationFrame(scrollTop); }}
-          style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingTop: 14,
+          style={({ pressed }) => ({ alignItems: 'center', paddingTop: 14, paddingHorizontal: 16,
             opacity: pressed ? 0.6 : 1 })}>
           <View style={{ alignItems: 'center' }}>
             <Text style={{ color: on ? theme.text : theme.muted,
@@ -152,7 +161,24 @@ export default function Home() {
               backgroundColor: on ? theme.text : 'transparent' }} />
           </View>
         </Pressable>; })}
-    </View>
+      {EXTRA_TABS.filter(t => extraTabs.includes(t.id) && t.route).map(t => (
+        <Pressable key={t.id} accessibilityRole="tab" accessibilityLabel={t.label}
+          onPress={() => safePush(t.route!)}
+          style={({ pressed }) => ({ alignItems: 'center', paddingTop: 14, paddingHorizontal: 16,
+            opacity: pressed ? 0.6 : 1 })}>
+          <View style={{ alignItems: 'center' }}>
+            <Text style={{ color: theme.muted, fontSize: 15, fontWeight: '500' }}>{t.label}</Text>
+            <View style={{ marginTop: 12, width: '100%', minWidth: 28, height: 4, borderRadius: 2,
+              backgroundColor: 'transparent' }} />
+          </View>
+        </Pressable>))}
+      <Pressable accessibilityRole="button" accessibilityLabel="Adicionar abas"
+        onPress={() => setPicker(true)}
+        style={({ pressed }) => ({ alignItems: 'center', justifyContent: 'center',
+          paddingHorizontal: 14, opacity: pressed ? 0.6 : 1 })}>
+        <Plus size={20} color={theme.muted} />
+      </Pressable>
+    </ScrollView>
     {liveStudio.isLive ? <Pressable onPress={() => safePush('/ao-vivo')}
         accessibilityRole="button" accessibilityLabel="Abrir live"
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: spacing.lg,
@@ -197,15 +223,22 @@ export default function Home() {
         renderItem={({ item }) => <PostCard post={item} onActionError={setNotice} feed />}
         ListEmptyComponent={<EmptyState title={emptyTitle} body={emptyBody} />} />}
     {newCount > 0 && !atTop ? <View pointerEvents="box-none"
-      style={{ position: 'absolute', top: 66, left: 0, right: 0, alignItems: 'center', zIndex: 20 }}>
+      style={{ position: 'absolute', top: 118, left: 0, right: 0, alignItems: 'center', zIndex: 20 }}>
       <Pressable onPress={showNew} accessibilityRole="button"
         accessibilityLabel={`Mostrar ${newCount} ${newCount === 1 ? 'post novo' : 'posts novos'}`}
-        style={({ pressed }) => ({ backgroundColor: theme.publish, borderRadius: 999,
-          height: 36, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 6,
+        style={({ pressed }) => ({ backgroundColor: theme.dark ? 'rgba(22,24,28,0.92)' : 'rgba(15,20,25,0.92)',
+          borderRadius: 999, height: 32, paddingHorizontal: 12,
+          flexDirection: 'row', alignItems: 'center', gap: 8,
           opacity: pressed ? 0.8 : 1,
           elevation: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8,
           shadowOffset: { width: 0, height: 3 } })}>
-        <ArrowUp size={16} color={theme.publishText}/><Text style={{ color: theme.publishText, fontWeight: '700', fontSize: 14 }}>
+        {newAuthors.length ? <View style={{ flexDirection: 'row' }}>
+          {newAuthors.map((u, i) => <View key={u?.id ?? i}
+            style={{ marginLeft: i ? -7 : 0, borderWidth: 1.5,
+              borderColor: theme.dark ? '#16181C' : '#0F1419', borderRadius: 999 }}>
+            <Avatar user={u ?? null} size={20} /></View>)}
+        </View> : null}
+        <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 }}>
           Mostrar {newCount} {newCount === 1 ? 'post' : 'posts'}</Text>
       </Pressable>
     </View> : null}

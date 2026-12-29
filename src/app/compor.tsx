@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { safeBack } from '@/state/nav';
-import { BarChart3, CalendarClock, Clapperboard, Code2, FileText, Globe, ImagePlus, Lock, MapPin, Smile, Users, X } from 'lucide-react-native';
+import { BarChart3, CalendarClock, Clapperboard, Code2, FileText, Globe, ImagePlus, Lock, MapPin, MoreHorizontal, Smile, Users, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, Dropdown, Sheet } from '@/components/ui';
 import { FeedVideo } from '@/components/FeedVideo';
@@ -21,7 +21,7 @@ export default function Compor(){
   const [pollOn,setPollOn]=useState(false); const [pollOpts,setPollOpts]=useState(['','']);
   const [coAuthors,setCoAuthors]=useState<string[]>([]); const [location,setLocation]=useState('');
   const [text,setText]=useState(params.draftText??''); const [busy,setBusy]=useState(false);
-  const [discardOpen,setDiscardOpen]=useState(false); const [audOpen,setAudOpen]=useState(false); const [emojiOpen,setEmojiOpen]=useState(false);
+  const [discardOpen,setDiscardOpen]=useState(false); const [audOpen,setAudOpen]=useState(false); const [emojiOpen,setEmojiOpen]=useState(false); const [moreOpen,setMoreOpen]=useState(false);
   const [error,setError]=useState<string|null>(null); const [media,setMedia]=useState<Picked|null>(null);
   const [communityId,setCommunityId]=useState<string|null>(params.communityId??null);
   const [audience,setAudience]=useState<'everyone'|'closeFriends'>('everyone');
@@ -97,9 +97,15 @@ export default function Compor(){
       <Text style={{color:theme.text,lineHeight:20}} numberOfLines={3}>{quoted.text}</Text></View>:null}
     {pollOn?<View style={{paddingHorizontal:spacing.lg,paddingTop:12,gap:8}}>
       {pollOpts.map((o,i)=><View key={i} style={{flexDirection:'row',gap:8,alignItems:'center'}}>
-        <TextInput value={o} placeholder={`Opção ${i+1}`} maxLength={60}
-          onChangeText={v=>setPollOpts(pollOpts.map((x,j)=>j===i?v:x))} placeholderTextColor={theme.faint}
-          style={{flex:1,backgroundColor:theme.surface,color:theme.text,borderRadius:999,paddingHorizontal:16,height:44,fontSize:15}}/>
+        <View style={{flex:1,flexDirection:'row',alignItems:'center',gap:8,
+          backgroundColor:theme.surface,borderRadius:999,paddingLeft:14,paddingRight:8,height:44}}>
+          <Pressable onPress={()=>pick('image')} hitSlop={8}
+            accessibilityLabel={`Adicionar foto à opção ${i+1}`}>
+            <ImagePlus size={18} color={theme.muted}/></Pressable>
+          <TextInput value={o} placeholder={`Opção ${i+1}`} maxLength={60}
+            onChangeText={v=>setPollOpts(pollOpts.map((x,j)=>j===i?v:x))} placeholderTextColor={theme.faint}
+            style={{flex:1,color:theme.text,fontSize:15,paddingVertical:10}}/>
+        </View>
         {pollOpts.length>2?<Pressable hitSlop={8} accessibilityLabel={`Remover opção ${i+1}`}
           onPress={()=>setPollOpts(pollOpts.filter((_,j)=>j!==i))}>
           <X size={19} color={theme.muted}/></Pressable>:null}
@@ -150,6 +156,8 @@ export default function Compor(){
         <Code2 size={20} color={theme.muted}/></Pressable>
       <Pressable onPress={()=>router.push('/artigo-editor' as any)} hitSlop={8} accessibilityLabel="Escrever artigo">
         <FileText size={20} color={theme.muted}/></Pressable>
+      <Pressable onPress={()=>setMoreOpen(true)} hitSlop={8} accessibilityLabel="Mais opções do post">
+        <MoreHorizontal size={20} color={theme.muted}/></Pressable>
       <Pressable onPress={()=>setAudOpen(true)} hitSlop={8} accessibilityLabel="Quem pode ver">
         {audience==='everyone'?<Globe size={20} color={theme.muted}/>:<Lock size={20} color={theme.text}/>}</Pressable>
       <Text style={{flex:1,color:theme.faint,textAlign:'right',fontSize:13}}>{text.length}/280</Text>
@@ -160,7 +168,10 @@ export default function Compor(){
           :<Text style={{color:canPost?theme.publishText:theme.muted,fontWeight:'800',fontSize:15}}>Postar</Text>}
       </Pressable>
     </View>
-    <ScrollView keyboardShouldPersistTaps="handled" style={{flexGrow:0}}>
+    <Sheet visible={moreOpen} onClose={()=>setMoreOpen(false)}>
+      <View style={{gap:4}}>
+        <Text style={{color:theme.text,fontWeight:'800',fontSize:17}}>Mais opções</Text>
+      </View>
     <View style={{paddingHorizontal:spacing.xl,paddingTop:16,gap:12}}>
       <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
         <Text style={{color:theme.muted,fontWeight:'600',fontSize:13,paddingVertical:8}}>
@@ -201,7 +212,7 @@ export default function Compor(){
     </View>
     {media?.type==='video'?<Text style={{color:theme.muted,paddingHorizontal:spacing.xl,paddingTop:8}}>
       Vídeos publicados aparecem em Vídeos curtos, em tela cheia.</Text>:null}
-    </ScrollView>
+    </Sheet>
     <Sheet visible={emojiOpen} onClose={()=>setEmojiOpen(false)}>
       <View style={{gap:12}}>
         <Text style={{color:theme.text,fontWeight:'700',fontSize:17}}>Emoji</Text>
@@ -215,9 +226,11 @@ export default function Compor(){
       </View>
     </Sheet>
     <Dropdown visible={audOpen} onClose={()=>setAudOpen(false)} items={[
-      {label:'Todos podem ver',icon:<Globe size={18} color={theme.text}/>,
+      {label:'Todos podem ver',sub:'Qualquer pessoa na Scorp pode ver e responder',
+        icon:<Globe size={18} color={theme.text}/>,
         selected:audience==='everyone',onPress:()=>setAudience('everyone')},
-      {label:'Amigos próximos',icon:<Lock size={18} color={theme.text}/>,
+      {label:'Amigos próximos',sub:'Só quem está na sua lista de amigos próximos',
+        icon:<Lock size={18} color={theme.text}/>,
         selected:audience==='closeFriends',onPress:()=>setAudience('closeFriends')}]}/>
     {/* Descartar post: salvar rascunho de verdade ou descartar. */}
     <Sheet visible={discardOpen} onClose={()=>setDiscardOpen(false)}>

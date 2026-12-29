@@ -35,14 +35,11 @@ function GlassSheet({ visible=true, onClose, children }: { visible?: boolean; on
         <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
             backgroundColor: theme.overlay }}
           onPress={close} accessibilityLabel="Fechar" />
-        <Animated.View style={[{ maxHeight: '80%', marginHorizontal: 12,
-          marginBottom: insets.bottom + 12, borderRadius: 28, overflow: 'hidden', backgroundColor: theme.modal, borderWidth: 0, elevation: 0, shadowOpacity: 0 }, anim]}>
+        <Animated.View style={[{ maxHeight: '80%', marginHorizontal: 8,
+          marginBottom: insets.bottom + 8, borderRadius: 24, overflow: 'hidden', backgroundColor: theme.modal, borderWidth: 0, elevation: 0, shadowOpacity: 0 }, anim]}>
           <GlassSheetSurface
             style={{ backgroundColor: theme.modal,
               paddingTop: 12 }}>
-            <View style={{ alignSelf: 'center', width: 42, height: 5, borderRadius: 3,
-              backgroundColor: theme.dark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.22)',
-              marginBottom: 8 }} />
             <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
               contentContainerStyle={{ paddingHorizontal: spacing.xl, paddingBottom: spacing.xl }}>
               {children}

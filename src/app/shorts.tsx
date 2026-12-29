@@ -6,8 +6,8 @@ import {
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { safeBack, safePush, safePushAfterClose } from '@/state/nav';
 import {
-  ChevronLeft, MessageCircle, Repeat2,
-  Share as ShareIcon,
+  ChevronDown, ChevronUp, Heart, MessageCircle, MoreHorizontal, Repeat2,
+  Share as ShareIcon, X,
 } from 'lucide-react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -97,6 +97,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
   const [reposted, setReposted] = useState(!!item?.reposted);
   const [reposts, setReposts] = useState(num(item?.reposts));
   const [followOverride, setFollowOverride] = useState<{ userId: string; value: boolean } | null>(null);
+  const [captionOpen, setCaptionOpen] = useState(false);
   const followingDerived = !!state.me && !!authorId
     && (state.followEdges?.[state.me.id] ?? []).includes(authorId);
   const following = followOverride && authorId && followOverride.userId === authorId
@@ -202,9 +203,24 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
             : null}
         </View>
         {item?.caption
-          ? <Text style={{ color: '#fff', fontSize: 15, lineHeight: 20,
-              textShadowColor: 'rgba(0,0,0,0.65)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 }}
-              numberOfLines={3}>{item.caption}</Text>
+          ? <View style={{ gap: 2 }}>
+              <Text style={{ color: '#fff', fontSize: 15, lineHeight: 20,
+                  textShadowColor: 'rgba(0,0,0,0.65)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 }}
+                  numberOfLines={captionOpen ? undefined : 2}>{item.caption}</Text>
+              {item.caption.length > 90
+                ? <Pressable onPress={() => setCaptionOpen(!captionOpen)} hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={captionOpen ? 'Mostrar menos' : 'Mostrar mais'}
+                    accessibilityState={{ expanded: captionOpen }}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start' }}>
+                    <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 14, fontWeight: '600' }}>
+                      {captionOpen ? 'Mostrar menos' : 'Mostrar mais'}</Text>
+                    {captionOpen
+                      ? <ChevronUp size={16} color="rgba(255,255,255,0.85)" />
+                      : <ChevronDown size={16} color="rgba(255,255,255,0.85)" />}
+                  </Pressable>
+                : null}
+            </View>
           : null}
       </View>
       {/* Ações EMBAIXO: fileira horizontal curtir > comentar > repost >
@@ -256,6 +272,7 @@ export default function Shorts() {
   const [index, setIndex] = useState(foundNow > 0 ? foundNow : 0);
   const [commentsFor, setCommentsFor] = useState<ShortVideo | null>(null);
   const [shareFor, setShareFor] = useState<ShortVideo | null>(null);
+  const [optionsFor, setOptionsFor] = useState<ShortVideo | null>(null);
   const winH = useWindowDimensions().height;
   const [reply, setReply] = useState('');
   const [busy, setBusy] = useState(false);
@@ -340,23 +357,63 @@ export default function Shorts() {
                   near={Math.abs(i - index) <= 1} onComments={setCommentsFor}
                   onShare={(it) => { setCommentsFor(null); setShareFor(it); }} />
               )} />}
-      <Pressable onPress={() => { try { safeBack(); } catch {} }} hitSlop={10} accessibilityLabel="Voltar"
+      <Pressable onPress={() => { try { safeBack(); } catch {} }} hitSlop={10} accessibilityLabel="Fechar vídeos curtos"
         style={{ position: 'absolute', top: insets.top + 10, left: 16,
           backgroundColor: shorts.length ? 'rgba(0,0,0,0.45)' : theme.surfaceMuted,
           borderRadius: 999, padding: 8 }}>
-        <ChevronLeft size={24} color={shorts.length ? '#fff' : theme.text} />
+        <X size={22} color={shorts.length ? '#fff' : theme.text} />
       </Pressable>
       <Text style={{ position: 'absolute', top: insets.top + 18, left: 64,
         color: shorts.length ? '#fff' : theme.text, fontWeight: '700', fontSize: 17 }}>
         Vídeos curtos
       </Text>
+      {shorts.length ? <Pressable hitSlop={10} accessibilityLabel="Opções do vídeo"
+        onPress={() => { setCommentsFor(null); setShareFor(null);
+          setOptionsFor(shorts[Math.min(index, shorts.length - 1)] ?? null); }}
+        style={{ position: 'absolute', top: insets.top + 10, right: 16,
+          backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 999, padding: 8 }}>
+        <MoreHorizontal size={22} color="#fff" />
+      </Pressable> : null}
 
       {/* Comentários por cima do vídeo, vidro transparente, um modal só */}
       <GlassSheet visible={!!commentsFor} onClose={() => { setCommentsFor(null); setNotice(null); }}>
         <View style={{ gap: 12 }}>
-          <Text style={{ color: theme.text, fontWeight: '700', fontSize: 17 }}>
-            Respostas{replies.length ? ` · ${replies.length}` : ''}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={{ flex: 1, color: theme.text, fontWeight: '800', fontSize: 17 }}>
+              Respostas{replies.length ? ` · ${replies.length}` : ''}
+            </Text>
+            <Pressable onPress={() => { setCommentsFor(null); setNotice(null); }} hitSlop={10}
+              accessibilityLabel="Fechar respostas"
+              style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
+              <X size={20} color={theme.text} />
+            </Pressable>
+          </View>
+          {commentsFor ? <View style={{ borderWidth: 1, borderColor: theme.border,
+              borderRadius: 16, padding: 12, gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Avatar user={commentsFor.author ?? null} size={24} />
+              <Text numberOfLines={1} style={{ color: theme.text, fontWeight: '700', fontSize: 14, flexShrink: 1 }}>
+                {commentsFor.author?.name ?? 'Scorp'}</Text>
+              {commentsFor.author ? <Seals user={commentsFor.author} /> : null}
+              {commentsFor.author?.username
+                ? <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 13, flexShrink: 1 }}>
+                    @{commentsFor.author.username}</Text> : null}
+            </View>
+            {commentsFor.caption
+              ? <Text style={{ color: theme.text, fontSize: 15, lineHeight: 20 }} numberOfLines={4}>
+                  {commentsFor.caption}</Text> : null}
+            <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
+              <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
+                <MessageCircle size={16} color={theme.muted} />
+                <Text style={{ color: theme.muted, fontSize: 13 }}>{num(commentsFor.comments) || ''}</Text></View>
+              <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
+                <Repeat2 size={17} color={theme.muted} />
+                <Text style={{ color: theme.muted, fontSize: 13 }}>{num(commentsFor.reposts) || ''}</Text></View>
+              <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
+                <Heart size={16} color={theme.muted} />
+                <Text style={{ color: theme.muted, fontSize: 13 }}>{num(commentsFor.likes) || ''}</Text></View>
+            </View>
+          </View> : null}
           {replies.length === 0
             ? <Text style={{ color: theme.muted, lineHeight: 20 }}>
                 Sem respostas ainda. Seja a primeira pessoa a responder.
@@ -421,6 +478,27 @@ export default function Shorts() {
           backgroundColor: theme.modal, borderRadius: 16, padding: 14 }}>
         <Text style={{ color: theme.text, textAlign: 'center', fontWeight: '600' }}>{notice}</Text>
       </Pressable> : null}
+      <GlassSheet visible={!!optionsFor} onClose={() => setOptionsFor(null)}>
+        <View style={{ gap: 4 }}>
+          {optionsFor?.author?.username ? <Pressable
+            onPress={() => { const u = optionsFor.author.username; setOptionsFor(null);
+              safePushAfterClose(`/perfil/${encodeURIComponent(u)}`); }}
+            style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+            <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15.5 }}>
+              Ver perfil de @{optionsFor.author.username}</Text></Pressable> : null}
+          {optionsFor?.id ? <Pressable
+            onPress={() => { const id = optionsFor.id; setOptionsFor(null);
+              safePushAfterClose(`/post/${encodeURIComponent(id)}`); }}
+            style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+            <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15.5 }}>Abrir post completo</Text>
+          </Pressable> : null}
+          {optionsFor ? <Pressable
+            onPress={() => { const it = optionsFor; setOptionsFor(null); setShareFor(it); }}
+            style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+            <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15.5 }}>Compartilhar vídeo</Text>
+          </Pressable> : null}
+        </View>
+      </GlassSheet>
       <ShareSheet visible={!!shareFor} onClose={() => setShareFor(null)}
         url={shareFor?.id ? postShareUrl(shareFor.id) : ''} title="Compartilhar vídeo"
         onDone={setNotice} />

@@ -211,6 +211,11 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       {user.bannerUrl&&!(user.bannerUrl.startsWith('data:image/jpeg;base64,/9j/4AAQ')&&user.bannerUrl.length<3000)?<Pressable onPress={()=>isMe?openEdit():setFull(user.bannerUrl!)}>
           <Image source={{uri:user.bannerUrl}} style={{width:'100%',aspectRatio:3,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>
         :<View style={{width:'100%',aspectRatio:3,backgroundColor:theme.surface}}/>}
+      {/* Névoa do banner até a cor do tema (sem linha na base) */}
+      <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:44}}>
+        {[0.08,0.22,0.42,0.68,0.92].map((a,i)=><View key={i}
+          style={{flex:1,backgroundColor:rgba(theme.bg,a)}}/>)}
+      </View>
       <View style={{position:'absolute',top:insets.top+14,left:12,right:12,flexDirection:'row',justifyContent:'space-between'}}>
         <GlassCircle onPress={()=>safeBack()} label="Voltar"><ChevronLeft size={22} color={theme.text}/></GlassCircle>
         <View style={{flexDirection:'row',gap:8}}>
@@ -578,30 +583,24 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
           setMsg(e?.message??'Não foi possível agora.'); } }}
       onClose={()=>setSugUnfollow(null)}/>
     <MediaFullscreen uri={stickerOpen||sortOpen||edit||options?null:full} user={user} onClose={()=>setFull(null)}/>
-    <Sheet visible={options} onClose={()=>setOptions(false)}>
-      <View style={{gap:4}}>
-        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>@{user.username}</Text>
-        <Pressable onPress={()=>{ setOptions(false); setAbout(true); }}
-          accessibilityRole="button" accessibilityLabel="Sobre a conta"
-          style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:12,opacity:pressed?0.6:1})}>
-          <Info size={21} color={theme.text}/>
-          <Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>Sobre a conta</Text></Pressable>
-        {profileOpt(<ShareIcon size={21} color={theme.text}/>,'Compartilhar perfil',async()=>{
-          await Share.share({message:`https://scorp-teste.pages.dev/#profile/${user.username}`}).catch(()=>{});
-          return 'Link do perfil pronto para compartilhar.'; })}
-        {profileOpt(<VolumeX size={21} color={theme.text}/>,`Silenciar @${user.username}`,
-          async()=> (await toggleMuteUser(user.id))?`@${user.username} silenciado.`:`@${user.username} dessilenciado.`)}
-        {profileOpt(<Flag size={21} color={theme.danger}/>,'Denunciar conta',
-          async()=>{ await reportPost('',`Denúncia da conta @${user.username}`); return 'Denúncia enviada.'; },true)}
-        {profileOpt(<Ban size={21} color={theme.danger}/>,'Bloquear conta',
-          async()=> (await toggleBlockUser(user.id))?`@${user.username} bloqueado.`:`@${user.username} desbloqueado.`,true)}
-      </View>
-    </Sheet>
+    <Dropdown visible={options} anchor="top" onClose={()=>setOptions(false)} items={[
+      {label:'Sobre a conta',icon:<Info size={18} color={theme.text}/>,
+        onPress:()=>setAbout(true)},
+      {label:'Compartilhar perfil',icon:<ShareIcon size={18} color={theme.text}/>,
+        onPress:()=>{ Share.share({message:`https://scorp-teste.pages.dev/#profile/${user.username}`})
+          .catch(()=>{}); setMsg('Link do perfil pronto para compartilhar.'); }},
+      {label:`Silenciar @${user.username}`,icon:<VolumeX size={18} color={theme.text}/>,
+        onPress:()=>{ toggleMuteUser(user.id)
+          .then(on=>{ setMsg(on?`@${user.username} silenciado.`:`@${user.username} dessilenciado.`); refresh(true); })
+          .catch((e:any)=>setMsg(e?.message??'Não foi possível agora.')); }},
+      {label:'Denunciar conta',danger:true,icon:<Flag size={18} color={theme.danger}/>,
+        onPress:()=>{ reportPost('',`Denúncia da conta @${user.username}`)
+          .then(()=>setMsg('Denúncia enviada.'))
+          .catch((e:any)=>setMsg(e?.message??'Não foi possível agora.')); }},
+      {label:'Bloquear conta',danger:true,icon:<Ban size={18} color={theme.danger}/>,
+        onPress:()=>{ toggleBlockUser(user.id)
+          .then(on=>{ setMsg(on?`@${user.username} bloqueado.`:`@${user.username} desbloqueado.`); refresh(true); })
+          .catch((e:any)=>setMsg(e?.message??'Não foi possível agora.')); }},
+    ]}/>
   </View>;
-  function profileOpt(icon:React.ReactNode,label:string,fn:()=>Promise<string>,danger=false){
-    return <Pressable key={label} onPress={async()=>{ setOptions(false);
-        try{ setMsg(await fn()); refresh(true); }catch(e:any){ setMsg(e?.message??'Não foi possível agora.'); } }}
-      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:12,opacity:pressed?0.6:1})}>
-      {icon}<Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text></Pressable>;
-  }
 }
