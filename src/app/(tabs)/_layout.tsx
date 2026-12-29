@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import { Tabs, router } from 'expo-router';
+import { Tabs, router, usePathname } from 'expo-router';
 import { CircleUserRound, Home, Mail, Plus, Search, Users } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme';
@@ -19,7 +19,7 @@ const LABELS:Record<string,string>={index:'Início',buscar:'Explorar',amigos:'Am
  * superfície, nunca a geometria nem o toque. Amigos no centro.
  */
 export default function TabsLayout(){
-  const {theme,liquidGlass}=useTheme(); const insets=useSafeAreaInsets(); const {state,signedIn}=useAppState();
+  const {theme,liquidGlass}=useTheme(); const insets=useSafeAreaInsets(); const {state,signedIn}=useAppState(); const pathname=usePathname(); const showFab=signedIn&&!/(perfil|mensagens)/.test(pathname??'');
   const icon=(Icon:any)=>function TabIcon({focused}:{focused:boolean}){
     return <Icon size={26} color={theme.text} strokeWidth={2}/>;
   };
@@ -73,7 +73,7 @@ export default function TabsLayout(){
         ? <Avatar user={state.me} size={27}/>
         : <CircleUserRound size={26} color={theme.text}/>}}/>
     </Tabs>
-    {signedIn?<View style={{position:'absolute',right:16,
+    {showFab?<View style={{position:'absolute',right:16,
         bottom:(liquidGlass?86:74)+insets.bottom}}>
       <Pressable onPress={()=>safePush('/compor')} accessibilityLabel="Publicar" hitSlop={8}
         style={({pressed})=>({opacity:pressed?0.8:1,transform:[{scale:pressed?0.94:1}]})}>

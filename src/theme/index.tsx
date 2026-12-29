@@ -13,11 +13,12 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type ThemeName = 'cinza' | 'preto' | 'branco' | 'escuro';
-export type AccentName = 'azul' | 'vermelho' | 'roxo' | 'laranja' | 'verde';
+export type AccentName = 'neutro' | 'azul' | 'vermelho' | 'roxo' | 'laranja' | 'verde';
 export type HeartColorName = 'padrao' | AccentName;
 export type TextSizeName = 'pequeno' | 'padrao' | 'grande';
 
 export const ACCENTS: { key: AccentName; label: string; color: string }[] = [
+  { key: 'neutro', label: 'Branco/preto', color: '' },
   { key: 'azul', label: 'Azul', color: '#1D9BF0' },
   { key: 'vermelho', label: 'Vermelho', color: '#F4212E' },
   { key: 'roxo', label: 'Roxo', color: '#7856FF' },
@@ -72,7 +73,7 @@ interface Ctx { theme: Theme; themeName: ThemeName; setThemeName:(n:ThemeName)=>
   hideFeedMetrics: boolean; setHideFeedMetrics:(v:boolean)=>void;
   liquidGlass: boolean; setLiquidGlass:(v:boolean)=>void; ready:boolean; }
 export const ThemeCtx = createContext<Ctx>({ theme:themes.escuro, themeName:'escuro', setThemeName:()=>{},
-  accent:'#1D9BF0', accentName:'azul', setAccentName:()=>{},
+  accent:'#FFFFFF', accentName:'neutro', setAccentName:()=>{},
   heartColor:HEART_DEFAULT, heartColorName:'padrao', setHeartColorName:()=>{},
   textSize:'padrao', textScale:1, setTextSize:()=>{},
   reduceAnimations:false, setReduceAnimations:()=>{},
@@ -86,7 +87,7 @@ const isTextSize = (v:string|null): v is TextSizeName => v==='pequeno'||v==='pad
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [themeName, setName] = useState<ThemeName>('cinza');
-  const [accentName, setAccent] = useState<AccentName>('azul');
+  const [accentName, setAccent] = useState<AccentName>('neutro');
   const [heartColorName, setHeart] = useState<HeartColorName>('padrao');
   const [textSize, setText] = useState<TextSizeName>('padrao');
   const [reduceAnimations, setReduce] = useState(false);
@@ -114,11 +115,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } catch {} finally { setReady(true); }
   })(); }, []);
   const value = useMemo<Ctx>(() => {
-    const accent = accentColor(accentName);
+    const base = themes[themeName]??themes.cinza;
+    const accent = accentName==='neutro'?base.text:accentColor(accentName);
     return {
       // accent embutido no tema: theme.accent (@/#/links/destaques)
       // segue a cor escolhida sem mudar quem consome.
-      theme: { ...(themes[themeName]??themes.cinza), accent },
+      theme: { ...base, accent },
       themeName, ready, accent, accentName,
       heartColor: heartColorOf(heartColorName), heartColorName,
       textSize, textScale: TEXT_SCALES[textSize]??1, reduceAnimations,

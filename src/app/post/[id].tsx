@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -68,7 +68,7 @@ export default function PostAberto(){
       style={{flexDirection:'row',gap:4,alignItems:'center'}}>
       <Text style={{color:theme.text,fontWeight:'800',fontSize:14}}>{count}</Text>
       <Text style={{color:theme.muted,fontSize:14}}>{label}</Text></Pressable>);
-  return <SafeAreaView edges={['top','bottom']} style={{flex:1,backgroundColor:theme.bg}}>
+  return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}><KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={{flex:1}}>
     <ScreenHeader gradientBlur title="Post"/>
     <FlatList data={replies} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:24}} windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
       ListHeaderComponent={<View>
@@ -152,5 +152,5 @@ export default function PostAberto(){
           </Pressable>))}
       </View>
     </Sheet>
-  </SafeAreaView>;
+  </KeyboardAvoidingView></SafeAreaView>;
 }

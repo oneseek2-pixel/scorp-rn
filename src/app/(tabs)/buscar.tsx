@@ -3,7 +3,7 @@ import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-na
 import { router } from 'expo-router';
 import { AudioLines, Search, Settings } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { saveRecentSearch, toggleFollow } from '@/api/client';
+import { isTestAccount, saveRecentSearch, toggleFollow } from '@/api/client';
 import { PostCard } from '@/components/PostCard';
 import { Avatar, EmptyState, Seals, SkeletonPosts } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
@@ -14,7 +14,7 @@ const QTABS=['Principal','Contas','Posts','Mídia'];
 /** Explorar como o site: avatar, busca em pílula com respiro do topo, Spaces, configurações. Sem Curtos/Vídeo aqui (a rota /shorts segue fora do Explorar); categorias em pílula suave, sem linha. */
 export default function Buscar(){
   const {theme}=useTheme(); const {state,loading,error,refresh}=useAppState();
-  const [q,setQ]=useState(''); const [cat,setCat]=useState(CATS[0]); const [qtab,setQtab]=useState(QTABS[0]); const [notice,setNotice]=useState<string|null>(null);
+  const [followOverride,setFollowOverride]=useState<Record<string,boolean>>({}); const [q,setQ]=useState(''); const [cat,setCat]=useState(CATS[0]); const [qtab,setQtab]=useState(QTABS[0]); const [notice,setNotice]=useState<string|null>(null);
   const query=q.trim().toLowerCase();
   const users=useMemo(()=>state.users.filter(u=>!query||u.name.toLowerCase().includes(query)||u.username.toLowerCase().includes(query.replace(/^@/,''))),[state,query]);
   const posts=useMemo(()=>{
@@ -70,17 +70,21 @@ export default function Buscar(){
           </View>:null}
           {users.length&&(!query||qtab==='Principal'||qtab==='Contas')?<View>
           <Text style={{color:theme.text,fontWeight:'800',fontSize:16,paddingHorizontal:spacing.lg,paddingTop:12}}>{query?'Contas':'Quem seguir'}</Text>
-          {(query?users:users.filter(u=>u.id!==state.me?.id).slice(0,8)).map(u=>(
+          {(query?users:users.filter(u=>u.id!==state.me?.id&&!isTestAccount(u)&&!((state.followEdges[state.me?.id??'']??[]).includes(u.id)||followOverride[u.id])).slice(0,8)).map(u=>(
           <Pressable key={u.id||u.username} onPress={()=>router.push(`/perfil/${u.username}` as any)}
             style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingVertical:12}}>
-            <Avatar user={u}/><View style={{flex:1}}>
-              <View style={{flexDirection:'row',gap:4,alignItems:'center'}}><Text style={{color:theme.text,fontWeight:'800'}}>{u.name}</Text><Seals user={u}/></View>
-              <Text style={{color:theme.muted}}>@{u.username}</Text></View>
-            {state.me&&u.id!==state.me.id?(()=>{ const following=(state.followEdges[state.me.id]??[]).includes(u.id);
+            <Avatar user={u}/><View style={{flex:1,minWidth:0}}>
+              <View style={{flexDirection:'row',gap:4,alignItems:'center'}}><Text numberOfLines={1} style={{color:theme.text,fontWeight:'800',flexShrink:1}}>{u.name}</Text><Seals user={u}/></View>
+              <Text numberOfLines={1} style={{color:theme.muted}}>@{u.username}</Text></View>
+            {state.me&&u.id!==state.me.id?(()=>{ const following=followOverride[u.id]??(state.followEdges[state.me.id]??[]).includes(u.id);
               return <Pressable accessibilityLabel={following?`Deixar de seguir @${u.username}`:`Seguir @${u.username}`}
-                onPress={async()=>{ try{ await toggleFollow(u.id); refresh(true); }
-                  catch(e:any){ setNotice(e?.message??'Não foi possível seguir agora.'); } }}
-                style={{backgroundColor:following?theme.surfaceMuted:theme.publish,borderRadius:999,
+                onPress={async()=>{ const next=!following;
+                  setFollowOverride(o=>({...o,[u.id]:next}));
+                  try{ const done=await toggleFollow(u.id);
+                    setFollowOverride(o=>({...o,[u.id]:done})); refresh(true); }
+                  catch(e:any){ setFollowOverride(o=>({...o,[u.id]:following}));
+                    setNotice(e?.message??'Não foi possível seguir agora.'); } }}
+                style={{flexShrink:0,backgroundColor:following?theme.surfaceMuted:theme.publish,borderRadius:999,
                   paddingHorizontal:16,height:34,alignItems:'center',justifyContent:'center'}}>
                 <Text style={{color:following?theme.text:theme.publishText,fontWeight:'700',fontSize:13}}>
                   {following?'Seguindo':'Seguir'}</Text></Pressable>; })():null}

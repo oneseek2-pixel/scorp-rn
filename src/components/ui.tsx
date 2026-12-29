@@ -203,7 +203,7 @@ export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>vo
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={0} style={{flex:1,justifyContent:'flex-end'}}>
       <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:theme.overlay}}
         onPress={onClose} accessibilityLabel="Fechar"/>
-      <Animated.View style={[{maxHeight:'80%',paddingTop:12,marginHorizontal:12,
+      <Animated.View style={[{maxHeight:'80%',zIndex:999,elevation:24,paddingTop:12,marginHorizontal:12,
         marginBottom:insets.bottom+12,borderRadius:24,overflow:'hidden',
         backgroundColor:theme.modal},anim]}>
         <View style={{alignSelf:'center',width:42,height:5,borderRadius:3,

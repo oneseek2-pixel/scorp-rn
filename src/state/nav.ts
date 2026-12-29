@@ -19,7 +19,13 @@ export function safeBack() {
  * ErrorBoundary e, em release, fecha o app. Toda navegação a partir de
  * botão passa por aqui; se a rota falhar, cai na home em vez de fechar.
  */
+let lastPushPath=''; let lastPushAt=0;
 export function safePush(path: string) {
+  // Toque duplo / transição fantasma: mesma tela em <700ms não empilha
+  // uma segunda cópia (perfil/post duplicado, voltar confuso).
+  const now=Date.now();
+  if(path===lastPushPath&&now-lastPushAt<700) return;
+  lastPushPath=path; lastPushAt=now;
   try {
     // Rota de aba nunca empilha uma segunda cópia das abas (barra
     // duplicada, voltar confuso, toque parecendo morto): navega nela.

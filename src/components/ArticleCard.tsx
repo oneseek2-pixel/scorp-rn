@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { Post } from '@/api/types';
 import { Avatar, Logo, Seals } from './ui';
+import { useTheme } from '@/theme';
 
 /** Artigo = post.article do site ou texto longo (>280, como no site). */
 export const isArticle = (p: Post) =>
@@ -32,7 +33,7 @@ export const articleDate = (p: Post) => p.createdAt
  * autor com avatar 24 + @ · data. Sem capa: fundo cinza escuro.
  */
 export function ArticleCard({ post, onDelete }: { post: Post; onDelete?: () => void }) {
-  const cover = articleCover(post);
+  const {theme}=useTheme(); const cover = articleCover(post);
   const excerpt = articleExcerpt(post);
   return (
     <Pressable
@@ -41,7 +42,7 @@ export function ArticleCard({ post, onDelete }: { post: Post; onDelete?: () => v
       accessibilityLabel={`Ler artigo: ${articleTitle(post)}`}
       style={({ pressed }) => ({
         position: 'relative', width: '100%',
-        borderRadius: 18, overflow: 'hidden', backgroundColor: '#101317',
+        borderRadius: 18, overflow: 'hidden', backgroundColor: cover?'#101317':theme.surface,
         opacity: pressed ? 0.85 : 1,
       })}>
       {cover
@@ -59,33 +60,33 @@ export function ArticleCard({ post, onDelete }: { post: Post; onDelete?: () => v
                 <Stop offset="1" stopColor="#101317" stopOpacity={1} />
               </LinearGradient>
             : <LinearGradient id="artShade" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor="#23272C" stopOpacity={1} />
-                <Stop offset="1" stopColor="#101317" stopOpacity={1} />
+                <Stop offset="0" stopColor={theme.surface} stopOpacity={1} />
+                <Stop offset="1" stopColor={theme.surface} stopOpacity={1} />
               </LinearGradient>}
         </Defs>
         <Rect x={0} y={0} width={100} height={100} fill="url(#artShade)" />
       </Svg>
       <View style={{ position: 'relative', gap: 6, padding: 16, paddingTop: cover ? 118 : 20 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Logo size={15} color="#FFF1E7" />
-          <Text style={{ color: '#D6DADE', fontSize: 13, fontWeight: '600' }}>
+          <Logo size={15} color={cover?'#FFF1E7':theme.logo} />
+          <Text style={{ color: cover?'#D6DADE':theme.muted, fontSize: 13, fontWeight: '600' }}>
             Artigo · {readingMinutes(post)} min de leitura
           </Text>
         </View>
         <Text numberOfLines={3}
-          style={{ color: '#fff', fontSize: 21, fontWeight: '800', lineHeight: 24 }}>
+          style={{ color: cover?'#fff':theme.text, fontSize: 20, fontWeight: '800', lineHeight: 24 }}>
           {articleTitle(post)}
         </Text>
         {excerpt
-          ? <Text numberOfLines={2} style={{ color: '#B8BEC4', fontSize: 15.5, lineHeight: 21 }}>
+          ? <Text numberOfLines={2} style={{ color: cover?'#B8BEC4':theme.muted, fontSize: 15.5, lineHeight: 21 }}>
               {excerpt}
             </Text>
           : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
           <Avatar user={post.author} size={24} />
-          <Text style={{ color: '#D6DADE', fontSize: 14, fontWeight: '700' }}>{post.author.name}</Text>
+          <Text style={{ color: cover?'#D6DADE':theme.text, fontSize: 14, fontWeight: '700' }}>{post.author.name}</Text>
           <Seals user={post.author} />
-          <Text style={{ color: 'rgba(214,218,222,0.75)', fontSize: 14 }}>
+          <Text style={{ color: cover?'rgba(214,218,222,0.75)':theme.muted, fontSize: 14 }}>
             @{post.author.username}{articleDate(post) ? ` · ${articleDate(post)}` : ''}
           </Text>
         </View>

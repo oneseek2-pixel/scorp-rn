@@ -46,7 +46,7 @@ export default function Personalizacao() {
       accessibilityLabel={name} accessibilityState={{ selected }}
       style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: color,
         alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-      {selected ? <Check size={20} strokeWidth={3} color="#FFFFFF" /> : null}
+      {selected ? <Check size={20} strokeWidth={3} color={color==='#F5F5F5'?'#000000':'#FFFFFF'} /> : null}
     </Pressable>);
   const pill = (selected: boolean, text: string, onPress: () => void) => (
     <Pressable key={text} onPress={onPress} accessibilityRole="button"
@@ -127,9 +127,9 @@ export default function Personalizacao() {
         <View style={{ gap: 12 }}>
           {label('COR DE DESTAQUE · GRÁTIS')}
           <Text style={{ color: A.muted, fontSize: 13, lineHeight: 18 }}>
-            Vale para @, #, links e a linha das abas.</Text>
+            Vale para @, # e links. Padrão: branco/preto, sem azul.</Text>
           <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
-            {ACCENTS.map(a => swatch(a.color, accentName === a.key,
+            {ACCENTS.map(a => swatch(a.key==='neutro'?'#F5F5F5':a.color, accentName === a.key,
               () => setAccentName(a.key), `Cor de destaque ${a.label}`))}
           </View>
         </View>

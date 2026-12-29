@@ -9,13 +9,13 @@
       },
       "package": "com.delta.social",
       "predictiveBackGestureEnabled": false,
-      "versionCode": 647
+      "versionCode": 648
     },
     "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "com.delta.social",
       "supportsTablet": true,
-      "buildNumber": "647"
+      "buildNumber": "648"
     },
     "name": "Scorp",
     "orientation": "portrait",
@@ -40,7 +40,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "A Scorp usa suas fotos e vídeos para você publicar posts e vídeos curtos."
+          "photosPermission": "A Scorp usa suas fotos e v\u00eddeos para voc\u00ea publicar posts e v\u00eddeos curtos."
         }
       ]
     ],
@@ -52,7 +52,7 @@
       "backgroundColor": "#000000"
     },
     "userInterfaceStyle": "dark",
-    "version": "6.4.7",
+    "version": "6.4.8",
     "web": {
       "bundler": "metro",
       "favicon": "./assets/favicon.png"

@@ -138,7 +138,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   const doFollow=async()=>{
     if(!signedIn) return safePush('/login');
     const next=!following; setFollowOverride({userId:user.id,value:next}); setBusy(true);
-    try{ await toggleFollow(user.id); refresh(true); }
+    try{ const done=await toggleFollow(user.id); setFollowOverride({userId:user.id,value:done}); refresh(true); }
     catch(e:any){ setFollowOverride({userId:user.id,value:!next});
       setMsg(e?.message??'Não foi possível seguir agora.'); }
     finally{ setBusy(false); }
@@ -247,8 +247,6 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         </Pressable>
         <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
           {isMe?<>
-            {circleBtn('Figurinha do perfil',()=>{ setStickerHandle(sticker?.handle??''); setStickerOpen(true); },
-              <Star size={18} color={theme.text} fill={sticker?theme.buttonText:'transparent'}/>)}
             <Pressable onPress={openEdit} disabled={busy} accessibilityLabel="Editar perfil"
               style={({pressed})=>({backgroundColor:theme.button,borderRadius:radius.pill,height:40,paddingHorizontal:18,justifyContent:'center',opacity:pressed?0.8:1})}>
               <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:14}}>Editar perfil</Text></Pressable>
@@ -296,7 +294,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
           <Pressable onPress={doMessage} disabled={busy} accessibilityLabel="Mensagem"
             style={{flex:1,height:44,borderRadius:radius.pill,backgroundColor:theme.button,
               flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8}}>
-            <MessageCircle size={17} color={theme.text}/>
+            <MessageCircle size={17} color={theme.buttonText}/>
             <Text style={{color:theme.buttonText,fontWeight:'600',fontSize:14.5}}>Mensagem</Text>
           </Pressable>
           <Pressable onPress={doFollow} disabled={busy}
@@ -314,9 +312,10 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         {CATS.map(c=>{ const active=cat===c;
           return <Pressable key={c} accessibilityLabel={c} accessibilityState={{selected:active}}
             onPress={()=>c==='Posts'&&cat==='Posts'?setSortOpen(true):setCat(c)}
-            style={{flex:1,height:42,borderRadius:radius.pill,alignItems:'center',justifyContent:'center',
+            style={{flex:1,height:56,borderRadius:18,alignItems:'center',justifyContent:'center',gap:3,
               backgroundColor:active?theme.surfaceMuted:'transparent'}}>
             {catIcon(c,active)}
+            <Text numberOfLines={1} style={{color:active?theme.text:theme.muted,fontSize:11.5,fontWeight:active?'700':'500'}}>{c==='Amigos próximos'?'Amigos':c}</Text>
           </Pressable>; })}
       </View>
     </View>
@@ -334,7 +333,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       onScroll={e=>{ const y=e.nativeEvent.contentOffset.y; scrollY.setValue(y);
         setScrolled(prev=>prev?y>150:y>180); }}
       renderItem={({item})=><PostCard post={item} onActionError={setMsg}/>}
-      ListEmptyComponent={<EmptyState title={`Nenhum item em ${cat}`}
+      ListEmptyComponent={loading?<SkeletonPosts count={2}/>:<EmptyState title={`Nenhum item em ${cat}`}
         body={cat==='Posts'?'Quando houver posts aqui, eles aparecem nesta lista.':`Nada em ${cat} por enquanto.`}/>}/>
     <Animated.View pointerEvents={scrolled?'auto':'none'}
       style={{position:'absolute',top:0,left:0,right:0,zIndex:20,opacity:barOpacity,
@@ -443,6 +442,13 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         {field('Localização',location,setLocation,'Cidade, Brasil')}
         {field('Site',website,setWebsite,'https://…')}
         {field('Data de nascimento',birthDate,setBirthDate,'DD/MM/AAAA')}
+        <Pressable onPress={()=>{ setEdit(false); setStickerHandle(sticker?.handle??'');
+            setTimeout(()=>setStickerOpen(true),260); }}
+          style={{flexDirection:'row',alignItems:'center',gap:12,height:52,borderRadius:16,paddingHorizontal:16,backgroundColor:theme.surface}}>
+          <Star size={19} color={theme.text} fill={sticker?theme.text:'transparent'}/>
+          <Text style={{color:theme.text,fontWeight:'700',fontSize:15,flex:1}}>Figurinha do perfil</Text>
+          <Text style={{color:theme.muted,fontSize:13}}>{sticker?(sticker.type==='logo'?'Logo':sticker.type==='star'?'Estrela':`@${sticker.handle??''}`):'Nenhuma'}</Text>
+        </Pressable>
         <Text style={{color:theme.muted,fontSize:13}}>@{user.username} · para trocar o @, vá em Configurações → Sua conta.</Text>
         <View style={{flexDirection:'row',gap:12}}>
           <Pressable disabled={busy} onPress={async()=>{ setBusy(true);

@@ -10,7 +10,7 @@ import { bookmarkPost, boostPost, deletePost, dislikePost, hidePost, likePost, p
 import type { Post } from '@/api/types';
 import { spacing, useTheme } from '@/theme';
 import { Avatar, GlassSheetSurface, Seals, useModalMounted } from './ui';
-import { safePushAfterClose } from '@/state/nav';
+import { safePush as navPush, safePushAfterClose } from '@/state/nav';
 import { FeedVideo } from './FeedVideo';
 import { MediaFullscreen } from './MediaFullscreen';
 import { ArticleCard, isArticle } from './ArticleCard';
@@ -39,7 +39,7 @@ function videoLinkOf(text:string):{url:string;origin:string;direct:boolean}|null
 const fmt=(n:number)=>{ const v=typeof n==='number'&&Number.isFinite(n)?n:0;
   return v>=1000?`${(v/1000).toFixed(1).replace('.',',')} mil`:String(v||''); };
 const num=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)?v:0;
-const safePush=(href:any)=>{ try{ router.push(href); }catch{} };
+const safePush=(href:any)=>{ if(typeof href==='string') navPush(href); else try{ router.push(href); }catch{} };
 const safeShare=(message:string)=>{ try{ Share.share({message}).catch(()=>{}); }catch{} };
 function withAlpha(color:string,alpha:number):string{
   const m=/^#([0-9a-f]{6})$/i.exec(color.trim()); if(!m) return color;
@@ -64,7 +64,7 @@ function GlassSheet({visible,onClose,children}:
       <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,
           backgroundColor:theme.overlay}}
         onPress={close} accessibilityLabel="Fechar"/>
-      <Animated.View style={[{maxHeight:'80%',marginHorizontal:12,
+      <Animated.View style={[{maxHeight:'80%',zIndex:999,elevation:24,marginHorizontal:12,
         marginBottom:insets.bottom+12,borderRadius:24,overflow:'hidden'},anim]}>
         <GlassSheetSurface
           style={{backgroundColor:withAlpha(theme.modal,theme.dark?0.96:0.97),paddingTop:12}}>
@@ -94,7 +94,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
   const [voted,setVoted]=useState<string|undefined>(post.poll?.votedOptionId);
   const [confirm,setConfirm]=useState<null|{title:string;body:string;label:string;fn:()=>Promise<string>}>(null); const isMine=!!state.me&&!!post?.author?.id&&post.author.id===state.me.id;
   const followingAuthor=!!state.me&&!!post?.author?.id&&(state.followEdges?.[state.me.id]??[]).includes(post.author.id);
-  const likeColor=state.me?.premium?heartColor:'#E5484D'; // coração colorido só Premium
+  const likeColor=state.me?.premium?heartColor:theme.text; // curtido branco/preto; colorido só Premium
   const showMetrics=!(feed&&hideFeedMetrics); // so o feed esconde; post aberto/perfil/busca mostram tudo
   const [liked,setLiked]=useState(!!post?.liked); const [likes,setLikes]=useState(num(post?.likes));
   const [reposted,setReposted]=useState(!!post?.reposted); const [reposts,setReposts]=useState(num(post?.reposts));

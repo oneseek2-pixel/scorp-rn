@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { AudioLines, BadgeDollarSign, BarChart3, Bookmark, ChevronLeft, ChevronRight, CircleHelp, Clapperboard, FileText, Info, LogOut, Radio, Rows3, Search, UserPlus, UsersRound, Wallet } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Avatar, ConfirmSheet } from '@/components/ui';
+import { Avatar } from '@/components/ui';
 import { SETTINGS_META } from '@/components/SettingsSections';
 import { logout } from '@/api/client';
 import { useAppState } from '@/state/AppState';
@@ -114,7 +114,19 @@ export default function Configuracoes(){
           Nada encontrado para “{q.trim()}”.</Text>:null}
 
       <View style={{paddingHorizontal:spacing.lg,paddingTop:28,gap:16}}>
-        <Pressable onPress={()=>setConfirmOut(true)}
+        {confirmOut?<View style={{backgroundColor:A.field,borderRadius:18,padding:20,gap:14}}>
+          <Text style={{color:A.text,fontWeight:'700',fontSize:17}}>Sair da conta?</Text>
+          <Text style={{color:A.muted,lineHeight:20}}>{me?`Você sai de @${me.username} neste aparelho. Para voltar, é só entrar de novo.`:'Você está como visitante. Quer ir para a tela de entrada?'}</Text>
+          <Pressable onPress={async()=>{ setConfirmOut(false);
+              try{ await logout(); }catch{}
+              setSignedIn(false); safeReplaceAfterClose('/login'); }}
+            style={{backgroundColor:A.danger,borderRadius:999,height:50,alignItems:'center',justifyContent:'center'}}>
+            <Text style={{color:'#fff',fontWeight:'700',fontSize:15}}>Sair</Text></Pressable>
+          <Pressable onPress={()=>setConfirmOut(false)}
+            style={{backgroundColor:A.chip,borderRadius:999,height:50,alignItems:'center',justifyContent:'center'}}>
+            <Text style={{color:A.text,fontWeight:'600',fontSize:15}}>Cancelar</Text></Pressable>
+        </View>:null}
+        <Pressable onPress={()=>setConfirmOut(v=>!v)}
           accessibilityRole="button" accessibilityLabel="Sair da conta"
           style={({pressed})=>({flexDirection:'row',gap:12,alignItems:'center',backgroundColor:A.field,
             borderRadius:14,borderWidth:0,paddingHorizontal:16,paddingVertical:14,opacity:pressed?0.55:1})}>
@@ -123,12 +135,5 @@ export default function Configuracoes(){
         </Pressable>
       </View>
     </ScrollView>
-    <ConfirmSheet visible={confirmOut} title="Sair da conta?"
-      body={me?`Você sai de @${me.username} neste aparelho. Para voltar, é só entrar de novo.`
-        :'Você está como visitante. Quer ir para a tela de entrada?'}
-      confirmLabel="Sair" danger onClose={()=>setConfirmOut(false)}
-      onConfirm={async()=>{ setConfirmOut(false);
-        try{ await logout(); }catch{}
-        setSignedIn(false); safeReplaceAfterClose('/login'); }}/>
   </SafeAreaView>;
 }

@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState as RNAppState } from 'react-native';
-import { fetchState, getToken, loadCachedState } from '@/api/client';
+import { fetchState, getMutationEpoch, getToken, loadCachedState } from '@/api/client';
 import { emptyState, type ScorpState } from '@/api/types';
 
 interface Ctx { state:ScorpState; loading:boolean; error:string|null; fromCache:boolean;
@@ -21,7 +21,11 @@ export function AppStateProvider({children}:{children:React.ReactNode}){
     if(!silent) setLoading(true);
     try{
       do{ pending.current=false;
-        try{ const s=await fetchState(); setState(s); setError(null); setFromCache(false);
+        try{ const epoch0=getMutationEpoch(); const s=await fetchState();
+          // Mutação (like/seguir) durante a busca: este retrato pode ser
+          // anterior a ela — busca de novo em vez de desfazer na tela.
+          if(getMutationEpoch()!==epoch0){ pending.current=true; continue; }
+          setState(s); setError(null); setFromCache(false);
           hasData.current=true;
           setSignedIn(!!s.me||!!(await getToken())); }
         catch(e:any){

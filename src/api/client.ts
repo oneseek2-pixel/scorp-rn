@@ -196,7 +196,7 @@ export function normalizeState(raw:any):ScorpState{
   for(const p of allPosts) p.comments=Math.max(p.comments,replyCount.get(p.id)??0);
   const hidden=new Set(ids(raw.hiddenPostIds));
   const mutedSet=new Set([...ids(raw.mutedUserIds),...ids(raw.blockedUserIds)]);
-  const posts=allPosts.filter(p=>!p.replyToId&&!hidden.has(p.id)&&!(p.author.id!==meId&&mutedSet.has(p.author.id)));
+  const posts=allPosts.filter(p=>!p.replyToId&&!hidden.has(p.id)&&!(p.author.id!==meId&&mutedSet.has(p.author.id))&&!(p.author.id!==meId&&isTestAccount(p.author)));
   const followIds=new Set(edges[meId]??[]);
   const conversations:Conversation[]=dedupe(objs(raw.conversations??raw.chats)
     .filter((c:any)=>!meId||ids(c.participantIds??c.userIds).includes(meId))
@@ -263,7 +263,7 @@ export function normalizeState(raw:any):ScorpState{
       videoUrl:p.videoUrl,posterUrl:p.imageUrl,likes:p.likes,comments:p.comments,reposts:p.reposts,
       liked:p.liked,reposted:p.reposted,bookmarked:p.bookmarked})),
     notifications, conversations,
-    suggestedUsers:users.filter(u=>u.id!==meId),
+    suggestedUsers:users.filter(u=>u.id!==meId&&!isTestAccount(u)&&!(edges[meId]??[]).includes(u.id)),
     trends:(()=>{ const fromServer=arr(raw.trends).map((t:any)=>typeof t==='string'?t:String(t?.name??t?.title??t?.tag??'')).filter(Boolean);
       if(fromServer.length) return fromServer;
       // sem trends do servidor: derivar das hashtags reais dos posts
@@ -308,6 +308,19 @@ function saveCache(stateObj:any){
   AsyncStorage.setItem(CACHE_KEY,JSON.stringify(cacheableState(stateObj))).catch(()=>{});
 }
 let lastRawState:any=null;
+// Base do sync (API v35): carimbo da última versão conhecida do servidor.
+// Sync sem base pode reverter like/seguir confirmado por interact/follow.
+let baseUpdatedAt:string|undefined;
+const noteBase=(v:any)=>{ const u=v?.updatedAt??v?.state?.updatedAt;
+  if(typeof u==='string'&&u) baseUpdatedAt=u; };
+// Época de mutação: refresh que começou ANTES de um like/seguir não pode
+// sobrescrever o estado depois (era o like/seguir que desfazia/oscilava).
+let mutationEpoch=0;
+export const getMutationEpoch=()=>mutationEpoch;
+export const bumpMutation=()=>{ mutationEpoch++; };
+/** Conta de prova/teste descartável: fora do feed e do Quem seguir. */
+export const isTestAccount=(u?:{username?:string;name?:string}|null)=>
+  !!u&&/(prova|teste|test_|_test|descart|smoke)/i.test(`${u.username??''} ${u.name??''}`)||!!u&&(/^(qa|qa_)/i.test(u.username??'')||/^qa\b/i.test(u.name??''));
 export const rawState=()=>lastRawState;
 export const myId=()=>String(lastRawState?.me?.id??lastRawState?.currentUserId??'');
 export async function fetchState():Promise<ScorpState>{
@@ -320,7 +333,7 @@ export async function fetchState():Promise<ScorpState>{
     const known=new Set(objs(stateObj.users).map((u:any)=>String(u.id??'')));
     stateObj.users=[...objs(stateObj.users),...objs(dirRes.value.users).filter((u:any)=>!known.has(String(u.id??'')))];
   }
-  lastRawState=stateObj;
+  lastRawState=stateObj; noteBase(raw); noteBase(stateObj);
   saveCache(stateObj);
   return normalizeState(stateObj);
 }
@@ -331,8 +344,9 @@ export async function fetchUserByHandle(handle:string):Promise<User|null>{
 /** Mutação no modelo do site: sincroniza só o que mudou via POST /api/sync. */
 async function syncCollections(patch:Record<string,any>){
   if(!lastRawState) await fetchState();
-  const body={actorUserId:myId(),...patch};
+  const body={actorUserId:myId(),...(baseUpdatedAt?{__baseUpdatedAt:baseUpdatedAt}:{}),...patch};
   const res:any=await apiFetch(ENDPOINTS.sync,{method:'POST',body:JSON.stringify(body)});
+  noteBase(res);
   if(res?.state){ lastRawState={...res.state,me:lastRawState?.me,currentUserId:myId()||res.state.currentUserId};
     saveCache(lastRawState); }
   return res;
@@ -349,25 +363,44 @@ export async function logout(all=false){
   try{ await apiFetch(all?ENDPOINTS.logoutAll:ENDPOINTS.logout,{method:'POST',body:'{}'}); }catch{}
   await setToken(null); lastRawState=null; AsyncStorage.removeItem(CACHE_KEY).catch(()=>{});
 }
-function toggleInPost(id:string,idsField:string,meField:string,countField:string){
+function toggleInPost(id:string,kind:string,idsField:string,meField:string,countField:string){
   const me=myId(); if(!me) return Promise.reject(new ApiError('Entre na sua conta para interagir.'));
   const raw=arr(lastRawState?.posts).find((p:any)=>String(p.id)===id);
   if(!raw) return Promise.reject(new ApiError('Post não encontrado. Atualize e tente de novo.'));
   const list=ids(raw[idsField]); const has=list.includes(me);
   const next=has?list.filter(i=>i!==me):[...list,me];
   const changed={...raw,[idsField]:next,[meField]:!has,[countField]:next.length};
-  return syncCollections({posts:[changed]});
+  // Otimismo no estado cru JÁ: próximo toque alterna certo mesmo sem
+  // refresh, e refresh velho não desfaz (época). Erro volta atrás.
+  const prevPosts=lastRawState.posts;
+  lastRawState={...lastRawState,posts:arr(prevPosts).map((p:any)=>String(p.id)===id?changed:p)};
+  bumpMutation();
+  // API v35: interact idempotente/autoritativo {kind,active} — repetir
+  // o mesmo estado não alterna de volta; sync velho não desfaz.
+  return apiFetch(`/api/posts/${encodeURIComponent(id)}/interact`,
+    {method:'POST',body:JSON.stringify({kind,active:!has})})
+    .then((res:any)=>{ noteBase(res); return res; })
+    .catch(e=>{ if(lastRawState) lastRawState={...lastRawState,posts:prevPosts};
+      bumpMutation(); throw e; });
 }
-export const likePost=(id:string)=>toggleInPost(id,'likedByUserIds','likedByMe','likesCount');
-export const repostPost=(id:string)=>toggleInPost(id,'repostedByUserIds','repostedByMe','repostsCount');
-export const bookmarkPost=(id:string)=>toggleInPost(id,'bookmarkedByUserIds','bookmarkedByMe','bookmarksCount');
+export const likePost=(id:string)=>toggleInPost(id,'like','likedByUserIds','likedByMe','likesCount');
+export const repostPost=(id:string)=>toggleInPost(id,'repost','repostedByUserIds','repostedByMe','repostsCount');
+export const bookmarkPost=(id:string)=>toggleInPost(id,'bookmark','bookmarkedByUserIds','bookmarkedByMe','bookmarksCount');
 export async function toggleFollow(userId:string):Promise<boolean>{
   const me=myId(); if(!me) throw new ApiError('Entre na sua conta para seguir.');
   const edges={...(lastRawState?.followEdges??{})};
   const mine=ids(edges[me]); const has=mine.includes(userId);
   edges[me]=has?mine.filter(i=>i!==userId):[...mine,userId];
-  await syncCollections({followEdges:{[me]:edges[me]}});
-  return !has;
+  const prevEdges=lastRawState?.followEdges;
+  if(lastRawState) lastRawState={...lastRawState,followEdges:{...prevEdges,[me]:edges[me]}};
+  bumpMutation();
+  try{ // API v35: follow idempotente/autoritativo {userId,following}
+    const res:any=await apiFetch('/api/follow',
+      {method:'POST',body:JSON.stringify({userId,following:!has})});
+    noteBase(res);
+    return typeof res?.following==='boolean'?res.following:!has; }
+  catch(e){ if(lastRawState) lastRawState={...lastRawState,followEdges:prevEdges};
+    bumpMutation(); throw e; }
 }
 export const isFollowing=(userId:string)=>ids(lastRawState?.followEdges?.[myId()]).includes(userId);
 export async function updateProfile(patch:{name?:string;bio?:string;avatar?:string;banner?:string;location?:string;website?:string;birthDate?:string}){
@@ -660,7 +693,7 @@ export async function setLiveStudio(patch:Record<string,any>){
 }
 export const postShareUrl=(id:string)=>`https://scorp-teste.pages.dev/#post/${id}`;
 
-export const dislikePost=(id:string)=>toggleInPost(id,'dislikedByUserIds','dislikedByMe','dislikesCount');
+export const dislikePost=(id:string)=>toggleInPost(id,'dislike','dislikedByUserIds','dislikedByMe','dislikesCount');
 /** Votar na enquete (mesmo formato do site: poll.options[].voterIds/votes). */
 export async function votePoll(id:string,optionId:string){
   const me=myId(); if(!me) throw new ApiError('Entre na sua conta para votar.');
