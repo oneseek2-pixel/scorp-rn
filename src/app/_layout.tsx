@@ -11,7 +11,7 @@ function Nav(){
   const {theme}=useTheme();
   return <>
     <StatusBar style={theme.dark?'light':'dark'}/>
-    <Stack screenOptions={{headerShown:false,contentStyle:{backgroundColor:theme.bg},animation:'slide_from_right',gestureEnabled:true,fullScreenGestureEnabled:true,gestureDirection:'horizontal'}}>
+    <Stack screenOptions={{headerShown:false,contentStyle:{backgroundColor:theme.bg},animation:'fade',animationDuration:180,gestureEnabled:true,fullScreenGestureEnabled:true,gestureDirection:'horizontal'}}>
       <Stack.Screen name="index"/>
       <Stack.Screen name="login"/>
       <Stack.Screen name="cadastro"/>
@@ -20,7 +20,7 @@ function Nav(){
       <Stack.Screen name="shorts" options={{animation:'fade'}}/>
       <Stack.Screen name="configuracoes"/>
       <Stack.Screen name="premium"/>
-      <Stack.Screen name="menu" options={{presentation:'transparentModal',animation:'slide_from_left',contentStyle:{backgroundColor:'transparent'}}}/>
+      <Stack.Screen name="menu" options={{presentation:'transparentModal',animation:'fade',animationDuration:180,contentStyle:{backgroundColor:'transparent'}}}/>
       <Stack.Screen name="compor" options={{presentation:'modal',animation:'slide_from_bottom'}}/>
       <Stack.Screen name="conversa/[id]"/>
       <Stack.Screen name="perfil/[username]"/>

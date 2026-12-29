@@ -195,7 +195,7 @@ export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>vo
   const {theme}=useTheme(); const insets=useSafeAreaInsets();
   const mounted=useModalMounted(visible);
   const y=useSharedValue(560);
-  useEffect(()=>{ if(visible){ try{ y.value=560; y.value=withSpring(0,{damping:26,stiffness:260,mass:0.9}); setTimeout(()=>{try{y.value=0;}catch{}},450); }
+  useEffect(()=>{ if(visible){ try{ y.value=560; y.value=withSpring(0,{damping:30,stiffness:340,mass:0.85}); setTimeout(()=>{try{y.value=0;}catch{}},450); }
     catch{ try{ y.value=0; }catch{} } } },[visible,y]);
   const anim=useAnimatedStyle(()=>({transform:[{translateY:y.value}]}));
   if(!mounted) return null;

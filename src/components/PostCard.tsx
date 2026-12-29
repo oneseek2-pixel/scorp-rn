@@ -53,7 +53,7 @@ function GlassSheet({visible,onClose,children}:
   const {theme}=useTheme(); const insets=useSafeAreaInsets();
   const y=useSharedValue(560);
   React.useEffect(()=>{ if(visible){ y.value=560;
-    y.value=withSpring(0,{damping:26,stiffness:260,mass:0.9}); setTimeout(()=>{try{y.value=0;}catch{}},450); } },[visible,y]);
+    y.value=withSpring(0,{damping:30,stiffness:340,mass:0.85}); setTimeout(()=>{try{y.value=0;}catch{}},450); } },[visible,y]);
   const anim=useAnimatedStyle(()=>({transform:[{translateY:y.value}]}));
   const close=()=>{ try{ onClose(); }catch{} };
   const mounted=useModalMounted(visible); if(!mounted) return null;
