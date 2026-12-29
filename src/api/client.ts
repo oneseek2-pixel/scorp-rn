@@ -93,21 +93,23 @@ export function normalizeUser(raw:any,edges?:Record<string,string[]>):User{
     bio:str(raw.bio), location:str(raw.location), website:str(raw.website),
     joinedDate:str(raw.joinedDate), email:str(raw.email), birthDate:str(raw.birthDate),
     followers, following, postsCount:num(raw.postsCount),
-    // Site: Premium ativo = selo azul mesmo se verified vier "none";
-    // dourado/cinza explícitos vencem. hideVerifiedBadge esconde o azul.
-    verified:(()=>{ const v=raw.verifiedOverride??raw.verified;
-      // selo dourado SÓ @scorp e @oscix; gold vindo do servidor em outra
-      // conta vira azul; cinza só quando o dado vem gray (governo/org.)
+    // Selos (fonte única SEAL_CATALOG): dourado empresas, branco
+    // políticos, roxo Premium. Servidor ainda manda gold/gray/blue —
+    // traduz aqui p/ empresa/politico/premium. Premium ativo = roxo
+    // mesmo se verified vier "none"; empresa/político explícitos
+    // vencem o Premium; hideVerifiedBadge esconde só o roxo.
+    verified:(()=>{ const v=String(raw.verifiedOverride??raw.verified??'').toLowerCase();
       const uname=(str(raw.username)??str(raw.handle)??'').replace(/^@/,'').toLowerCase();
-      // time Scorp dourado (27/12); @italoo cinza (28/12)
-      if(['scorp','oscix'].includes(uname)) return 'gold'; // print 28/12: @italoyy comum NAO e dourado/empresa
-      if(uname==='italoo') return 'gray';
-      if(v==='gray') return v;
-      if(v==='gold') return 'blue';
+      // oficiais da Scorp = empresa; @italoo = político (legado cinza)
+      if(['scorp','oscix'].includes(uname)) return 'empresa';
+      if(uname==='italoo') return 'politico';
+      if(v==='gold'||v==='empresa'||v==='company') return 'empresa';
+      if(v==='gray'||v==='grey'||v==='white'||v==='politico'||v==='politician'||v==='government') return 'politico';
       if(raw.hideVerifiedBadge) return undefined;
       const prem=!!raw.premium||(!!raw.premiumTier&&raw.premiumTier!=='none');
-      if(v==='blue'||v===true||prem) return 'blue';
+      if(v==='blue'||v==='purple'||v==='premium'||v==='true'||prem) return 'premium';
       return undefined; })(),
+    verifiedHidden:!!raw.hideVerifiedBadge,
     humanReal:!!(raw.humanReal??raw.realHuman??raw.humanVerified??raw.isHumanReal),
     premium:!!raw.premium||(!!raw.premiumTier&&raw.premiumTier!=='none'),
     premiumExpiresAt:raw.premiumExpiresAt??null,

@@ -1,7 +1,11 @@
+/** Selos da Scorp (fonte única em components/ui SEAL_CATALOG):
+ * empresa = dourado, politico = branco, premium = roxo. O servidor
+ * ainda manda gold/gray/blue; normalizeUser traduz p/ estes nomes. */
+export type SealKind='empresa'|'politico'|'premium';
 export interface User { id:string; name:string; username:string; avatarUrl?:string; bannerUrl?:string;
   bio?:string; location?:string; website?:string; joinedDate?:string; email?:string; birthDate?:string;
   followers?:number; following?:number; postsCount?:number;
-  verified?:'blue'|'gold'|'gray'|boolean; humanReal?:boolean; premium?:boolean; premiumExpiresAt?:string|null;
+  verified?:SealKind|boolean; verifiedHidden?:boolean; humanReal?:boolean; premium?:boolean; premiumExpiresAt?:string|null;
   profileSticker?:{type:'logo'|'star'|'affiliate';handle?:string}|null; fanTeam?:{name:string;color:string}|null; }
 export interface PostMedia { type:'image'|'video'|'file'; url:string; }
 export interface PollOption { id:string; text:string; votes:number; voterIds:string[]; }

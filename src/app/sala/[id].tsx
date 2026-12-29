@@ -8,7 +8,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { absUrl, fetchRoom, joinRoom, leaveRoom, sendRoomMessage, uploadMedia } from '@/api/client';
 import type { Room, User } from '@/api/types';
-import { Avatar, EmptyState, GlassSheetSurface, LoadingLogo, SealIcon, Seals, Sheet } from '@/components/ui';
+import { Avatar, EmptyState, GlassSheetSurface, LoadingLogo, SealIcon, Seals, Sheet, isEmpresaRoom } from '@/components/ui';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
 import { FeedVideo } from '@/components/FeedVideo';
 import { useAppState } from '@/state/AppState';
@@ -74,7 +74,7 @@ export default function Sala(){
   const isOwner=!!room&&(room.myRole==='owner'||(!!me&&room.ownerId===me.id));
   const isAdmin=!!room&&(isOwner||room.myRole==='admin');
   const isMember=!!room&&(room.isMember||isAdmin||(!!me&&room.memberIds.includes(me.id)));
-  const official=!!room&&(room.verified==='gold'||room.handle==='scorp');
+  const official=isEmpresaRoom(room);
   const canPost=!!room&&isMember&&(room.kind==='group'||isAdmin);
   const senderOf=(m:RoomMsg):User|undefined=>{
     if(m.mine||(me&&m.senderId===me.id)) return me??undefined;
@@ -229,7 +229,7 @@ export default function Sala(){
           <View style={{flex:1}}>
             <View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
               <Text numberOfLines={1} style={{color:theme.text,fontWeight:'800',fontSize:15}}>{room?.name??'Sala'}</Text>
-              {official?<SealIcon size={16} color="#E2B719"/>:null}</View>
+              {official?<SealIcon size={16} kind="empresa"/>:null}</View>
             {room?<Text numberOfLines={1} style={{color:theme.muted,fontSize:13}}>
               {room.kind==='channel'?'Canal':'Grupo'} · {room.memberCount??members.length} membros</Text>:null}
           </View>
@@ -265,7 +265,7 @@ export default function Sala(){
           {roomAvatar(72)}
           <View style={{flexDirection:'row',gap:5,alignItems:'center'}}>
             <Text style={{color:theme.text,fontWeight:'800',fontSize:19}}>{room.name}</Text>
-            {official?<SealIcon size={16} color="#E2B719"/>:null}</View>
+            {official?<SealIcon size={16} kind="empresa"/>:null}</View>
           <Text style={{color:theme.muted,fontSize:13}}>
             {room.kind==='channel'?'Canal':'Grupo'} · {room.memberCount??members.length} membros
             {official?' · Empresa verificada':''}

@@ -7,7 +7,8 @@ import { Check, RotateCcw } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import { radius, spacing, useTheme } from '@/theme';
-import type { User } from '@/api/types';
+import type { SealKind, User } from '@/api/types';
+export type { SealKind };
 
 /** Logo Scorp: "S" diagonal (path do Ítalo, viewBox 478x485). O vermelho
  * original vira BRANCO no tema Preto e PRETO no tema Branco (theme.logo);
@@ -48,38 +49,64 @@ export function LoadingLogo({size=40,color}:{size?:number;color?:string}){
  * e botões da linha em qualquer tamanho. Assinatura compatível com
  * ícone Lucide (size/color) p/ menu/listas/topbar. */
 export function PremiumLogo({size=30,color}:{size?:number;color?:string;strokeWidth?:number}){
-  const {theme}=useTheme();
   return <View accessibilityLabel="Scorp Premium"
     style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}>
     <View style={{transform:[{translateX:-size*0.07},{translateY:-size*0.05}]}}>
       <Logo size={size*0.84} color={color}/>
     </View>
     <View style={{position:'absolute',right:0,bottom:0}}>
-      <SealIcon size={size*0.44} color={theme.verifiedBlue}/>
+      <SealIcon size={size*0.44} kind="premium"/>
     </View>
   </View>;
 }
-export const TEAM_GOLD=['scorp','oscix']; // dourado SO time/empresa oficial; conta comum nunca
-export const sealKind=(user?:User|null):'gold'|'gray'|'blue'|null=>{
+/**
+ * SELOS — FONTE ÚNICA (regra 29/12): três selos, um por conta.
+ *   empresa  = DOURADO (empresas e contas oficiais da Scorp)
+ *   politico = BRANCO  (políticos; check/contorno escuros p/ ler no
+ *                       tema Branco sem deixar de ser branco)
+ *   premium  = ROXO    (Premium ativo; roxo não é mais humano real —
+ *                       humano real virou só a tag de texto no perfil)
+ * Cor, check, título e texto moram SÓ aqui: SealIcon recebe `kind`,
+ * nunca cor solta, e nenhuma tela redefine cor de selo.
+ * Precedência: empresa > politico > premium (selo explícito do
+ * servidor vence o Premium, como o dourado/cinza venciam o azul).
+ */
+export const SEAL_CATALOG:Record<SealKind,{
+  color:string; check:string; outline?:string;
+  title:string; tag:string|null; body:string}> = {
+  empresa:{ color:'#E2B719', check:'#FFFFFF',
+    title:'Dourado · empresas', tag:'Empresa verificada',
+    body:'Empresas e contas oficiais da Scorp verificadas.' },
+  politico:{ color:'#FFFFFF', check:'#0F1419', outline:'#0F1419',
+    title:'Branco · políticos', tag:'Político',
+    body:'Políticos verificados pela equipe da Scorp.' },
+  premium:{ color:'#A855F7', check:'#FFFFFF',
+    title:'Roxo · Premium', tag:null,
+    body:'Conta com Premium ativo. É o selo que o Premium ativa na sua conta.' },
+};
+export const SEAL_ORDER:SealKind[]=['premium','empresa','politico'];
+export const TEAM_EMPRESA=['scorp','oscix']; // oficiais da Scorp = empresa (dourado)
+export const sealKind=(user?:User|null):SealKind|null=>{
   if(!user) return null;
   const u=(user.username??'').replace(/^@/,'').toLowerCase();
-  if(TEAM_GOLD.includes(u)) return 'gold';
-  if(u==='italoo'||user.verified==='gray') return 'gray';
-  if(user.verified==='blue'||user.verified===true||user.premium) return 'blue';
+  if(TEAM_EMPRESA.includes(u)||user.verified==='empresa') return 'empresa';
+  if(u==='italoo'||user.verified==='politico') return 'politico';
+  if(!user.verifiedHidden&&(user.verified==='premium'||user.verified===true||user.premium)) return 'premium';
   return null; };
 export const sealTag=(user?:User|null):string|null=>{
   const k=sealKind(user);
-  if(k==='gold') return 'Empresa verificada';
-  if(k==='gray') return 'Organização';
-  return null; };
+  return k?SEAL_CATALOG[k].tag:null; };
+/** Sala/canal oficial (empresa): dado do servidor gold/empresa ou @scorp. */
+export const isEmpresaRoom=(room?:{verified?:string;handle?:string}|null):boolean=>
+  !!room&&(room.verified==='gold'||room.verified==='empresa'||room.handle==='scorp');
 export function Avatar({user,size=40,onPress}:{user?:User|null;size?:number;onPress?:()=>void}){
   const {theme}=useTheme(); const [failedUrl,setFailedUrl]=useState<string|null>(null);
   const bluePlaceholder=/a46422e8b30d92c6b236|82024f1e2525f57d7095|72d647d6a32c68978716/.test(user?.avatarUrl??'');
   const failed=bluePlaceholder||(!!user?.avatarUrl&&failedUrl===user.avatarUrl);
-  // dourado: quadrado bordas arredondadas (28%); demais bolota redonda
-  const rad=sealKind(user)==='gold'?size*0.28:size/2;
+  // empresa (dourado): quadrado bordas arredondadas (28%); demais bolota redonda
+  const rad=sealKind(user)==='empresa'?size*0.28:size/2;
   const initial=(user?.name||user?.username||'S').trim().charAt(0).toUpperCase()||'S';
-  const official=['scorp','oscix'].includes((user?.username??'').replace(/^@/,'').toLowerCase());
+  const official=TEAM_EMPRESA.includes((user?.username??'').replace(/^@/,'').toLowerCase());
   const inner=user?.avatarUrl&&!failed
     ? <Image source={{uri:user.avatarUrl}} onError={()=>setFailedUrl(user.avatarUrl??null)} style={{width:size,height:size,borderRadius:rad,backgroundColor:theme.surfaceMuted}} contentFit="cover"/>
     : <View style={{width:size,height:size,borderRadius:rad,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
@@ -87,30 +114,28 @@ export function Avatar({user,size=40,onPress}:{user?:User|null;size?:number;onPr
           :<Text style={{color:theme.text,fontWeight:'700',fontSize:Math.max(11,size*0.42),lineHeight:size*0.5}}>{initial}</Text>}</View>;
   return onPress?<Pressable onPress={onPress} hitSlop={10} accessibilityRole="button" style={({pressed})=>({opacity:pressed?0.75:1})}>{inner}</Pressable>:inner;
 }
-/** Selo verificado desenhado: medalha preenchida com check vazado (igual ao site). */
-export function SealIcon({color,size=16}:{color:string;size?:number}){
-  return <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityLabel="Verificado">
-    <Path fill={color} d="M12 1.7l2.5 2 3.1-.5 1.1 3 3 1.1-.5 3.1 2 2.5-2 2.5.5 3.1-3 1.1-1.1 3-3.1-.5-2.5 2-2.5-2-3.1.5-1.1-3-3-1.1.5-3.1-2-2.5 2-2.5-.5-3.1 3-1.1 1.1-3 3.1.5z"/>
-    <Path fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" d="m8.6 12.4 2.3 2.3 4.5-4.9"/>
+/** Selo verificado desenhado: medalha preenchida com check (igual ao
+ * site). Só recebe `kind` — cor/check/contorno vêm do SEAL_CATALOG. */
+export function SealIcon({kind,size=16}:{kind:SealKind;size?:number}){
+  const s=SEAL_CATALOG[kind];
+  return <Svg width={size} height={size} viewBox="0 0 24 24"
+    accessibilityLabel={`Verificado · ${s.title}`}>
+    <Path fill={s.color} stroke={s.outline} strokeWidth={s.outline?1.1:0}
+      d="M12 1.7l2.5 2 3.1-.5 1.1 3 3 1.1-.5 3.1 2 2.5-2 2.5.5 3.1-3 1.1-1.1 3-3.1-.5-2.5 2-2.5-2-3.1.5-1.1-3-3-1.1.5-3.1-2-2.5 2-2.5-.5-3.1 3-1.1 1.1-3 3.1.5z"/>
+    <Path fill="none" stroke={s.check} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" d="m8.6 12.4 2.3 2.3 4.5-4.9"/>
   </Svg>;
 }
 /**
- * Selo: UM modelo só em todo o app (mesmo desenho, mesmo tamanho 16),
- * sempre ao lado do nome, na mesma linha. Cor por conta:
- * dourado SÓ @scorp e @oscix; azul nas demais verificadas (gold vindo do
- * servidor em outra conta vira azul); cinza só se o dado vier gray
- * (governo/organização). Nunca dois selos: o de verificação vence o roxo
- * de humano real, que só aparece sozinho.
+ * Selo da conta: UM modelo só em todo o app (mesmo desenho, tamanho 16),
+ * sempre ao lado do nome, na mesma linha, cor do SEAL_CATALOG:
+ * dourado empresas, branco políticos, roxo Premium. Nunca dois selos.
+ * Humano real não tem selo (roxo é do Premium): fica a tag de texto
+ * no perfil.
  */
 export function Seals({user,size=16}:{user:User;size?:number}){
-  const {theme}=useTheme();
   if(!user) return null;
   const kind=sealKind(user);
-  if(kind==='gold') return <SealIcon size={size} color="#E2B719"/>;
-  if(kind==='gray') return <SealIcon size={size} color="#829AAB"/>;
-  if(kind==='blue') return <SealIcon size={size} color={theme.verifiedBlue}/>;
-  if(user.humanReal) return <SealIcon size={size} color={theme.human}/>;
-  return null;
+  return kind?<SealIcon size={size} kind={kind}/>:null;
 }
 /** Micro-interação estilo Meta: encolhe de leve ao tocar (só transform/opacity). */
 export function PressableScale({onPress,children,style,disabled,accessibilityLabel}:

@@ -1,8 +1,9 @@
 import React from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BadgeCheck, Check, ChevronLeft, Heart } from 'lucide-react-native';
+import { Check, ChevronLeft, Heart } from 'lucide-react-native';
 import { useAppState } from '@/state/AppState';
+import { SealIcon } from '@/components/ui';
 import { safeBack } from '@/state/nav';
 import { ACCENTS, HEART_PINK, radius, spacing, themes, useTheme,
   type TextSizeName, type ThemeName } from '@/theme';
@@ -162,7 +163,7 @@ export default function Personalizacao() {
 
         {premium ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <BadgeCheck size={17} color={A.text} />
+            <SealIcon kind="premium" size={17} />
             <Text style={{ color: A.muted, fontSize: 13 }}>Premium ativo nesta conta.</Text>
           </View>
         ) : null}

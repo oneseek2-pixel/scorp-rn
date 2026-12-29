@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
 import { absUrl, createRoom, fetchRooms } from '@/api/client';
 import { safePushAfterClose } from '@/state/nav';
 import type { Room } from '@/api/types';
-import { Avatar, EmptyState, SealIcon, Seals, Sheet } from '@/components/ui';
+import { Avatar, EmptyState, SealIcon, Seals, Sheet, isEmpresaRoom } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -98,7 +98,7 @@ export default function Mensagens(){
     </View>
     <FlatList data={items} keyExtractor={i=>i.key} contentContainerStyle={{paddingBottom:168,paddingTop:8}}
       renderItem={({item})=>{
-        if(item.room){ const r=item.room; const official=r.verified==='gold'||r.handle==='scorp';
+        if(item.room){ const r=item.room; const official=isEmpresaRoom(r);
           return <Pressable onPress={()=>router.push(`/sala/${r.id}` as any)}
             style={{flexDirection:'row',gap:12,paddingHorizontal:spacing.lg,paddingVertical:14,alignItems:'center'}}>
             {r.avatarUrl
@@ -108,7 +108,7 @@ export default function Mensagens(){
             <View style={{flex:1,gap:4}}>
               <View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
                 <Text numberOfLines={1} style={{color:theme.text,fontWeight:'800'}}>{r.name}</Text>
-                {official?<SealIcon size={16} color="#E2B719"/>:null}</View>
+                {official?<SealIcon size={16} kind="empresa"/>:null}</View>
               <Text numberOfLines={1} style={{color:r.unread?theme.text:theme.muted}}>
                 {r.lastMessage??`${r.kind==='channel'?'Canal':'Grupo'} · ${r.memberCount??r.memberIds.length} membros`}</Text>
             </View>

@@ -2,7 +2,8 @@
  * Design system centralizado da Scorp (regras do Italo 27-28/12, site atual).
  * Dois temas (00:13): só Preto e Branco; Cinza/Escuro antigos migram p/ Preto. Botão primário
  * BRANCO texto escuro nos escuros, PRETO texto branco no Branco — sem azul
- * no chrome (azul só no selo Premium e na cor de destaque escolhida).
+ * no chrome (selos: dourado empresas, branco políticos, roxo Premium,
+ * fonte única SEAL_CATALOG em components/ui; azul só na cor de destaque).
  * Modal/sheet na cor do tema (theme.modal), fundo só escurecido de leve
  * (theme.overlay). Abas com traço branco de 4px na largura do texto (X preto).
  * Personalização: cor de destaque grátis (azul/vermelho/roxo/laranja/verde)
@@ -35,8 +36,8 @@ export interface Theme {
   bg: string; surface: string; surfaceMuted: string; modal: string;
   text: string; muted: string; faint: string; border: string;
   button: string; buttonText: string; publish: string; publishText: string;
-  input: string; skeleton: string; overlay: string; danger: string; human: string;
-  tabIndicator: string; logo: string; verifiedBlue: string; bannerEmpty: string;
+  input: string; skeleton: string; overlay: string; danger: string;
+  tabIndicator: string; logo: string; bannerEmpty: string;
   /** Cor de destaque escolhida (grátis). @/#/links/destaques usam esta. */
   accent: string;
 }
@@ -44,11 +45,11 @@ export const themes: Record<ThemeName, Theme> = {
   // Regras 27-28/12: tres temas. Cinza escuro fundo #26292f elevado #2f333a;
   // Preto #000 modal #141518; Branco #fff elevado #f7f9fa. Botao primario
   // BRANCO texto escuro nos escuros, PRETO texto branco no Branco (sem azul).
-  cinza: { name:'preto', dark:true, bg:'#000000', surface:'#16181C', surfaceMuted:'#202327', modal:'#16181C', text:'#E7E9EA', muted:'#71767B', faint:'#71767B', border:'#2F3336', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#202327', skeleton:'#16181C', overlay:'rgba(91,112,131,0.35)', danger:'#F4212E', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#333639', accent:'#FFFFFF' }, // legado = Preto
-  preto: { name:'preto', dark:true, bg:'#000000', surface:'#16181C', surfaceMuted:'#202327', modal:'#16181C', text:'#E7E9EA', muted:'#71767B', faint:'#71767B', border:'#2F3336', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#202327', skeleton:'#16181C', overlay:'rgba(91,112,131,0.35)', danger:'#F4212E', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#333639', accent:'#FFFFFF' },
-  branco: { name:'branco', dark:false, bg:'#FFFFFF', surface:'#F7F9FA', surfaceMuted:'#E9EEF1', modal:'#FFFFFF', text:'#0F1419', muted:'#536471', faint:'#8A9099', border:'#EFF3F4', button:'#0F1419', buttonText:'#FFFFFF', publish:'#0F1419', publishText:'#FFFFFF', input:'#EFF3F4', skeleton:'#EBEBEB', overlay:'rgba(0,0,0,0.38)', danger:'#C62F3B', human:'#9333EA', tabIndicator:'#0F1419', logo:'#0F1419', verifiedBlue:'#1D9BF0', bannerEmpty:'#EFF3F4', accent:'#0F1419' },
+  cinza: { name:'preto', dark:true, bg:'#000000', surface:'#16181C', surfaceMuted:'#202327', modal:'#16181C', text:'#E7E9EA', muted:'#71767B', faint:'#71767B', border:'#2F3336', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#202327', skeleton:'#16181C', overlay:'rgba(91,112,131,0.35)', danger:'#F4212E', tabIndicator:'#FFFFFF', logo:'#FFFFFF', bannerEmpty:'#333639', accent:'#FFFFFF' }, // legado = Preto
+  preto: { name:'preto', dark:true, bg:'#000000', surface:'#16181C', surfaceMuted:'#202327', modal:'#16181C', text:'#E7E9EA', muted:'#71767B', faint:'#71767B', border:'#2F3336', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#202327', skeleton:'#16181C', overlay:'rgba(91,112,131,0.35)', danger:'#F4212E', tabIndicator:'#FFFFFF', logo:'#FFFFFF', bannerEmpty:'#333639', accent:'#FFFFFF' },
+  branco: { name:'branco', dark:false, bg:'#FFFFFF', surface:'#F7F9FA', surfaceMuted:'#E9EEF1', modal:'#FFFFFF', text:'#0F1419', muted:'#536471', faint:'#8A9099', border:'#EFF3F4', button:'#0F1419', buttonText:'#FFFFFF', publish:'#0F1419', publishText:'#FFFFFF', input:'#EFF3F4', skeleton:'#EBEBEB', overlay:'rgba(0,0,0,0.38)', danger:'#C62F3B', tabIndicator:'#0F1419', logo:'#0F1419', bannerEmpty:'#EFF3F4', accent:'#0F1419' },
   // legado: 'escuro' antigo = Preto de verdade
-  escuro: { name:'escuro', dark:true, bg:'#000000', surface:'#16181C', surfaceMuted:'#202327', modal:'#16181C', text:'#E7E9EA', muted:'#71767B', faint:'#71767B', border:'#2F3336', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#202327', skeleton:'#16181C', overlay:'rgba(91,112,131,0.35)', danger:'#F4212E', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#333639', accent:'#FFFFFF' },
+  escuro: { name:'escuro', dark:true, bg:'#000000', surface:'#16181C', surfaceMuted:'#202327', modal:'#16181C', text:'#E7E9EA', muted:'#71767B', faint:'#71767B', border:'#2F3336', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#202327', skeleton:'#16181C', overlay:'rgba(91,112,131,0.35)', danger:'#F4212E', tabIndicator:'#FFFFFF', logo:'#FFFFFF', bannerEmpty:'#333639', accent:'#FFFFFF' },
 };
 /** Escala única de espaçamento (sistema visual do Italo): só 4/8/12/16/24/32. */
 export const spacing = { xs:4, sm:8, md:12, lg:16, xl:24, xxl:32 } as const;

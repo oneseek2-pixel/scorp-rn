@@ -27,11 +27,11 @@ export default function Empresas() {
         Sua empresa verificada na Scorp
       </Text>
       <Text style={{ color: theme.muted, fontSize: 15.5, lineHeight: 22 }}>
-        Contas de empresas e organizações usam o selo dourado e podem
+        Contas de empresas usam o selo dourado e podem
         vincular contas afiliadas. Sem pagamento dentro do app.
       </Text>
-      {card(<SealIcon color="#E2B719" size={26} />, 'Selo dourado',
-        'Verificação de empresa e organização, concedida pela equipe da Scorp.',
+      {card(<SealIcon kind="empresa" size={26} />, 'Selo dourado',
+        'Verificação de empresa, concedida pela equipe da Scorp.',
         openSite)}
       {card(<UsersRound size={26} strokeWidth={1.7} color={theme.text} />, 'Afiliados',
         'Vincule contas da sua equipe ao lado do selo da empresa.',

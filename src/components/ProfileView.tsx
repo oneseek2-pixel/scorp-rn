@@ -223,7 +223,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end',marginTop:-36}}>
         <Pressable onPress={isMe?openEdit:()=>user.avatarUrl&&setFull(user.avatarUrl)}
           accessibilityLabel="Foto de perfil"
-          style={{borderWidth:4,borderColor:theme.bg,borderRadius:sealKind(user)==='gold'?24:40}}>
+          style={{borderWidth:4,borderColor:theme.bg,borderRadius:sealKind(user)==='empresa'?24:40}}>
           <Avatar user={user} size={72}/>
           {isMe?<View style={{position:'absolute',right:-2,bottom:-2,backgroundColor:theme.publish,borderRadius:999,padding:7}}>
             <Camera size={13} color={theme.publishText}/></View>:null}
@@ -317,7 +317,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       {/* Abas com traço (vídeo X preto): texto 15, ativa 800 branca com
           traço de 4px na largura do texto, inativas muted; roláveis,
           todas as categorias mantidas. */}
-      {isMe&&!user.premium&&sealKind(user)!=='blue'&&sealKind(user)!=='gold'?<View style={{width:'100%',alignSelf:'stretch',gap:10,
+      {isMe&&!user.premium&&sealKind(user)!=='premium'&&sealKind(user)!=='empresa'?<View style={{width:'100%',alignSelf:'stretch',gap:10,
           backgroundColor:theme.surface,borderRadius:16,padding:16,marginTop:16}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
           <PremiumLogo size={34}/>
@@ -327,7 +327,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         <Pressable onPress={()=>safePush('/premium')} accessibilityLabel="Seja premium"
           style={{alignSelf:'flex-start',backgroundColor:theme.button,borderRadius:radius.pill,height:38,
             paddingHorizontal:18,flexDirection:'row',alignItems:'center',gap:7,justifyContent:'center'}}>
-          <SealIcon color={theme.verifiedBlue} size={17}/>
+          <SealIcon kind="premium" size={17}/>
           <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:14}}>Seja premium</Text>
         </Pressable>
       </View>:null}
@@ -516,9 +516,9 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         <View style={{paddingHorizontal:16,gap:14}}>
           <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end',marginTop:-36}}>
             <Pressable onPress={()=>pickPhoto('avatar')} disabled={busy} accessibilityLabel="Trocar foto de perfil"
-              style={{borderWidth:4,borderColor:theme.bg,borderRadius:sealKind(user)==='gold'?24:40}}>
+              style={{borderWidth:4,borderColor:theme.bg,borderRadius:sealKind(user)==='empresa'?24:40}}>
               {avatarPreview
-                ?<Image source={{uri:avatarPreview}} style={{width:72,height:72,borderRadius:sealKind(user)==='gold'?20:36,backgroundColor:theme.surface}} contentFit="cover"/>
+                ?<Image source={{uri:avatarPreview}} style={{width:72,height:72,borderRadius:sealKind(user)==='empresa'?20:36,backgroundColor:theme.surface}} contentFit="cover"/>
                 :<Avatar user={user} size={72}/>}
               <View style={{position:'absolute',left:0,right:0,top:0,bottom:0,borderRadius:36,
                 backgroundColor:'rgba(0,0,0,0.35)',alignItems:'center',justifyContent:'center'}}>

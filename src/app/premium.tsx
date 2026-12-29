@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 
 import { router } from 'expo-router';
 import { Building2, Check, Clock, KeyRound, Landmark, LayoutDashboard, Megaphone, User, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ConfirmSheet, PremiumLogo, SealIcon, Sheet } from '@/components/ui';
+import { ConfirmSheet, PremiumLogo, SEAL_CATALOG, SEAL_ORDER, SealIcon, Sheet, type SealKind } from '@/components/ui';
 import { activatePremiumToken, joinPremiumWaitlist } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
@@ -17,14 +17,10 @@ import { radius, spacing, useTheme } from '@/theme';
  * usuário digitar o dele e confirmar: com Premium já ativo, o resgate
  * fica bloqueado para não gastar um código à toa.
  */
-const SEALS = [
-  { color: '#1D9BF0', Icon: User, title: 'Azul · pessoal',
-    body: 'Conta pessoal verificada. É o selo que o Premium ativa na sua conta.' },
-  { color: '#E2B719', Icon: Building2, title: 'Dourado · oficial e empresas',
-    body: 'Contas oficiais da Scorp e organizações no Empresarial Premium, que fica no site.' },
-  { color: '#829AAB', Icon: Landmark, title: 'Cinza · governo e organizações',
-    body: 'Órgãos de governo e organizações oficiais reconhecidas.' },
-];
+// Selos vêm da fonte única (SEAL_CATALOG): roxo Premium, dourado
+// empresas, branco políticos. Aqui só o ícone de cada um.
+const SEAL_ICONS:Record<SealKind,any> = { premium:User, empresa:Building2, politico:Landmark };
+const SEALS = SEAL_ORDER.map(kind=>({ kind, Icon:SEAL_ICONS[kind], ...SEAL_CATALOG[kind] }));
 
 export default function Premium() {
   const { theme } = useTheme();
@@ -138,7 +134,7 @@ export default function Premium() {
           </Pressable>))}
       </View>
       {seg === 'beneficios' ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {benefit('selo', <SealIcon color={theme.verifiedBlue} size={28} />, 'Verificação',
+        {benefit('selo', <SealIcon kind="premium" size={28} />, 'Verificação',
           'Selo ao lado do seu nome em todo o app.',
           () => setSealsOpen(true))}
         {benefit('ads', <Megaphone size={28} strokeWidth={1.7} color={theme.text} />, 'Ads',
@@ -173,14 +169,14 @@ export default function Premium() {
       {seg === 'selos' ? <View style={card}>
         {SEALS.map(x => (
           <View key={x.title} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-            <View style={{ paddingTop: 2 }}><SealIcon color={x.color} size={22} /></View>
+            <View style={{ paddingTop: 2 }}><SealIcon kind={x.kind} size={22} /></View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15 }}>{x.title}</Text>
               <Text style={{ color: theme.muted, fontSize: 13.5, lineHeight: 19 }}>{x.body}</Text>
             </View>
           </View>))}
         <Text style={{ color: theme.muted, fontSize: 13.5, lineHeight: 19 }}>
-          Separado deles, o selo roxo simples marca contas de humano real.</Text>
+          Um selo por conta: empresa e político vencem o Premium. Humano real é tag de texto no perfil, sem selo.</Text>
       </View> : null}
 
       {seg === 'codigo' ? <View style={card}>
@@ -230,7 +226,7 @@ export default function Premium() {
         <Text style={{ color: theme.text, fontWeight: '700', fontSize: 19 }}>Os selos da Scorp</Text>
         {SEALS.map(s => (
           <View key={s.title} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-            <View style={{ paddingTop: 2 }}><SealIcon color={s.color} size={22} /></View>
+            <View style={{ paddingTop: 2 }}><SealIcon kind={s.kind} size={22} /></View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15 }}>{s.title}</Text>
               <Text style={{ color: theme.muted, fontSize: 13.5, lineHeight: 19 }}>{s.body}</Text>
@@ -238,7 +234,7 @@ export default function Premium() {
             <s.Icon size={20} strokeWidth={1.7} color={theme.faint} />
           </View>))}
         <Text style={{ color: theme.muted, fontSize: 13.5, lineHeight: 19 }}>
-          Separado deles, o selo roxo simples marca contas de humano real.</Text>
+          Um selo por conta: empresa e político vencem o Premium. Humano real é tag de texto no perfil, sem selo.</Text>
       </View>
     </Sheet>
   </SafeAreaView>;

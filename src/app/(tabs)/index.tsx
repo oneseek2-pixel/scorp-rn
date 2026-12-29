@@ -128,7 +128,7 @@ export default function Home() {
         accessibilityRole="button" accessibilityLabel="Scorp Premium · verificação"
         style={({ pressed }) => ({ width: 40, height: 40, alignItems: 'center',
           justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-        <SealIcon size={23} color={theme.verifiedBlue} />
+        <SealIcon size={23} kind="premium" />
       </Pressable>
       <Pressable onPress={() => safePush('/notificacoes')} hitSlop={10}
         accessibilityRole="button" accessibilityLabel="Notificações"
