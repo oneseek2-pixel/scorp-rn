@@ -5,7 +5,7 @@ import { safePushAfterClose } from '@/state/nav';
 import { BadgeDollarSign, Building2, Clock, KeyRound, Landmark, LayoutDashboard, Sparkles, User } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { ConfirmSheet, Logo, SealIcon, Sheet } from '@/components/ui';
+import { ConfirmSheet, ScorpArt, SealIcon, Sheet } from '@/components/ui';
 import { activatePremiumToken, joinPremiumWaitlist } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
@@ -96,7 +96,7 @@ export default function Premium() {
     <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 16, paddingBottom: 48, maxWidth: 560, width: '100%', alignSelf: 'center' }}
       keyboardShouldPersistTaps="handled">
       <View style={{ gap: 8, paddingTop: 4 }}>
-        <Logo size={34} />
+        <ScorpArt/>
         <Text style={{ color: theme.text, fontWeight: '700', fontSize: 24 }}>Scorp Premium</Text>
         <Text style={{ color: theme.muted, lineHeight: 21 }}>
           Premium não se compra no app: entra com um código de acesso de 1 mês
@@ -136,7 +136,7 @@ export default function Premium() {
           editable={!premiumActive}
           style={{ backgroundColor: theme.input, color: theme.text, borderRadius: radius.pill,
             paddingHorizontal: 16, height: 50, fontSize: 15, opacity: premiumActive ? 0.5 : 1 }} />
-        {whiteBtn('Ativa agora', askRedeem, premiumActive)}
+        {whiteBtn('Atualizar', askRedeem, premiumActive)}
         {premiumActive
           ? <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 18 }}>
               Premium já ativo: o resgate fica bloqueado para você não gastar um código à toa.</Text>

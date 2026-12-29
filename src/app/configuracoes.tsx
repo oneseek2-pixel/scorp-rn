@@ -35,7 +35,10 @@ const MORE:{label:string;sub:string;href:string;Icon?:any;oscix?:boolean}[]=[
   {label:'Contas',sub:'Conta atual, secundária e sair',href:'/contas',Icon:UsersRound},
   {label:'Informações',sub:'Legal, transparência e confiança',href:'/informacoes',Icon:Info},
   {label:'Sobre',sub:'O que é a Scorp e a versão do app',href:'/sobre',Icon:Info},
-  {label:'Timelines',sub:'Suas linhas do tempo',href:'/timelines',Icon:Rows3},
+  {label:'Timeline',sub:'Suas linhas do tempo',href:'/timelines',Icon:Rows3},
+  {label:'Explorar',sub:'Busca, assuntos e quem seguir',href:'/(tabs)/buscar',Icon:Search},
+  {label:'Espaços',sub:'Salas de áudio ao vivo',href:'/spaces',Icon:AudioLines},
+  {label:'Estúdio Criador',sub:'Posts, números e monetização',href:'/creator-studio',Icon:BarChart3},
 ];
 
 export default function Configuracoes(){

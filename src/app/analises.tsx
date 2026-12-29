@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { BarChart3 } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { EmptyState } from '@/components/ui';
+import { EmptyState, ScorpArt } from '@/components/ui';
 import { SectionLabel } from '@/components/common';
 import { useAppState } from '@/state/AppState';
 import { spacing, useTheme } from '@/theme';
@@ -20,7 +20,7 @@ export default function Analises(){
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Análises" subtitle={state.me?`@${state.me.username}`:undefined}/>
     <FlatList data={mine} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:110}}
-      ListHeaderComponent={<View>
+      ListHeaderComponent={<View><View style={{paddingHorizontal:spacing.lg,paddingTop:spacing.lg}}><ScorpArt/></View>
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:12,padding:spacing.lg}}>
           {card('Posts',mine.length)}{card('Visualizações',sum('views'))}
           {card('Curtidas',sum('likes'))}{card('Reposts',sum('reposts'))}

@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BadgeCheck, BarChart3, ChartNoAxesColumn, ChevronRight, Clapperboard, Heart, LayoutDashboard, MessageCircle, Newspaper, Repeat2, UsersRound, Wallet } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { Avatar, EmptyState, GrayButton, Seals } from '@/components/ui';
+import { Avatar, EmptyState, GrayButton, ScorpArt, Seals } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
 import { spacing, useTheme } from '@/theme';
 
@@ -72,6 +72,7 @@ export default function CreatorStudio(){
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Creator Studio" subtitle={`@${me.username}`}/>
     <ScrollView contentContainerStyle={{padding:spacing.lg,gap:20,paddingBottom:48,maxWidth:560,width:'100%',alignSelf:'center'}}>
+      <ScorpArt/>
       <Pressable onPress={()=>router.navigate('/(tabs)/perfil' as any)} accessibilityRole="button"
         style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:12,opacity:pressed?0.6:1})}>
         <Avatar user={me} size={48}/>
