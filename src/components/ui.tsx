@@ -41,8 +41,8 @@ export function LoadingLogo({size=40,color}:{size?:number;color?:string}){
   return <View accessibilityLabel="Carregando" accessibilityRole="progressbar">
     <Logo size={size} color={mixColor(base,theme.muted,t*0.55)}/></View>;
 }
-/** Logo Premium: o "S" com o SELO de verificação (nunca coroa fora da
- * página Premium). Composição centrada DENTRO da caixa do ícone: o S
+/** Logo Premium: o "S" com o SELO de verificação (nunca coroa,
+ * em lugar nenhum do app). Composição centrada DENTRO da caixa do ícone: o S
  * sobe/recua de leve e o selo fecha o canto inferior direito sem vazar
  * nem encostar embaixo, então alinha pelo centro com os outros ícones
  * e botões da linha em qualquer tamanho. Assinatura compatível com

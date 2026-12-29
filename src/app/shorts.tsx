@@ -27,10 +27,10 @@ import { spacing, useTheme } from '@/theme';
  * Só vídeos curtos, igual ao site: fullscreen de verdade sem borda
  * (cover), deslizar passa de um para outro, dois toques = coração
  * pulsando e encaixando no ponto do toque (sem círculo), um toque
- * pausa/toca. Autor/legenda embaixo à esquerda e botões de ação DO
- * LADO, em coluna vertical à direita sobre o vídeo (não embaixo),
- * sem cobrir a legenda. Comentários abrem em folha de vidro
- * transparente (leve desfoque, sem contorno, cor do tema), um modal
+ * pausa/toca. Autor/legenda embaixo e botões de ação EMBAIXO, em
+ * fileira horizontal (curtir, comentar, repost, compartilhar) numa
+ * pill sobre o vídeo, sem cobrir a legenda nem os controles.
+ * Comentários abrem em folha de vidro transparente (leve desfoque, sem contorno, cor do tema), um modal
  * por vez, fechando por toque fora / voltar.
  * Só o vídeo ativo (e o vizinho) tem player — player em todos
  * derrubava o app. Nenhum handler derruba o app: dado faltando,
@@ -245,10 +245,10 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
 
   const isMe = !!state.me && !!authorId && authorId === state.me.id;
   const openProfile = () => { if (username) safePush(`/perfil/${encodeURIComponent(username)}`); };
-  // Botão da lateral: círculo transparente sobre o vídeo, rótulo embaixo.
+  // Botão da fileira de baixo: transparente sobre o vídeo, rótulo embaixo.
   const btn = (icon: React.ReactNode, label: string, onPress: () => void, a11y: string) => (
     <Pressable onPress={() => { try { onPress(); } catch {} }} hitSlop={6} accessibilityLabel={a11y}
-      style={({ pressed }) => ({ alignItems: 'center', gap: 2, width: 56, opacity: pressed ? 0.6 : 1 })}>
+      style={({ pressed }) => ({ alignItems: 'center', gap: 2, flex: 1, opacity: pressed ? 0.6 : 1 })}>
       <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
         {icon}
       </View>
@@ -306,13 +306,16 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
         backgroundColor: 'rgba(255,255,255,0.25)' }}>
         <View style={{ width: `${Math.round(prog * 100)}%`, height: 3, backgroundColor: '#fff' }} />
       </View>
-      {/* Autor + legenda embaixo à esquerda, sem passar por baixo da lateral */}
+      {/* Autor + legenda acima da fileira de ações de baixo */}
       <View pointerEvents="box-none" style={{
-        position: 'absolute', left: 0, right: 88, bottom: 0,
-        paddingLeft: spacing.lg, paddingRight: spacing.sm,
-        paddingBottom: insets.bottom + 20, gap: 10,
+        position: 'absolute', left: 0, right: 0, bottom: 0,
+        paddingLeft: spacing.lg, paddingRight: spacing.lg,
+        paddingBottom: insets.bottom + 92, gap: 10,
       }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ borderWidth: 2, borderColor: '#fff', borderRadius: 999 }}>
+            <Avatar user={author} size={40} onPress={username ? openProfile : undefined} />
+          </View>
           <Pressable onPress={openProfile} disabled={!username}
             style={{ flex: 1, minWidth: 0 }}>
             <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
@@ -355,13 +358,15 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
               numberOfLines={3}>{item.caption}</Text>
           : null}
       </View>
-      {/* Ações DO LADO: coluna vertical à direita sobre o vídeo, igual ao site */}
-      {/* Acoes numa pill de vidro escuro (sem BlurView no Android:
-          translucido solido legivel sobre qualquer video). */}
+      {/* Ações EMBAIXO: fileira horizontal curtir > comentar > repost >
+          compartilhar, numa pill de vidro escuro (sem BlurView no
+          Android: translúcido sólido legível sobre qualquer vídeo),
+          acima da barra de progresso e sem cobrir autor/legenda. */}
       <View pointerEvents="box-none" style={{
-        position: 'absolute', right: 12, bottom: insets.bottom + 16,
-        alignItems: 'center', gap: 14, backgroundColor: 'rgba(0,0,0,0.45)',
-        borderRadius: 999, paddingVertical: 16, paddingHorizontal: 4,
+        position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 12,
+        flexDirection: 'row', alignItems: 'center',
+        backgroundColor: 'rgba(0,0,0,0.45)',
+        borderRadius: 999, paddingVertical: 10, paddingHorizontal: 8,
       }}>
         {btn(<Animated.View style={railHeartAnim}><Heart size={25} color={liked ? likeColor : '#fff'} fill={liked ? likeColor : 'transparent'} /></Animated.View>,
           String(likes || ''),
@@ -380,14 +385,6 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
           }), 'Repostar')}
         {btn(<ShareIcon size={23} color="#fff" />, 'Enviar',
           () => { if (item?.id) onShare(item); }, 'Compartilhar')}
-        {/* foto do autor embaixo da lateral (curtir>comentar>repost>compartilhar>foto) */}
-        <Pressable onPress={openProfile} disabled={!username} hitSlop={6}
-          accessibilityLabel={username?`Perfil de @${username}`:'Perfil do autor'}
-          style={({pressed})=>({alignItems:'center',opacity:pressed?0.6:1})}>
-          <View style={{borderWidth:2,borderColor:'#fff',borderRadius:999}}>
-            <Avatar user={author} size={40}/>
-          </View>
-        </Pressable>
       </View>
     </View>
   );
@@ -567,7 +564,7 @@ export default function Shorts() {
       </GlassSheet>
 
       {notice && !commentsFor ? <Pressable onPress={() => setNotice(null)}
-        style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 96,
+        style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 196,
           backgroundColor: theme.modal, borderRadius: 16, padding: 14 }}>
         <Text style={{ color: theme.text, textAlign: 'center', fontWeight: '600' }}>{notice}</Text>
       </Pressable> : null}

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { Building2, Check, Clock, Crown, KeyRound, Landmark, LayoutDashboard, Megaphone, User, X } from 'lucide-react-native';
+import { Building2, Check, Clock, KeyRound, Landmark, LayoutDashboard, Megaphone, User, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ConfirmSheet, Logo, SealIcon, Sheet } from '@/components/ui';
+import { ConfirmSheet, PremiumLogo, SealIcon, Sheet } from '@/components/ui';
 import { activatePremiumToken, joinPremiumWaitlist } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
@@ -98,17 +98,9 @@ export default function Premium() {
     <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 16, paddingBottom: 48, maxWidth: 560, width: '100%', alignSelf: 'center' }}
       keyboardShouldPersistTaps="handled">
       <View style={{ gap: 8, paddingTop: 4 }}>
-        {/* Coroa dourada SÓ aqui, na página Premium (nunca no topbar):
-            composição centrada na caixa, coroa dentro dos limites. */}
-        <View accessibilityLabel="Scorp Premium"
-          style={{ width: 72, height: 64, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ transform: [{ translateX: -6 }, { translateY: 4 }] }}>
-            <Logo size={52} />
-          </View>
-          <View style={{ position: 'absolute', top: 0, right: 2, transform: [{ rotate: '12deg' }] }}>
-            <Crown size={30} color="#E2B719" fill="#E2B719" strokeWidth={1.6} />
-          </View>
-        </View>
+        {/* Sem coroa em lugar nenhum (nem aqui): o "S" com o selo de
+            verificação, igual ao resto do app. */}
+        <PremiumLogo size={56} />
         <Text style={{ color: theme.text, fontWeight: '800', fontSize: 26 }}>Scorp Premium</Text>
         <Text style={{ color: theme.muted, fontSize: 15, lineHeight: 21 }}>
           Premium não se compra no app: entra com um código de acesso de 1 mês
