@@ -16,7 +16,7 @@ import { spacing, useTheme } from '@/theme';
 const isHttps = (u: string) => /^https:\/\/[^\s]+\.[^\s]+/i.test(u.trim());
 
 /** Scorp Ads: criar anúncio de verdade (placement Pesquisa), com crédito
- *  vindo do servidor — @italoy tem crédito infinito; sem crédito não
+ *  vindo do servidor — @italo tem crédito infinito; sem crédito não
  *  publica. Sem pagamento dentro do app. */
 export default function Ads() {
   const { theme } = useTheme();

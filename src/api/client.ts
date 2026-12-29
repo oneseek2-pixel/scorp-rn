@@ -785,7 +785,7 @@ export const sendRoomMessage=(id:string,text:string,opts:{mediaUrl?:string;media
   apiFetch(`/api/rooms/${encodeURIComponent(id)}/messages`,{method:'POST',body:JSON.stringify({text,...opts})});
 
 /* ---- anúncios (Scorp Ads): vêm do servidor por posicionamento;
-   crédito decide quem publica (@italoy infinito; sem crédito = 402).
+   crédito decide quem publica (@italo infinito; sem crédito = 402).
    Sem anúncio ativo o servidor devolve o house Clash (ad_house_clash). */
 export type AdPlacement='search';
 export interface ScorpAd{
