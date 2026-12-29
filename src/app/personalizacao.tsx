@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BadgeCheck, Check, ChevronLeft, Heart } from 'lucide-react-native';
 import { useAppState } from '@/state/AppState';
 import { safeBack } from '@/state/nav';
-import { ACCENTS, radius, spacing, themes, useTheme,
+import { ACCENTS, HEART_PINK, radius, spacing, themes, useTheme,
   type TextSizeName, type ThemeName } from '@/theme';
 
 /**
@@ -12,7 +12,7 @@ import { ACCENTS, radius, spacing, themes, useTheme,
  * independente do tema do app — fundo #000, texto branco, campos/linhas
  * #1C1C1C sem contorno/linha divisória, primário branco texto preto,
  * sem azul no chrome, sem confete. Temas do app: Preto e Branco.
- * Coração branco (preto no Branco), tamanho do texto e animações.
+ * Coração curtido rosa preenchido, tamanho do texto e animações.
  */
 const A = { bg: '#000000', field: '#1C1C1C', chip: '#2A2A2A', text: '#FFFFFF',
   muted: '#A3A3A3', faint: '#737373', btn: '#FFFFFF', btnText: '#000000' };
@@ -134,9 +134,9 @@ export default function Personalizacao() {
           {label('CORAÇÃO DO CURTIR')}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12,
             backgroundColor: A.field, borderRadius: 16, padding: 14 }}>
-            <Heart size={22} color={A.text} fill={A.text} />
+            <Heart size={22} color={HEART_PINK} fill={HEART_PINK} />
             <Text style={{ color: A.muted, fontSize: 13, lineHeight: 17, flex: 1 }}>
-              O coração é branco no tema Preto e preto no tema Branco.</Text>
+              Ao curtir, o coração fica rosa preenchido, com animação de pop — nos temas Preto e Branco.</Text>
           </View>
         </View>
 

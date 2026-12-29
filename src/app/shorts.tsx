@@ -6,18 +6,19 @@ import {
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { safeBack, safePush, safePushAfterClose } from '@/state/nav';
 import {
-  ChevronLeft, Heart, MessageCircle, Repeat2,
+  ChevronLeft, MessageCircle, Repeat2,
   Share as ShareIcon,
 } from 'lucide-react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
-  useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming,
+  useAnimatedStyle, useSharedValue, withSpring,
 } from 'react-native-reanimated';
 import { Avatar, EmptyState, GlassSheetSurface, Seals, useModalMounted } from '@/components/ui';
 import { ShareSheet } from '@/components/ShareSheet';
 import { createPost, likePost, postShareUrl, repostPost, toggleFollow } from '@/api/client';
 import { ScorpVideoPlayer } from '@/components/ScorpVideoPlayer';
+import { LikeHeartIcon, useBigHeart, useLikePop } from '@/components/LikeHeart';
 import { useAppState } from '@/state/AppState';
 import type { ShortVideo } from '@/api/types';
 import { spacing, useTheme } from '@/theme';
@@ -25,8 +26,8 @@ import { spacing, useTheme } from '@/theme';
 /**
  * Só vídeos curtos, igual ao site: fullscreen de verdade sem borda
  * (cover), deslizar passa de um para outro, dois toques = coração
- * pulsando e encaixando no ponto do toque (sem círculo), um toque
- * pausa/toca no player próprio (progresso fino, tempo, mudo,
+ * grande ROSA preenchido com pop/spring no ponto do toque (sem
+ * círculo) e curtida rosa na fileira; um toque pausa/toca no player próprio (progresso fino, tempo, mudo,
  * tela cheia própria, sem controle nativo do celular). Autor/legenda embaixo e botões de ação EMBAIXO, em
  * fileira horizontal (curtir, comentar, repost, compartilhar) numa
  * pill sobre o vídeo, sem cobrir a legenda nem os controles.
@@ -88,7 +89,6 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
 }) {
   const { state, refresh, signedIn } = useAppState();
   const insets = useSafeAreaInsets();
-  const likeColor = '#FFFFFF'; // coração branco
   const author = item?.author ?? null;
   const authorId = author?.id ?? '';
   const username = author?.username ?? '';
@@ -102,15 +102,8 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
   const following = followOverride && authorId && followOverride.userId === authorId
     ? followOverride.value : followingDerived;
   const busyRef = useRef<Set<string>>(new Set());
-  const [heartAt, setHeartAt] = useState<{ x: number; y: number } | null>(null);
-  const heartScale = useSharedValue(0);
-  const heartOpacity = useSharedValue(0);
-  const heartAnim = useAnimatedStyle(() => ({
-    opacity: heartOpacity.value,
-    transform: [{ scale: heartScale.value }],
-  }));
-  const railHeart = useSharedValue(1);
-  const railHeartAnim = useAnimatedStyle(() => ({ transform: [{ scale: railHeart.value }] }));
+  const { burst: burstHeart, node: bigHeart } = useBigHeart();
+  const { style: railHeartAnim, pop: popHeart } = useLikePop();
 
   /** Uma ação por vez por botão: toque duplo não alterna duas vezes. */
   const once = async (key: string, fn: () => Promise<void>) => {
@@ -120,32 +113,14 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
   };
 
   const doLike = (onlyLike = false) => once('like', async () => {
-    if (!item?.id || (onlyLike && liked)) return;
+    if (!item?.id) return;
+    if (onlyLike && liked) { popHeart(true); return; } // já curtido: só o pop, sem descurtir
     const next = !liked;
-    if (next) { railHeart.value = 0.72; railHeart.value = withSequence(withSpring(1.38, { damping: 9, stiffness: 420 }), withSpring(1, { damping: 14, stiffness: 320 })); }
+    popHeart(next);
     setLiked(next); setLikes((v) => Math.max(0, v + (next ? 1 : -1)));
     try { await likePost(item.id); }
     catch { setLiked(!next); setLikes((v) => Math.max(0, v + (next ? -1 : 1))); }
   });
-
-  const burstHeart = (x: number, y: number) => {
-    setHeartAt({ x, y });
-    // eslint-disable-next-line react-hooks/immutability -- shared value do reanimated
-    heartScale.value = 0.62;
-    // eslint-disable-next-line react-hooks/immutability -- shared value do reanimated
-    heartOpacity.value = 1;
-    // pulsa aproximando e encaixa no lugar, depois some (sem círculo)
-    // suave: cresce pouco, assenta sem quicar e some devagar
-    heartScale.value = withSequence(
-      withSpring(1.18, { damping: 8, stiffness: 380 }),
-      withSpring(1, { damping: 12, stiffness: 300 }),
-    );
-    heartOpacity.value = withSequence(
-      withTiming(1, { duration: 160 }),
-      withTiming(1, { duration: 320 }),
-      withTiming(0, { duration: 320 }),
-    );
-  };
 
   const isMe = !!state.me && !!authorId && authorId === state.me.id;
   const openProfile = () => { if (username) safePush(`/perfil/${encodeURIComponent(username)}`); };
@@ -179,15 +154,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
             <Text style={{ color: '#8B8F98' }}>Vídeo indisponível</Text>
           </View>
         : null}
-      {heartAt
-        ? <Animated.View pointerEvents="none"
-            style={[{
-              position: 'absolute', left: heartAt.x - 44, top: heartAt.y - 44,
-              width: 88, height: 88, alignItems: 'center', justifyContent: 'center',
-            }, heartAnim]}>
-            <Heart size={72} color={likeColor} fill={likeColor} strokeWidth={1.4} />
-          </Animated.View>
-        : null}
+      {bigHeart}
       {/* Autor + legenda acima dos controles do player e da fileira de ações */}
       <View pointerEvents="box-none" style={{
         position: 'absolute', left: 0, right: 0, bottom: 0,
@@ -250,7 +217,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
         backgroundColor: 'rgba(0,0,0,0.45)',
         borderRadius: 999, paddingVertical: 10, paddingHorizontal: 8,
       }}>
-        {btn(<Animated.View style={railHeartAnim}><Heart size={25} color={liked ? likeColor : '#fff'} fill={liked ? likeColor : 'transparent'} /></Animated.View>,
+        {btn(<Animated.View style={railHeartAnim}><LikeHeartIcon liked={liked} size={25} idleColor="#fff" /></Animated.View>,
           String(likes || ''),
           // eslint-disable-next-line react-hooks/refs -- handler de toque, não render
           () => doLike(), liked ? 'Descurtir' : 'Curtir')}

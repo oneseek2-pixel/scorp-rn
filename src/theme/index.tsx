@@ -6,7 +6,8 @@
  * Modal/sheet na cor do tema (theme.modal), fundo só escurecido de leve
  * (theme.overlay). Abas com traço branco de 4px na largura do texto (X preto).
  * Personalização: cor de destaque grátis (azul/vermelho/roxo/laranja/verde)
- * em theme.accent (@/#/links); coração colorido só Premium (heartColor).
+ * em theme.accent (@/#/links); coração curtido ROSA preenchido
+ * para todo mundo (regra 29/12, vídeo de referência), Preto e Branco.
  * Ícones: Lucide como família ÚNICA (lucide-react-native).
  */
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
@@ -14,7 +15,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type ThemeName = 'cinza' | 'preto' | 'branco' | 'escuro';
 export type AccentName = 'neutro' | 'azul' | 'vermelho' | 'roxo' | 'laranja' | 'verde';
-export type HeartColorName = 'padrao' | AccentName;
 export type TextSizeName = 'pequeno' | 'padrao' | 'grande';
 
 export const ACCENTS: { key: AccentName; label: string; color: string }[] = [
@@ -26,14 +26,8 @@ export const ACCENTS: { key: AccentName; label: string; color: string }[] = [
   { key: 'verde', label: 'Verde', color: '#00BA7C' },
 ];
 export const accentColor = (n: AccentName) => ACCENTS.find(a => a.key === n)?.color ?? '';
-/** Coração padrão (sem Premium e opção "Padrão" do Premium). */
-export const HEART_DEFAULT = ''; // '' = cor do tema (branco no Preto, preto no Branco); colorido só Premium escolhendo
-export const HEART_COLORS: { key: HeartColorName; label: string; color: string }[] = [
-  { key: 'padrao', label: 'Tema', color: HEART_DEFAULT },
-  ...ACCENTS,
-];
-export const heartColorOf = (n: HeartColorName) =>
-  HEART_COLORS.find(c => c.key === n)?.color ?? HEART_DEFAULT;
+/** Coração curtido: rosa preenchido, igual nos temas Preto e Branco. */
+export const HEART_PINK = '#F91880';
 export const TEXT_SCALES: Record<TextSizeName, number> = { pequeno: 0.92, padrao: 1, grande: 1.12 };
 
 export interface Theme {
@@ -66,7 +60,6 @@ export const lineHeight = { display:32, title:28, subtitle:22, body:20, small:17
 
 interface Ctx { theme: Theme; themeName: ThemeName; setThemeName:(n:ThemeName)=>void;
   accent: string; accentName: AccentName; setAccentName:(n:AccentName)=>void;
-  heartColor: string; heartColorName: HeartColorName; setHeartColorName:(n:HeartColorName)=>void;
   textSize: TextSizeName; textScale: number; setTextSize:(n:TextSizeName)=>void;
   reduceAnimations: boolean; setReduceAnimations:(v:boolean)=>void;
   swipeGestures: boolean; setSwipeGestures:(v:boolean)=>void;
@@ -74,7 +67,6 @@ interface Ctx { theme: Theme; themeName: ThemeName; setThemeName:(n:ThemeName)=>
   liquidGlass: boolean; setLiquidGlass:(v:boolean)=>void; ready:boolean; }
 export const ThemeCtx = createContext<Ctx>({ theme:themes.escuro, themeName:'escuro', setThemeName:()=>{},
   accent:'#FFFFFF', accentName:'neutro', setAccentName:()=>{},
-  heartColor:HEART_DEFAULT, heartColorName:'padrao', setHeartColorName:()=>{},
   textSize:'padrao', textScale:1, setTextSize:()=>{},
   reduceAnimations:false, setReduceAnimations:()=>{},
   swipeGestures:true, setSwipeGestures:()=>{}, hideFeedMetrics:false, setHideFeedMetrics:()=>{},
@@ -82,13 +74,11 @@ export const ThemeCtx = createContext<Ctx>({ theme:themes.escuro, themeName:'esc
 export const useTheme = () => useContext(ThemeCtx);
 
 const isAccent = (v:string|null): v is AccentName => ACCENTS.some(a=>a.key===v);
-const isHeart = (v:string|null): v is HeartColorName => HEART_COLORS.some(c=>c.key===v);
 const isTextSize = (v:string|null): v is TextSizeName => v==='pequeno'||v==='padrao'||v==='grande';
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [themeName, setName] = useState<ThemeName>('preto');
   const [accentName, setAccent] = useState<AccentName>('neutro');
-  const [heartColorName, setHeart] = useState<HeartColorName>('padrao');
   const [textSize, setText] = useState<TextSizeName>('padrao');
   const [reduceAnimations, setReduce] = useState(false);
   const [swipeGestures, setSwipe] = useState(true);
@@ -97,9 +87,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   useEffect(() => { (async () => {
     try {
-      const [t,ac,hc,ts,ra,g,m,lg] = await Promise.all([
+      const [t,ac,ts,ra,g,m,lg] = await Promise.all([
         AsyncStorage.getItem('scorp.theme'), AsyncStorage.getItem('scorp.accent'),
-        AsyncStorage.getItem('scorp.heartColor'), AsyncStorage.getItem('scorp.textSize'),
+        AsyncStorage.getItem('scorp.textSize'),
         AsyncStorage.getItem('scorp.reduceAnimations'), AsyncStorage.getItem('scorp.swipeGestures'),
         AsyncStorage.getItem('scorp.hideFeedMetrics'), AsyncStorage.getItem('scorp.liquidGlass')]);
       // Migração: temas antigos preto/cinza viram Escuro (e grava o novo nome).
@@ -107,7 +97,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       else if (t==='cinza'||t==='escuro') { setName('preto');
         AsyncStorage.setItem('scorp.theme','preto').catch(()=>{}); }
       if (isAccent(ac)) setAccent(ac);
-      if (isHeart(hc)) setHeart(hc);
       if (isTextSize(ts)) setText(ts);
       if (ra!==null) setReduce(ra==='1');
       if (g!==null) setSwipe(g==='1');
@@ -123,18 +112,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       // segue a cor escolhida sem mudar quem consome.
       theme: { ...base, accent },
       themeName, ready, accent, accentName,
-      heartColor: heartColorOf(heartColorName), heartColorName,
       textSize, textScale: TEXT_SCALES[textSize]??1, reduceAnimations,
       swipeGestures, hideFeedMetrics, liquidGlass,
       setThemeName:(n)=>{ const v=n==='branco'?'branco':'preto'; setName(v); n=v; AsyncStorage.setItem('scorp.theme',n).catch(()=>{}); },
       setAccentName:(n)=>{ setAccent(n); AsyncStorage.setItem('scorp.accent',n).catch(()=>{}); },
-      setHeartColorName:(n)=>{ setHeart(n); AsyncStorage.setItem('scorp.heartColor',n).catch(()=>{}); },
       setTextSize:(n)=>{ setText(n); AsyncStorage.setItem('scorp.textSize',n).catch(()=>{}); },
       setReduceAnimations:(v)=>{ setReduce(v); AsyncStorage.setItem('scorp.reduceAnimations',v?'1':'0').catch(()=>{}); },
       setSwipeGestures:(v)=>{ setSwipe(v); AsyncStorage.setItem('scorp.swipeGestures',v?'1':'0').catch(()=>{}); },
       setHideFeedMetrics:(v)=>{ setHideMetrics(v); AsyncStorage.setItem('scorp.hideFeedMetrics',v?'1':'0').catch(()=>{}); },
       setLiquidGlass:(v)=>{ setGlass(v); AsyncStorage.setItem('scorp.liquidGlass',v?'1':'0').catch(()=>{}); },
     };
-  }, [themeName, accentName, heartColorName, textSize, reduceAnimations, swipeGestures, hideFeedMetrics, liquidGlass, ready]);
+  }, [themeName, accentName, textSize, reduceAnimations, swipeGestures, hideFeedMetrics, liquidGlass, ready]);
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
 }

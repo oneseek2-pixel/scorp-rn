@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
-import { Heart, MessageCircle, Repeat2, Share as ShareIcon, X } from 'lucide-react-native';
+import { MessageCircle, Repeat2, Share as ShareIcon, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
+import { LikeHeartIcon, useBigHeart, useLikePop } from './LikeHeart';
 import { likePost, postShareUrl, repostPost, toggleFollow } from '@/api/client';
 import type { Post, User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
@@ -13,7 +14,8 @@ import { safePushAfterClose } from '@/state/nav';
 /**
  * Foto em tela cheia sem borda, autor/legenda embaixo à esquerda e
  * botões de ação EMBAIXO, em linha (curtir, comentar, repostar,
- * compartilhar) — diferente do vídeo curto, que é na lateral.
+ * compartilhar). Dois toques = coração grande ROSA com pop/spring
+ * no ponto do toque e curtida rosa preenchida na fileira.
  * Com post: curtir/comentar/repostar/salvar/compartilhar de verdade.
  * Nenhum handler derruba o app: autor/post faltando, rota e
  * compartilhamento são protegidos e toque repetido não alterna 2x.
@@ -26,7 +28,6 @@ const safeShare = (message: string) => {
 export function MediaFullscreen({ uri, user, post, caption, onClose }:
   { uri: string | null; user?: User | null; post?: Post; caption?: string; onClose: () => void }) {
   const { state, refresh, signedIn } = useAppState();
-  const likeColor = '#FFFFFF'; // coração branco
   const win = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [chrome, setChrome] = useState(true);
@@ -37,12 +38,8 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
   const lastTap = useRef(0);
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const busyRef = useRef<Set<string>>(new Set());
-  const [heartAt, setHeartAt] = useState<{ x: number; y: number } | null>(null);
-  const heartScale = useSharedValue(0);
-  const heartOpacity = useSharedValue(0);
-  const heartAnim = useAnimatedStyle(() => ({
-    opacity: heartOpacity.value, transform: [{ scale: heartScale.value }],
-  }));
+  const { burst: burstHeart, node: bigHeart } = useBigHeart();
+  const { style: railHeartAnim, pop: popHeart } = useLikePop();
   const [seenPostId, setSeenPostId] = useState(post?.id);
   if (seenPostId !== post?.id) {
     setSeenPostId(post?.id);
@@ -83,8 +80,10 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
     } catch { setFollowOverride({ userId: user.id, value: !next }); }
   });
   const doLike = (onlyLike = false) => once('like', async () => {
-    if (!post?.id || (onlyLike && liked)) return;
+    if (!post?.id) return;
+    if (onlyLike && liked) { popHeart(true); return; } // já curtido: só o pop, sem descurtir
     const next = !liked;
+    popHeart(next);
     setLiked(next); setLikes((v) => Math.max(0, v + (next ? 1 : -1)));
     try { await likePost(post.id); }
     catch { setLiked(!next); setLikes((v) => Math.max(0, v + (next ? -1 : 1))); }
@@ -94,13 +93,7 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
     if (now - lastTap.current < 300) {
       lastTap.current = 0;
       if (tapTimer.current) { clearTimeout(tapTimer.current); tapTimer.current = null; }
-      setHeartAt({ x: num(e?.nativeEvent?.locationX), y: num(e?.nativeEvent?.locationY) });
-      // eslint-disable-next-line react-hooks/immutability -- shared value do reanimated
-      heartScale.value = 0.62; heartOpacity.value = 1;
-      heartScale.value = withSequence(withTiming(1.06, { duration: 220 }),
-        withTiming(1, { duration: 240 }));
-      heartOpacity.value = withSequence(withTiming(1, { duration: 160 }),
-        withTiming(1, { duration: 320 }), withTiming(0, { duration: 320 }));
+      burstHeart(num(e?.nativeEvent?.locationX), num(e?.nativeEvent?.locationY));
       doLike(true);
       return;
     }
@@ -132,13 +125,7 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
             <Image source={{ uri: shownUri }} style={{ width: win.width, height: win.height }} contentFit="contain" />
           </Pressable>
         </ScrollView>
-        {heartAt
-          ? <Animated.View pointerEvents="none"
-              style={[{ position: 'absolute', left: heartAt.x - 44, top: heartAt.y - 44,
-                width: 88, height: 88, alignItems: 'center', justifyContent: 'center' }, heartAnim]}>
-              <Heart size={72} color={likeColor} fill={likeColor} strokeWidth={1.4} />
-            </Animated.View>
-          : null}
+        {bigHeart}
         {chrome
           ? <>
               <Pressable onPress={close} hitSlop={10} accessibilityLabel="Fechar imagem"
@@ -196,8 +183,7 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
                 backgroundColor: 'rgba(18,18,20,0.55)', borderRadius: 999,
                 paddingVertical: 10, paddingHorizontal: 8 }}>
                 {post?.id
-                  ? btn(<Heart size={24} color={liked ? likeColor : '#fff'}
-                        fill={liked ? likeColor : 'transparent'} />,
+                  ? btn(<Animated.View style={railHeartAnim}><LikeHeartIcon liked={liked} size={24} idleColor="#fff" /></Animated.View>,
                       String(likes || ''),
                       // eslint-disable-next-line react-hooks/refs -- handler de toque, não render
                       () => doLike(), liked ? 'Descurtir' : 'Curtir')

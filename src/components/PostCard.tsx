@@ -5,10 +5,11 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { BarChart3, Bookmark, Copy, EyeOff, Flag, Heart, Link2, MessageCircle, MoreHorizontal, Pin, Play, Quote, Repeat2, Rocket, Share as ShareIcon, ThumbsDown, Trash2, UserMinus, UserPlus, Users, VolumeX } from 'lucide-react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { bookmarkPost, isEmptyPost, boostPost, deletePost, dislikePost, hidePost, likePost, postShareUrl, reportPost, repostPost, toggleBlockUser, toggleFollow, toggleMuteUser, togglePinPost, votePoll } from '@/api/client';
 import type { Post } from '@/api/types';
-import { spacing, useTheme } from '@/theme';
+import { HEART_PINK, spacing, useTheme } from '@/theme';
+import { LikeHeartIcon, useLikePop } from './LikeHeart';
 import { Avatar, ConfirmSheet, GlassSheetSurface, Seals, useModalMounted } from './ui';
 import { ShareSheet } from './ShareSheet';
 import { safePush as navPush, safePushAfterClose } from '@/state/nav';
@@ -89,7 +90,6 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
   const [voted,setVoted]=useState<string|undefined>(post.poll?.votedOptionId);
   const [confirm,setConfirm]=useState<null|{title:string;body:string;label:string;fn:()=>Promise<string>}>(null); const isMine=!!state.me&&!!post?.author?.id&&post.author.id===state.me.id;
   const followingAuthor=!!state.me&&!!post?.author?.id&&(state.followEdges?.[state.me.id]??[]).includes(post.author.id);
-  const likeColor=theme.text; // coração branco no Preto, preto no Branco (nunca colorido)
   const showMetrics=!(feed&&hideFeedMetrics); // so o feed esconde; post aberto/perfil/busca mostram tudo
   const [liked,setLiked]=useState(!!post?.liked); const [likes,setLikes]=useState(num(post?.likes));
   const [reposted,setReposted]=useState(!!post?.reposted); const [reposts,setReposts]=useState(num(post?.reposts));
@@ -102,16 +102,14 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
   React.useEffect(()=>{ if(!busyRef.current.has('repost')){ setReposted(!!post?.reposted); setReposts(num(post?.reposts)); } },[post?.reposted,post?.reposts]);
   React.useEffect(()=>{ if(!busyRef.current.has('save')) setSaved(!!post?.bookmarked); },[post?.bookmarked]);
   const x=useSharedValue(0);
-  const heartScale=useSharedValue(1);
-  const heartRot=useSharedValue(0);
-  const heartAnim=useAnimatedStyle(()=>({transform:[{scale:heartScale.value},{rotate:`${heartRot.value}deg`}]}));
+  const {style:heartAnim,pop:popHeart}=useLikePop(); // pop/spring rosa ao curtir
   const notify=(m:string)=>{ try{ onActionError?.(m); }catch{} };
   const safeRefresh=()=>{ try{ refresh(true).catch(()=>{}); }catch{} };
   const once=async(key:string,fn:()=>Promise<void>)=>{
     if(busyRef.current.has(key)) return; busyRef.current.add(key);
     try{ await fn(); }catch{}finally{ busyRef.current.delete(key); } };
   const doLike=()=>once('like',async()=>{ if(!post?.id) return; const next=!liked;
-    if(next){ heartScale.value=0.6; heartRot.value=-14; heartScale.value=withSequence(withSpring(1.45,{damping:8,stiffness:420}),withSpring(1,{damping:13,stiffness:320})); heartRot.value=withSpring(0,{damping:9,stiffness:300}); } else { heartScale.value=withSequence(withTiming(0.82,{duration:90}),withTiming(1,{duration:140})); }
+    popHeart(next);
     setLiked(next); setLikes(v=>Math.max(0,v+(next?1:-1)));
     try{ await likePost(post.id); }catch(e:any){ setLiked(!next); setLikes(v=>Math.max(0,v+(next?-1:1))); notify(typeof e?.message==='string'?e.message:'Não foi possível curtir agora.'); } });
   const doRepost=()=>once('repost',async()=>{ if(!post?.id) return;
@@ -141,7 +139,7 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
   if(isEmptyPost(post)) return null; // post vazio fora, sem buraco na lista
   return <View style={{backgroundColor:theme.bg,borderBottomWidth:1,borderBottomColor:theme.border}}>
     <Animated.View pointerEvents="none" style={[{position:'absolute',left:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},likeBox]}>
-      <Heart size={22} color={likeColor} fill={likeColor}/></Animated.View>
+      <Heart size={22} color={HEART_PINK} fill={HEART_PINK}/></Animated.View>
     <Animated.View pointerEvents="none" style={[{position:'absolute',right:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},repostBox]}>
       <Repeat2 size={22} color={theme.text}/></Animated.View>
     <GestureDetector gesture={pan}>
@@ -257,7 +255,7 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
             {/* Vídeo: botões embaixo na ordem curtir, comentar, repostar, compartilhar (salvar por último). */}
             {post.videoUrl?<>
               {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
-              {action(<Animated.View style={heartAnim}><Heart size={18} color={liked?likeColor:theme.muted} fill={liked?likeColor:'transparent'}/></Animated.View>,likes,doLike,liked?'Descurtir':'Curtir')}
+              {action(<Animated.View style={heartAnim}><LikeHeartIcon liked={liked} size={18} idleColor={theme.muted}/></Animated.View>,likes,doLike,liked?'Descurtir':'Curtir')}
               {action(<MessageCircle size={18} color={theme.muted}/>,num(post.comments),openPost,'Comentar')}
               {action(<Repeat2 size={20} color={reposted?theme.text:theme.muted}/>,reposts,()=>openModal('repost'),'Repostar')}
               {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>{ setLightbox(null); setModal(null); setShareOpen(true); },'Compartilhar',true)}
@@ -267,7 +265,7 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
               {action(<MessageCircle size={18} color={theme.muted}/>,num(post.comments),openPost,'Comentar')}
               {action(<Repeat2 size={20} color={reposted?theme.text:theme.muted}/>,reposts,()=>openModal('repost'),'Repostar')}
               {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
-              {action(<Animated.View style={heartAnim}><Heart size={18} color={liked?likeColor:theme.muted} fill={liked?likeColor:'transparent'}/></Animated.View>,likes,doLike,liked?'Descurtir':'Curtir')}
+              {action(<Animated.View style={heartAnim}><LikeHeartIcon liked={liked} size={18} idleColor={theme.muted}/></Animated.View>,likes,doLike,liked?'Descurtir':'Curtir')}
               {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
               {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,null,doSave,saved?'Remover dos salvos':'Salvar',true)}
               {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>{ setLightbox(null); setModal(null); setShareOpen(true); },'Compartilhar',true)}
