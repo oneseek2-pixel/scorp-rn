@@ -190,7 +190,9 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
               :seg.trim()?<Text key={i} style={{color:theme.text,fontSize:15,lineHeight:20}} onPress={openPost}>{seg.trim()}</Text>:null)}
           </View>:null}
           {shownText&&!shownText.includes('```')?<Text style={{color:theme.text,fontSize:15,lineHeight:20}} onPress={openPost}>
-            {shownText.split(/(#[\p{L}0-9_]+|@[A-Za-z0-9_]+)/gu).map((part,i)=>part.startsWith('@')
+            {shownText.split(/(Parceria paga|#[\p{L}0-9_]+|@[A-Za-z0-9_]+)/gu).map((part,i)=>part==='Parceria paga'
+              ?<Text key={i} style={{fontWeight:'900'}}>{part}</Text>
+              :part.startsWith('@')
               ?<Text key={i} style={{color:theme.accent,fontWeight:'700'}}
                   onPress={()=>safePush(`/perfil/${encodeURIComponent(part.slice(1))}`)}>{part}</Text>
               :part.startsWith('#')

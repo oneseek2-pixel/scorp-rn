@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { safeBack } from '@/state/nav';
-import { BarChart3, CalendarClock, Clapperboard, Code2, FileText, Globe, ImagePlus, Lock, MapPin, MoreHorizontal, Smile, Users, X } from 'lucide-react-native';
+import { BarChart3, CalendarClock, Check, Clapperboard, Code2, FileText, Globe, ImagePlus, Lock, MapPin, Megaphone, MoreHorizontal, Smile, Users, X, Zap } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, Dropdown, Sheet } from '@/components/ui';
 import { FeedVideo } from '@/components/FeedVideo';
@@ -24,6 +24,9 @@ export default function Compor(){
   const [discardOpen,setDiscardOpen]=useState(false); const [audOpen,setAudOpen]=useState(false); const [emojiOpen,setEmojiOpen]=useState(false); const [moreOpen,setMoreOpen]=useState(false);
   const [error,setError]=useState<string|null>(null); const [media,setMedia]=useState<Picked|null>(null);
   const [communityId,setCommunityId]=useState<string|null>(params.communityId??null);
+  // Selos de divulgação (Ítalo): "Parceria paga" bem negrito, como escrito.
+  const [disclosure,setDisclosure]=useState<string[]>([]);
+  const toggleDisclosure=(d:string)=>setDisclosure(v=>v.includes(d)?v.filter(x=>x!==d):[...v,d]);
   const [audience,setAudience]=useState<'everyone'|'closeFriends'>('everyone');
   const myCommunities=state.communities.filter(c=>state.me&&c.memberIds.includes(state.me.id));
   const pick=async(kind:'image'|'video'|'gif')=>{ try{
@@ -69,7 +72,7 @@ export default function Compor(){
       let uploaded:PostMedia[]|undefined;
       if(media){ const url=await uploadMedia(media.uri,media.mimeType,media.fileName);
         uploaded=[{type:media.type,url}]; }
-      await createPost(text.trim(),{media:uploaded,communityId:communityId??undefined,audience,
+      await createPost(text.trim()+(disclosure.length?'\n\n'+disclosure.join(' · '):''),{media:uploaded,communityId:communityId??undefined,audience,
         quotePostId:quoted?.id,coAuthorIds:coAuthors,location:location.trim()||undefined,
         pollOptions:pollOn?pollOpts.map(o=>o.trim()).filter(Boolean):undefined});
       if(params.draftId) await deleteDraft(params.draftId).catch(()=>{});
@@ -130,6 +133,16 @@ export default function Compor(){
         <X size={18} color="#fff"/></Pressable>
     </View>:null}
     </ScrollView>
+    {disclosure.length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:8,paddingHorizontal:16,paddingTop:8}}>
+      {disclosure.map(d=><View key={d} style={{flexDirection:'row',alignItems:'center',gap:6,height:28,
+          borderRadius:999,borderWidth:1,borderColor:d==='Parceria paga'?theme.text:theme.border,
+          paddingLeft:12,paddingRight:8}}>
+        {d==='Parceria paga'?<Megaphone size={14} color={theme.text}/>:null}
+        <Text style={{color:theme.text,fontSize:13,fontWeight:d==='Parceria paga'?'900':'800'}}>{d}</Text>
+        <Pressable onPress={()=>toggleDisclosure(d)} hitSlop={8} accessibilityLabel={`Remover ${d}`}>
+          <X size={13} color={theme.muted}/></Pressable>
+      </View>)}
+    </View>:null}
     <View style={{flexDirection:'row',paddingHorizontal:16,paddingTop:8}}>
       <Pressable onPress={()=>setAudOpen(true)} accessibilityLabel="Quem pode responder"
         style={{flexDirection:'row',alignItems:'center',gap:6,height:28,borderRadius:999,borderWidth:1,
@@ -173,6 +186,16 @@ export default function Compor(){
         <Text style={{color:theme.text,fontWeight:'800',fontSize:17}}>Mais opções</Text>
       </View>
     <View style={{paddingHorizontal:spacing.xl,paddingTop:16,gap:12}}>
+      <View style={{gap:4}}>
+        {(['Parceria paga','Feito com IA'] as const).map(d=><Pressable key={d}
+          onPress={()=>toggleDisclosure(d)} accessibilityLabel={d}
+          style={{flexDirection:'row',alignItems:'center',gap:14,minHeight:44}}>
+          {d==='Parceria paga'?<Megaphone size={19} color={theme.text}/>:<Zap size={19} color={theme.text}/>}
+          <Text style={{color:theme.text,fontSize:15,flex:1,
+            fontWeight:d==='Parceria paga'?'900':'600'}}>{d}</Text>
+          {disclosure.includes(d)?<Check size={17} color={theme.text}/>:null}
+        </Pressable>)}
+      </View>
       <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
         <Text style={{color:theme.muted,fontWeight:'600',fontSize:13,paddingVertical:8}}>
           Quem pode ver: {audience==='everyone'?'Todos':'Amigos próximos'}</Text>

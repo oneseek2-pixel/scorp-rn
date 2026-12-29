@@ -119,8 +119,8 @@ export default function Home() {
           accessibilityRole="button" accessibilityLabel="Scorp · Escolher feed"
           style={({ pressed }) => ({ width: 64, height: 58, alignItems: 'center',
             justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
-          {loading ? <LoadingLogo size={40} />
-            : <Logo size={40} color={mixColor(theme.logo, theme.muted, pullRefresh.pull * 0.6)} />}
+          {loading ? <LoadingLogo size={44} />
+            : <Logo size={44} color={mixColor(theme.logo, theme.muted, pullRefresh.pull * 0.6)} />}
         </Pressable>
       </View>
       <View style={{ flex: 1 }} />

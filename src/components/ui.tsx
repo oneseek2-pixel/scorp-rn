@@ -4,20 +4,26 @@ import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, RotateCcw } from 'lucide-react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { G, Path } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import { radius, spacing, useTheme } from '@/theme';
 import type { SealKind, User } from '@/api/types';
 export type { SealKind };
 
-/** Logo Scorp: "S" diagonal (path do Ítalo, viewBox 478x485). O vermelho
- * original vira BRANCO no tema Preto e PRETO no tema Branco (theme.logo);
- * quem está sobre fundo fixo passa color explícito (ex.: auth preta). */
+/** Logo Scorp: "S" diagonal (path do Ítalo). O vermelho original vira
+ * BRANCO no tema Preto e PRETO no tema Branco (theme.logo); quem está
+ * sobre fundo fixo passa color explícito (ex.: auth preta).
+ * ALINHADA (Ítalo, 2026-12-29): caixa QUADRADA 512x512 igual à do site,
+ * respiro igual nos quatro lados e centro óptico compensado (a massa do
+ * desenho pende ~3 unidades p/ direita). width=height=size: alinha com
+ * avatar/botão/texto em qualquer linha, sem fração de pixel. */
 export const LOGO_PATH='M475 1 L468 0 L165 264 L160 264 L155 260 L153 256 L155 224 L159 212 L166 201 L197 172 L206 168 L228 163 L253 149 L336 74 L337 70 L335 66 L320 55 L304 47 L279 39 L252 36 L210 39 L173 48 L135 65 L107 85 L82 109 L68 127 L53 152 L46 168 L38 194 L33 230 L33 253 L40 303 L40 356 L35 385 L25 419 L0 474 L0 480 L2 483 L10 484 L173 338 L306 221 L313 221 L317 224 L319 228 L319 240 L316 270 L305 291 L276 318 L263 324 L246 327 L236 331 L216 344 L148 407 L148 416 L154 422 L172 433 L207 446 L240 450 L265 449 L300 443 L328 433 L355 419 L371 408 L388 393 L414 363 L422 350 L434 326 L444 295 L449 259 L449 232 L447 208 L439 161 L439 138 L447 88 L463 41 L477 11 L477 4 Z';
 export function Logo({size=30,color}:{size?:number;color?:string;cutColor?:string}){
   const {theme}=useTheme();
-  return <Svg width={size*478/485} height={size} viewBox="0 0 478 485" accessibilityLabel="Scorp">
-    <Path fill={color??theme.logo} d={LOGO_PATH}/>
+  return <Svg width={size} height={size} viewBox="0 0 512 512" accessibilityLabel="Scorp">
+    <G transform="translate(25 24) scale(0.96)">
+      <Path fill={color??theme.logo} d={LOGO_PATH}/>
+    </G>
   </Svg>;
 }
 /** Mistura duas cores #RRGGBB (t=0 -> a, t=1 -> b). */
@@ -51,8 +57,8 @@ export function LoadingLogo({size=40,color}:{size?:number;color?:string}){
 export function PremiumLogo({size=30,color}:{size?:number;color?:string;strokeWidth?:number}){
   return <View accessibilityLabel="Scorp Premium"
     style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}>
-    <View style={{transform:[{translateX:-size*0.07},{translateY:-size*0.05}]}}>
-      <Logo size={size*0.84} color={color}/>
+    <View style={{transform:[{translateX:-size*0.06},{translateY:-size*0.04}]}}>
+      <Logo size={size*0.92} color={color}/>
     </View>
     <View style={{position:'absolute',right:0,bottom:0}}>
       <SealIcon size={size*0.44} kind="premium"/>
@@ -103,8 +109,8 @@ export function Avatar({user,size=40,onPress}:{user?:User|null;size?:number;onPr
   const {theme}=useTheme(); const [failedUrl,setFailedUrl]=useState<string|null>(null);
   const bluePlaceholder=/a46422e8b30d92c6b236|82024f1e2525f57d7095|72d647d6a32c68978716/.test(user?.avatarUrl??'');
   const failed=bluePlaceholder||(!!user?.avatarUrl&&failedUrl===user.avatarUrl);
-  // empresa (dourado): quadrado bordas arredondadas (28%); demais bolota redonda
-  const rad=sealKind(user)==='empresa'?size*0.28:size/2;
+  // empresa (dourado): levemente quadrado bordas arredondadas (24%); demais bolota redonda
+  const rad=sealKind(user)==='empresa'?size*0.24:size/2;
   const initial=(user?.name||user?.username||'S').trim().charAt(0).toUpperCase()||'S';
   const official=TEAM_EMPRESA.includes((user?.username??'').replace(/^@/,'').toLowerCase());
   const inner=user?.avatarUrl&&!failed

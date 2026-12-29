@@ -19,8 +19,8 @@ export default function Amigos() {
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.bg }}>
     <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: spacing.lg }}>
       <Text style={{ color: theme.text, fontSize: 20, fontWeight: '800' }}>Amigos</Text>
-      {loading ? <LoadingLogo size={24} />
-        : <Logo size={24} color={mixColor(theme.logo, theme.muted, pullRefresh.pull * 0.6)} />}
+      {loading ? <LoadingLogo size={26} />
+        : <Logo size={26} color={mixColor(theme.logo, theme.muted, pullRefresh.pull * 0.6)} />}
     </View>
     <Notice text={notice} onClose={()=>setNotice(null)}/>
     {loading && !posts.length ? <SkeletonPosts /> :

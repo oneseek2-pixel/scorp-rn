@@ -72,15 +72,20 @@ export default function Buscar(){
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:4}}>
       <Avatar user={state.me} size={32} onPress={()=>safePush('/menu')}/>
-      <View style={{flex:1,height:44,flexDirection:'row',alignItems:'center',gap:8,backgroundColor:theme.input,borderRadius:radius.pill,paddingHorizontal:16}}>
+      <View style={{flex:1,height:40,flexDirection:'row',alignItems:'center',gap:8,backgroundColor:theme.input,borderRadius:radius.pill,paddingHorizontal:16}}>
         <Search size={18} color={theme.muted}/>
         <TextInput value={q} onChangeText={setQ} placeholder="Buscar posts, nomes, #assuntos…" placeholderTextColor={theme.faint}
           style={{flex:1,color:theme.text,paddingVertical:12,fontSize:14.5}} returnKeyType="search" onSubmitEditing={()=>{ if(q.trim()) saveRecentSearch(q.trim()).catch(()=>{}); }}/>
       </View>
-      <Pressable onPress={()=>setAdvOpen(true)} hitSlop={8} accessibilityLabel="Busca avançada"
+      <Pressable onPress={()=>setAdvOpen(true)} hitSlop={8}
+        accessibilityLabel={advActive?`Filtros de busca, ${advActive} ativos`:'Filtros de busca'}
         style={{width:38,height:38,borderRadius:999,alignItems:'center',justifyContent:'center',
           backgroundColor:advActive?theme.publish:'transparent'}}>
-        <SlidersHorizontal size={21} color={advActive?theme.publishText:theme.text}/></Pressable>
+        <SlidersHorizontal size={21} color={advActive?theme.publishText:theme.text}/>
+        {advActive?<View style={{position:'absolute',top:-2,right:-2,minWidth:18,height:18,borderRadius:999,
+          backgroundColor:theme.publishText,alignItems:'center',justifyContent:'center',paddingHorizontal:4}}>
+          <Text style={{color:theme.publish,fontWeight:'800',fontSize:11}}>{advActive}</Text></View>:null}
+      </Pressable>
       <Pressable onPress={()=>safePush('/spaces')} hitSlop={8} accessibilityLabel="Spaces"><AudioLines size={24} color={theme.text}/></Pressable>
       <Pressable onPress={()=>safePush('/configuracoes')} hitSlop={8} accessibilityLabel="Configurações"><Settings size={24} color={theme.text}/></Pressable>
     </View>

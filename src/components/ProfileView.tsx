@@ -4,7 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
 import { safeBack, safePush, safePushHref } from '@/state/nav';
-import { Ban, Bell, BellRing, Briefcase, CalendarDays, Camera, ChevronDown, ChevronLeft, Clock, Eye, EyeOff, Flag, Info, Link2, MapPin, MessageCircle, MoreHorizontal, Search, Settings, Share as ShareIcon, Star, VolumeX, X } from 'lucide-react-native';
+import { Ban, Bell, BellRing, Briefcase, CalendarDays, Camera, ChevronDown, ChevronLeft, Clock, Eye, EyeOff, Flag, Info, Link2, List, MapPin, MessageCircle, MoreHorizontal, Search, Settings, Share as ShareIcon, Star, VolumeX, X } from 'lucide-react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isEmptyPost, reportPost, setProfileSticker, startConversation, toggleBlockUser, toggleFollow, toggleMuteUser, updateProfile, uploadMedia } from '@/api/client';
@@ -63,7 +63,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   const [bannerPreview,setBannerPreview]=useState<string|null>(null);
   const [location,setLocation]=useState(''); const [website,setWebsite]=useState('');
   const [options,setOptions]=useState(false); const [unfollowOpen,setUnfollowOpen]=useState(false);
-  const [preview,setPreview]=useState(false); const [sugFollow,setSugFollow]=useState<Record<string,boolean>>({});
+  const [preview,setPreview]=useState(false); const [sugFollow,setSugFollow]=useState<Record<string,boolean>>({}); const [sugDismissed,setSugDismissed]=useState(false);
   const [sugUnfollow,setSugUnfollow]=useState<{id:string;username:string}|null>(null);
   const [about,setAbout]=useState(false);
   const [stickerOpen,setStickerOpen]=useState(false);
@@ -228,7 +228,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end',marginTop:-36}}>
         <Pressable onPress={isMe?openEdit:()=>user.avatarUrl&&setFull(user.avatarUrl)}
           accessibilityLabel="Foto de perfil"
-          style={{borderWidth:4,borderColor:theme.bg,borderRadius:sealKind(user)==='empresa'?24:40}}>
+          style={{borderWidth:4,borderColor:theme.bg,borderRadius:sealKind(user)==='empresa'?21:40}}>
           <Avatar user={user} size={72}/>
           {isMe?<View style={{position:'absolute',right:-2,bottom:-2,backgroundColor:theme.publish,borderRadius:999,padding:7}}>
             <Camera size={13} color={theme.publishText}/></View>:null}
@@ -383,8 +383,14 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       renderItem={({item})=><PostCard post={item} onActionError={setMsg}/>}
       ListFooterComponent={(()=>{ const sug=(state.suggestedUsers??[])
             .filter(u=>u.id!==user.id).slice(0,3);
-          return sug.length?<View style={{paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:24}}>
-            <Text style={{color:theme.text,fontWeight:'800',fontSize:20,marginBottom:8}}>Sugeridos</Text>
+          return sug.length&&!sugDismissed?<View style={{paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:24}}>
+            <View style={{flexDirection:'row',alignItems:'center',marginBottom:8}}>
+              <Text style={{flex:1,color:theme.text,fontWeight:'800',fontSize:20}}>Sugeridos</Text>
+              <Pressable onPress={()=>setSugDismissed(true)} hitSlop={10}
+                accessibilityLabel="Esconder sugeridos"
+                style={{width:32,height:32,alignItems:'center',justifyContent:'center'}}>
+                <X size={18} color={theme.muted}/></Pressable>
+            </View>
             {sug.map(u=>{ const fol=sugFollow[u.id]??false;
               return <View key={u.id} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:10}}>
               <Avatar user={u} size={40} onPress={()=>safePush(`/perfil/${u.username}`)}/>
@@ -521,7 +527,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         <View style={{paddingHorizontal:16,gap:14}}>
           <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end',marginTop:-36}}>
             <Pressable onPress={()=>pickPhoto('avatar')} disabled={busy} accessibilityLabel="Trocar foto de perfil"
-              style={{borderWidth:4,borderColor:theme.bg,borderRadius:sealKind(user)==='empresa'?24:40}}>
+              style={{borderWidth:4,borderColor:theme.bg,borderRadius:sealKind(user)==='empresa'?21:40}}>
               {avatarPreview
                 ?<Image source={{uri:avatarPreview}} style={{width:72,height:72,borderRadius:sealKind(user)==='empresa'?20:36,backgroundColor:theme.surface}} contentFit="cover"/>
                 :<Avatar user={user} size={72}/>}
@@ -586,7 +592,13 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
     <Dropdown visible={options} anchor="top" onClose={()=>setOptions(false)} items={[
       {label:'Sobre a conta',icon:<Info size={18} color={theme.text}/>,
         onPress:()=>setAbout(true)},
-      {label:'Compartilhar perfil',icon:<ShareIcon size={18} color={theme.text}/>,
+      {label:'Adicionar/remover das Listas',icon:<List size={18} color={theme.text}/>,
+        onPress:()=>safePush('/listas')},
+      {label:'Visualizar Listas',icon:<List size={18} color={theme.text}/>,
+        onPress:()=>safePush('/listas')},
+      {label:'Enviar via Bate-papo',icon:<MessageCircle size={18} color={theme.text}/>,
+        onPress:()=>doMessage()},
+      {label:`Compartilhar @${user.username}`,icon:<ShareIcon size={18} color={theme.text}/>,
         onPress:()=>{ Share.share({message:`https://scorp-teste.pages.dev/#profile/${user.username}`})
           .catch(()=>{}); setMsg('Link do perfil pronto para compartilhar.'); }},
       {label:`Silenciar @${user.username}`,icon:<VolumeX size={18} color={theme.text}/>,

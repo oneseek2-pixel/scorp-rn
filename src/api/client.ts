@@ -799,7 +799,7 @@ export interface AdCredit{ infinite:boolean; balance:number; canPost:boolean; us
 export interface AdsResponse{ ok:boolean; ads:ScorpAd[]; credit:AdCredit|null; mine:ScorpAd[] }
 export interface CreateAdInput{
   title:string; text:string; advertiser:string; url:string;
-  imageUrl?:string; placement:AdPlacement;
+  imageUrl?:string; placement:AdPlacement; cta?:string;
 }
 function normalizeAd(raw:any):ScorpAd{
   raw=raw??{};
