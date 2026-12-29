@@ -9,6 +9,7 @@ import { PostCard } from '@/components/PostCard';
 import { Avatar, Seals, Sheet, SkeletonPosts } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
+import { safePush } from '@/state/nav';
 
 const CATS=['Assuntos do momento','Notícias','Esportes','Entretenimento'];
 const QTABS=['Principal','Contas','Assuntos','Posts','Mídia'];
@@ -70,7 +71,7 @@ export default function Buscar(){
   const liveStudio=state.liveStudio??{};
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:4}}>
-      <Avatar user={state.me} size={32} onPress={()=>router.push('/menu' as any)}/>
+      <Avatar user={state.me} size={32} onPress={()=>safePush('/menu')}/>
       <View style={{flex:1,flexDirection:'row',alignItems:'center',gap:8,backgroundColor:theme.input,borderRadius:radius.pill,paddingHorizontal:16}}>
         <Search size={18} color={theme.muted}/>
         <TextInput value={q} onChangeText={setQ} placeholder="Buscar posts, nomes, #assuntos…" placeholderTextColor={theme.faint}
@@ -80,8 +81,8 @@ export default function Buscar(){
         style={{width:38,height:38,borderRadius:999,alignItems:'center',justifyContent:'center',
           backgroundColor:advActive?theme.publish:'transparent'}}>
         <SlidersHorizontal size={21} color={advActive?theme.publishText:theme.text}/></Pressable>
-      <Pressable onPress={()=>router.push('/spaces' as any)} hitSlop={8} accessibilityLabel="Spaces"><AudioLines size={24} color={theme.text}/></Pressable>
-      <Pressable onPress={()=>router.push('/configuracoes' as any)} hitSlop={8} accessibilityLabel="Configurações"><Settings size={24} color={theme.text}/></Pressable>
+      <Pressable onPress={()=>safePush('/spaces')} hitSlop={8} accessibilityLabel="Spaces"><AudioLines size={24} color={theme.text}/></Pressable>
+      <Pressable onPress={()=>safePush('/configuracoes')} hitSlop={8} accessibilityLabel="Configurações"><Settings size={24} color={theme.text}/></Pressable>
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}}
       contentContainerStyle={{paddingHorizontal:spacing.sm,gap:0}}>
@@ -111,7 +112,7 @@ export default function Buscar(){
             </View>
           </View>:null}
           {!query&&(liveStudio.isLive||liveNow.length)?<Pressable
-            onPress={()=>router.push('/ao-vivo' as any)} accessibilityRole="button" accessibilityLabel="Abrir ao vivo"
+            onPress={()=>safePush('/ao-vivo')} accessibilityRole="button" accessibilityLabel="Abrir ao vivo"
             style={{flexDirection:'row',alignItems:'center',gap:12,marginHorizontal:spacing.lg,
               marginTop:12,backgroundColor:'#101114',borderRadius:18,paddingHorizontal:16,paddingVertical:14}}>
             <View style={{width:9,height:9,borderRadius:5,backgroundColor:'#E5484D'}}/>
@@ -140,7 +141,7 @@ export default function Buscar(){
           {query&&(qtab==='Principal'||qtab==='Assuntos')&&assuntos.length?<View>
           <Text style={{color:theme.text,fontWeight:'800',fontSize:20,paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:4}}>Assuntos</Text>
           {assuntos.map(([tag,count])=><Pressable key={tag}
-            onPress={()=>router.push(`/hashtag/${encodeURIComponent(tag.replace(/^#/,''))}` as any)}
+            onPress={()=>safePush(`/hashtag/${encodeURIComponent(tag.replace(/^#/,''))}`)}
             accessibilityRole="button" accessibilityLabel={`Assunto ${tag}`}
             style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,paddingHorizontal:spacing.lg,paddingVertical:11,opacity:pressed?0.6:1})}>
             <View style={{flex:1,minWidth:0}}>
@@ -151,7 +152,7 @@ export default function Buscar(){
           {users.length&&(!query||qtab==='Principal'||qtab==='Contas')?<View>
           <Text style={{color:theme.text,fontWeight:'800',fontSize:20,paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:4}}>{query?'Contas':'Quem seguir'}</Text>
           {(query?users:users.filter(u=>u.id!==state.me?.id&&!isTestAccount(u)&&!((state.followEdges[state.me?.id??'']??[]).includes(u.id)||followOverride[u.id])).slice(0,8)).map(u=>(
-          <Pressable key={u.id||u.username} onPress={()=>router.push(`/perfil/${u.username}` as any)}
+          <Pressable key={u.id||u.username} onPress={()=>safePush(`/perfil/${u.username}`)}
             style={{flexDirection:'row',alignItems:'flex-start',gap:12,paddingHorizontal:spacing.lg,paddingVertical:12}}>
             <Avatar user={u} size={40}/><View style={{flex:1,minWidth:0}}>
               <View style={{flexDirection:'row',gap:4,alignItems:'center'}}><Text numberOfLines={1} style={{color:theme.text,fontWeight:'700',fontSize:15,flexShrink:1}}>{u.name}</Text><Seals user={u}/></View>

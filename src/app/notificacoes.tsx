@@ -9,6 +9,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { respondCollab } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import { spacing, useTheme } from '@/theme';
+import { safePush } from '@/state/nav';
 /** Notificacoes como o site: header 52, abas Todas/Mencoes 50px, vazio com sino. */
 export default function Notificacoes(){
   const {theme}=useTheme(); const {state,error,refresh}=useAppState();
@@ -39,7 +40,7 @@ export default function Notificacoes(){
       <Text style={{color:tab===key?theme.text:theme.muted,fontWeight:tab===key?'800':'500',fontSize:15}}>{label}</Text>
     </Pressable>);
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
-    <ScreenHeader title="Notificações" right={<Pressable onPress={()=>router.push('/configuracoes' as any)} hitSlop={8}><Settings size={23} color={theme.text}/></Pressable>}/>
+    <ScreenHeader title="Notificações" right={<Pressable onPress={()=>safePush('/configuracoes')} hitSlop={8}><Settings size={23} color={theme.text}/></Pressable>}/>
     <View style={{flexDirection:'row',gap:8,paddingHorizontal:spacing.lg,paddingVertical:8}}>
       {tabBtn('todas','Todas')}{tabBtn('mencoes','Menções')}
     </View>
@@ -48,8 +49,8 @@ export default function Notificacoes(){
     <FlatList data={list} keyExtractor={n=>n.id}
       renderItem={({item})=><View style={{paddingHorizontal:spacing.lg,paddingVertical:16,gap:12}}>
         <Pressable
-          onPress={()=>item.postId?router.push(`/post/${item.postId}` as any)
-            :item.actor?router.push(`/perfil/${item.actor.username}` as any):undefined}
+          onPress={()=>item.postId?safePush(`/post/${item.postId}`)
+            :item.actor?safePush(`/perfil/${item.actor.username}`):undefined}
           style={{flexDirection:'row',gap:12,alignItems:'center'}}>
           <Avatar user={item.actor}/><Text style={{flex:1,color:theme.text,lineHeight:20}}>{item.text}</Text>
           {!item.read&&!seen.has(item.id)?<View style={{width:9,height:9,borderRadius:5,backgroundColor:theme.text}}/>:null}</Pressable>

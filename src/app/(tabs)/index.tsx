@@ -13,7 +13,7 @@ import {
 import { Avatar, EmptyState, Logo, SkeletonPosts } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
 import { reportFeedScroll, resetChrome } from '@/state/scrollChrome';
-import { safePushAfterClose } from '@/state/nav';
+import { safePush, safePushAfterClose } from '@/state/nav';
 import { spacing, useTheme } from '@/theme';
 
 const EXTRA_KEY = 'scorp.extraTabs';
@@ -103,7 +103,7 @@ export default function Home() {
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.bg }}>
     <View style={{ height: 58, flexDirection: 'row', alignItems: 'center',
       paddingHorizontal: spacing.md }}>
-      <Avatar user={state.me} size={34} onPress={() => router.push('/menu' as any)} />
+      <Avatar user={state.me} size={34} onPress={() => safePush('/menu')} />
       {/* logo no centro de verdade, maior, sem espremer avatar/sino */}
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: 0,
         height: 58, alignItems: 'center', justifyContent: 'center' }}>
@@ -115,13 +115,27 @@ export default function Home() {
         </Pressable>
       </View>
       <View style={{ flex: 1 }} />
-      <Pressable onPress={() => router.push('/notificacoes' as any)} hitSlop={10}
+      <Pressable onPress={() => safePush('/notificacoes')} hitSlop={10}
         accessibilityRole="button" accessibilityLabel="Notificações"
         style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
         <Bell size={25} color={theme.text} />
       </Pressable>
     </View>
-    {liveStudio.isLive ? <Pressable onPress={() => router.push('/ao-vivo' as any)}
+    {/* Abas do video 15:09: Para voce / Seguindo, traco branco */}
+    <View style={{ flexDirection: 'row' }}>
+      {([['feed','Para você'],['seguindo','Seguindo']] as const).map(([id,label]) => {
+        const on = cat === id || (id === 'feed' && cat !== 'seguindo');
+        return <Pressable key={id} accessibilityRole="tab"
+          accessibilityState={{ selected: on }} accessibilityLabel={label}
+          onPress={() => { setCat(id); setSnapshotIds(null); setAtTop(true); requestAnimationFrame(scrollTop); }}
+          style={{ flex: 1, alignItems: 'center', paddingTop: 12 }}>
+          <Text style={{ color: on ? theme.text : theme.muted,
+            fontSize: 15, fontWeight: '700' }}>{label}</Text>
+          <View style={{ marginTop: 10, width: 56, height: 4, borderRadius: 4,
+            backgroundColor: on ? theme.text : 'transparent' }} />
+        </Pressable>; })}
+    </View>
+    {liveStudio.isLive ? <Pressable onPress={() => safePush('/ao-vivo')}
         accessibilityRole="button" accessibilityLabel="Abrir live"
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: spacing.lg,
           marginTop: 8, backgroundColor: '#101114', borderRadius: 18,

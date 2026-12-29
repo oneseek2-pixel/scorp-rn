@@ -4,7 +4,7 @@ import {
   ScrollView, Share, Text, TextInput, View, useWindowDimensions,
 } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { safeBack, safePushAfterClose } from '@/state/nav';
+import { safeBack, safePush, safePushAfterClose } from '@/state/nav';
 import {
   ChevronLeft, Heart, Link2, MessageCircle, Play, Repeat2,
   Share as ShareIcon, User,
@@ -37,7 +37,7 @@ import { spacing, useTheme } from '@/theme';
  * botão não dispara duas vezes.
  */
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
-const safePush = (href: string) => { try { router.push(href as any); } catch {} };
+/* safePush vem de @/state/nav: trava anti toque-duplo, sem tela duplicada */
 const safeShare = (message: string) => {
   try { Share.share({ message }).catch(() => {}); } catch {}
 };

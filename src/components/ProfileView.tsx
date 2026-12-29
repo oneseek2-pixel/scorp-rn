@@ -16,8 +16,8 @@ import { Avatar, EmptyState, Logo, Seals, Sheet, SkeletonPosts, sealKind, sealTa
 import { PostCard } from './PostCard';
 import { MediaFullscreen } from './MediaFullscreen';
 
-type Cat='Posts'|'Artigos'|'Amigos próximos'|'Respostas'|'Destaques'|'Curtidas';
-const CATS:Cat[]=['Posts','Artigos','Amigos próximos','Respostas','Destaques','Curtidas'];
+type Cat='Posts'|'Respostas'|'Reposts'|'Mídia'|'Artigos'|'Amigos próximos'|'Destaques'|'Curtidas';
+const CATS:Cat[]=['Posts','Respostas','Reposts','Mídia','Artigos','Amigos próximos','Destaques','Curtidas'];
 type Sticker={type:'logo'|'star'|'affiliate';handle?:string}|null;
 
 /** #RRGGBB + alfa -> rgba(), para a névoa do banner e o vidro da barra. */
@@ -131,6 +131,8 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
     :cat==='Artigos'?mine.filter(p=>p.isArticle)
     :cat==='Amigos próximos'?mine.filter(p=>p.visibility==='close_friends'||p.audience==='closeFriends')
     :cat==='Respostas'?mine.filter(p=>p.replyToId)
+    :cat==='Reposts'?allPosts.filter(p=>(p?.repostedByIds??[]).includes(user.id))
+    :cat==='Mídia'?mine.filter(p=>p.imageUrl||p.videoUrl)
     :cat==='Destaques'?mine.filter(p=>p.highlighted)
     :allPosts.filter(p=>(p?.likedByIds??[]).includes(user.id))).filter(p=>!isEmptyPost(p));
   const editDirty=name!==(user.name??'')||bio!==(user.bio??'')||
@@ -300,6 +302,19 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       {msg?<Pressable onPress={()=>setMsg(null)}><Text style={{color:theme.muted,lineHeight:19}}>{msg}</Text></Pressable>:null}
       {/* Categorias no design primário do começo: pílulas a partir da
           esquerda, roláveis, ativa branca (preta no Branco) sem linha. */}
+      {isMe?<View style={{flexDirection:'row',alignItems:'center',gap:12,
+          backgroundColor:theme.surfaceMuted,borderRadius:16,padding:16,marginTop:16}}>
+        <Text style={{color:'#00BA7C',fontSize:26,fontWeight:'800'}}>✔</Text>
+        <View style={{flex:1,minWidth:0}}>
+          <Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>Verificação</Text>
+          <Text style={{color:theme.muted,fontSize:13}}>Selo azul e exclusivo com o Premium</Text>
+        </View>
+        <Pressable onPress={()=>safePush('/premium')} accessibilityLabel="Obter Premium"
+          style={{backgroundColor:theme.button,borderRadius:radius.pill,height:36,
+            paddingHorizontal:18,justifyContent:'center'}}>
+          <Text style={{color:theme.buttonText,fontWeight:'700'}}>Obter</Text>
+        </Pressable>
+      </View>:null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false}
         style={{alignSelf:'stretch',marginHorizontal:-spacing.lg}}
         contentContainerStyle={{paddingHorizontal:spacing.lg,gap:8,paddingTop:10,paddingBottom:4}}>
@@ -329,6 +344,24 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       onScroll={e=>{ const y=e.nativeEvent.contentOffset.y; scrollY.setValue(y);
         setScrolled(prev=>prev?y>210:y>240); }}
       renderItem={({item})=><PostCard post={item} onActionError={setMsg}/>}
+      ListFooterComponent={!isMe?(()=>{ const sug=(state.users??[])
+            .filter(u=>u.id!==user.id&&u.id!==state.me?.id&&
+              !/^(prova|qa|teste)/i.test(u.username??'')).slice(0,3);
+          return sug.length?<View style={{paddingHorizontal:spacing.lg,paddingTop:8,paddingBottom:24}}>
+            <Text style={{color:theme.text,fontWeight:'800',fontSize:20,marginBottom:8}}>Sugeridos</Text>
+            {sug.map(u=><View key={u.id} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:10}}>
+              <Avatar user={u} size={40}/>
+              <View style={{flex:1,minWidth:0}}>
+                <Text numberOfLines={1} style={{color:theme.text,fontWeight:'700'}}>{u.name||u.username}</Text>
+                <Text numberOfLines={1} style={{color:theme.muted,fontSize:13}}>@{u.username}</Text>
+              </View>
+              <Pressable onPress={()=>safePush(`/perfil/${u.username}`)} accessibilityLabel={`Seguir @${u.username}`}
+                style={{backgroundColor:theme.button,borderRadius:radius.pill,height:32,
+                  paddingHorizontal:16,justifyContent:'center'}}>
+                <Text style={{color:theme.buttonText,fontWeight:'700',fontSize:13.5}}>Seguir</Text>
+              </Pressable>
+            </View>)}
+          </View>:undefined; })():undefined}
       ListEmptyComponent={loading?<SkeletonPosts count={2}/>:<EmptyState title={`Nenhum item em ${cat}`}
         body={cat==='Posts'?'Quando houver posts aqui, eles aparecem nesta lista.':`Nada em ${cat} por enquanto.`}/>}/>
     <Animated.View pointerEvents={scrolled?'auto':'none'}
