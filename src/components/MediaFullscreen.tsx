@@ -28,7 +28,7 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
   { uri: string | null; user?: User | null; post?: Post; caption?: string; onClose: () => void }) {
   const { state, refresh, signedIn } = useAppState();
   const { heartColor } = useTheme();
-  const likeColor = state.me?.premium ? heartColor : '#E5484D';
+  const likeColor = state.me?.premium ? heartColor : '#FFFFFF';
   const win = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [chrome, setChrome] = useState(true);
@@ -114,9 +114,8 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
   // Botão da lateral: círculo transparente sobre a foto, rótulo embaixo.
   const btn = (icon: React.ReactNode, label: string, onPress: () => void, a11y: string) => (
     <Pressable onPress={() => { try { onPress(); } catch {} }} hitSlop={6} accessibilityLabel={a11y}
-      style={({ pressed }) => ({ alignItems: 'center', gap: 3, width: 56, opacity: pressed ? 0.6 : 1 })}>
-      <View style={{ width: 44, height: 44, borderRadius: 999,
-        backgroundColor: 'rgba(0,0,0,0.32)', alignItems: 'center', justifyContent: 'center' }}>
+      style={({ pressed }) => ({ alignItems: 'center', gap: 2, width: 48, opacity: pressed ? 0.6 : 1 })}>
+      <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
         {icon}
       </View>
       <Text numberOfLines={1} style={{ color: '#fff', fontSize: 11.5, fontWeight: '700',
@@ -195,8 +194,9 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
                   : null}
               </View>
               {/* Ações DO LADO: coluna vertical à direita sobre a foto */}
-              <View pointerEvents="box-none" style={{ position: 'absolute', right: 8, bottom: insets.bottom + 20,
-                alignItems: 'center', gap: 12 }}>
+              <View pointerEvents="box-none" style={{ position: 'absolute', right: 10, bottom: insets.bottom + 20,
+                alignItems: 'center', gap: 14, backgroundColor: 'rgba(18,18,20,0.55)',
+                borderRadius: 999, paddingVertical: 16, paddingHorizontal: 6 }}>
                 {post?.id
                   ? btn(<MessageCircle size={24} color="#fff" />, String(num(post.comments) || ''),
                       () => { close(); safePushAfterClose(`/post/${encodeURIComponent(post.id)}`); },

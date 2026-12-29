@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { safeBack, safePushAfterClose, safeReplaceAfterClose } from '@/state/nav';
-import { BadgeCheck, History, LayoutDashboard, List, LogOut, Newspaper, Settings, Sparkles, User, Users, UsersRound, Wallet, X } from 'lucide-react-native';
+import { BadgeCheck, Bell, Bookmark, Clapperboard, History, LayoutDashboard, List, LogOut, Newspaper, Radio, Settings, Sparkles, User, Users, UsersRound, Wallet, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logout } from '@/api/client';
 import { Avatar, ConfirmSheet, Seals } from '@/components/ui';
@@ -18,7 +18,7 @@ import { useTheme } from '@/theme';
  * Configurações → Mais.
  */
 export default function Menu(){
-  const {theme}=useTheme(); const {state,setSignedIn}=useAppState(); const me=state.me;
+  const {theme}=useTheme(); const {state,setSignedIn,signedIn}=useAppState(); const me=state.me;
   const [confirmOut,setConfirmOut]=useState(false);
   const [leaving,setLeaving]=useState(false);
   // fecha o menu e navega com delay único + trava anti toque-duplo (nav.ts)
@@ -28,10 +28,10 @@ export default function Menu(){
   const item=(Icon:any,label:string,href?:string)=>(
     <Pressable key={label} onPress={()=>href?go(href):setConfirmOut(true)}
       accessibilityRole="button" accessibilityLabel={label}
-      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:20,
-        paddingVertical:17,paddingLeft:24,paddingRight:16,opacity:pressed?0.55:1})}>
-      <Icon size={26} strokeWidth={1.7} color={c}/>
-      <Text style={{color:c,fontSize:17,fontWeight:'600'}}>{label}</Text>
+      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:24,
+        paddingVertical:19,paddingLeft:28,paddingRight:20,opacity:pressed?0.55:1})}>
+      <Icon size={29} strokeWidth={1.6} color={c}/>
+      <Text style={{color:c,fontSize:20,fontWeight:'600'}}>{label}</Text>
     </Pressable>);
 
   const doLogout=async()=>{
@@ -41,8 +41,8 @@ export default function Menu(){
     safeBack(); safeReplaceAfterClose('/login');
   };
 
-  return <View style={{flex:1,flexDirection:'row',backgroundColor:theme.overlay}}>
-    <SafeAreaView style={{width:'86%',maxWidth:350,backgroundColor:theme.bg}}>
+  return <View style={{flex:1,backgroundColor:theme.bg}}>
+    <SafeAreaView style={{flex:1,maxWidth:560,width:'100%',alignSelf:'center',backgroundColor:theme.bg}}>
       {/* Perfil no topo */}
       <View style={{flexDirection:'row',alignItems:'flex-start',paddingLeft:24,paddingRight:16,paddingTop:16,paddingBottom:12}}>
         <Pressable onPress={()=>go(me?'/(tabs)/perfil':'/login')} accessibilityRole="button"
@@ -54,7 +54,7 @@ export default function Menu(){
             </View>
             <Text style={{color:theme.muted,fontSize:14}}>@{me.username}</Text>
           </View>
-          :<Text style={{color:c,fontWeight:'600',fontSize:17}}>Entrar</Text>}
+          :<Text style={{color:c,fontWeight:'600',fontSize:17}}>{signedIn?'Carregando…':'Entrar'}</Text>}
         </Pressable>
         <Pressable onPress={()=>safeBack()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Fechar menu"
           style={({pressed})=>({width:36,height:36,borderRadius:18,alignItems:'center',justifyContent:'center',
@@ -66,8 +66,12 @@ export default function Menu(){
       <ScrollView contentContainerStyle={{paddingBottom:32}} showsVerticalScrollIndicator={false}>
         {item(User,'Perfil','/(tabs)/perfil')}
         {item(BadgeCheck,'Premium','/premium')}
+        {item(Bell,'Notificações','/notificacoes')}
+        {item(Clapperboard,'Vídeos curtos','/shorts')}
+        {item(Radio,'Ao vivo','/ao-vivo')}
         {item(Newspaper,'Artigos','/artigos')}
         {item(List,'Listas','/listas')}
+        {item(Bookmark,'Salvos','/salvos')}
         {item(Users,'Amigos','/(tabs)/amigos')}
         {item(Sparkles,'Oscix','/oscix')}
         {item(UsersRound,'Comunidades','/comunidades')}
@@ -78,7 +82,6 @@ export default function Menu(){
         {item(LogOut,'Sair')}
       </ScrollView>
     </SafeAreaView>
-    <Pressable style={{flex:1}} onPress={()=>safeBack()} accessibilityLabel="Fechar menu"/>
     <ConfirmSheet visible={confirmOut} title="Sair da conta?"
       body={me?`Você sai de @${me.username} neste aparelho. Para voltar, é só entrar de novo.`
         :'Você está como visitante. Quer ir para a tela de entrada?'}

@@ -7,7 +7,7 @@ import { useTheme } from '@/theme';
 import { useAppState } from '@/state/AppState';
 import { resetChrome } from '@/state/scrollChrome';
 import { safePush } from '@/state/nav';
-import { Avatar, GlassSurface } from '@/components/ui';
+import { Avatar } from '@/components/ui';
 
 const LABELS:Record<string,string>={index:'Início',buscar:'Explorar',amigos:'Amigos',mensagens:'Mensagens',perfil:'Perfil'};
 
@@ -63,7 +63,7 @@ export default function TabsLayout(){
     </View>
   );
   return <View style={{flex:1,backgroundColor:theme.bg}}>
-    <Tabs tabBar={tabBar} screenOptions={{headerShown:false,tabBarShowLabel:false,freezeOnBlur:true,
+    <Tabs tabBar={tabBar} screenOptions={{headerShown:false,tabBarShowLabel:false,freezeOnBlur:false,
       tabBarActiveTintColor:theme.text,tabBarInactiveTintColor:theme.muted}}>
       <Tabs.Screen name="index" options={{title:'Página Inicial',tabBarIcon:icon(Home)}}/>
       <Tabs.Screen name="buscar" options={{title:'Explorar',tabBarIcon:icon(Search)}}/>
@@ -77,13 +77,12 @@ export default function TabsLayout(){
         bottom:(liquidGlass?86:74)+insets.bottom}}>
       <Pressable onPress={()=>safePush('/compor')} accessibilityLabel="Publicar" hitSlop={8}
         style={({pressed})=>({opacity:pressed?0.8:1,transform:[{scale:pressed?0.94:1}]})}>
-        {liquidGlass
-          ?<GlassSurface style={{width:58,height:58,alignItems:'center',justifyContent:'center'}}>
-            <Plus size={28} color={theme.text}/></GlassSurface>
-          :<View style={{width:58,height:58,borderRadius:24,backgroundColor:theme.publish,
-              alignItems:'center',justifyContent:'center',
-              elevation:6,shadowColor:'#000',shadowOpacity:0.20,shadowRadius:8,shadowOffset:{width:0,height:4}}}>
-            <Plus size={28} color={theme.publishText}/></View>}
+        {/* FAB compor: circulo solido branco no Preto (preto no Branco),
+            sem vidro — sempre legivel sobre o feed. */}
+        <View style={{width:56,height:56,borderRadius:999,backgroundColor:theme.publish,
+            alignItems:'center',justifyContent:'center',
+            elevation:6,shadowColor:'#000',shadowOpacity:0.20,shadowRadius:8,shadowOffset:{width:0,height:4}}}>
+          <Plus size={28} color={theme.publishText}/></View>
       </Pressable>
     </View>:null}
   </View>;

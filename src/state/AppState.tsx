@@ -4,8 +4,8 @@ import { fetchState, getMutationEpoch, getToken, loadCachedState } from '@/api/c
 import { emptyState, type ScorpState } from '@/api/types';
 
 interface Ctx { state:ScorpState; loading:boolean; error:string|null; fromCache:boolean;
-  signedIn:boolean; refresh:(silent?:boolean)=>Promise<void>; setSignedIn:(v:boolean)=>void; }
-const C=createContext<Ctx>({state:emptyState,loading:true,error:null,fromCache:false,signedIn:false,refresh:async()=>{},setSignedIn:()=>{}});
+  signedIn:boolean; authReady:boolean; refresh:(silent?:boolean)=>Promise<void>; setSignedIn:(v:boolean)=>void; }
+const C=createContext<Ctx>({state:emptyState,loading:true,error:null,fromCache:false,signedIn:false,authReady:false,refresh:async()=>{},setSignedIn:()=>{}});
 export const useAppState=()=>useContext(C);
 
 export function AppStateProvider({children}:{children:React.ReactNode}){
@@ -14,6 +14,7 @@ export function AppStateProvider({children}:{children:React.ReactNode}){
   const [error,setError]=useState<string|null>(null);
   const [fromCache,setFromCache]=useState(false);
   const [signedIn,setSignedInRaw]=useState(false);
+  const [authReady,setAuthReady]=useState(false);
   const setSignedIn=useCallback((v:boolean)=>{ setSignedInRaw(v); if(!v){ setState(emptyState); hasData.current=false; setFromCache(false); } },[]);
   const busy=useRef(false); const pending=useRef(false); const hasData=useRef(false);
   const refresh=useCallback(async(silent=false)=>{
@@ -36,12 +37,12 @@ export function AppStateProvider({children}:{children:React.ReactNode}){
     }finally{ busy.current=false; if(!silent) setLoading(false); }
   },[]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial do estado ao abrir o app
-  useEffect(()=>{ getToken().then(t=>setSignedIn(!!t)).catch(()=>{}); refresh();
+  useEffect(()=>{ getToken().then(t=>setSignedIn(!!t)).catch(()=>{}).finally(()=>setAuthReady(true)); refresh();
     // estado é pesado (MBs): só atualiza com o app na frente, a cada 30s
     const t=setInterval(()=>{ if(RNAppState.currentState==='active') refresh(true); },30000);
     const sub=RNAppState.addEventListener('change',st=>{ if(st==='active') refresh(true); });
     return ()=>{ clearInterval(t); sub.remove(); }; },[refresh]);
-  const value=useMemo(()=>({state,loading,error,fromCache,signedIn,refresh,setSignedIn}),
-    [state,loading,error,fromCache,signedIn,refresh]);
+  const value=useMemo(()=>({state,loading,error,fromCache,signedIn,authReady,refresh,setSignedIn}),
+    [state,loading,error,fromCache,signedIn,authReady,refresh]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }

@@ -60,7 +60,7 @@ type InfoKind = 'programa' | 'studio' | 'premium' | null;
 
 export default function Carteira() {
   const { theme } = useTheme();
-  const { state, signedIn, refresh } = useAppState();
+  const { state, signedIn, refresh, loading } = useAppState();
   const me = state.me;
   const [program, setProgram] = useState<ProgramData>(emptyProgram);
   const [info, setInfo] = useState<InfoKind>(null);
@@ -172,6 +172,13 @@ export default function Carteira() {
       <ChevronRight size={18} strokeWidth={1.8} color={theme.faint} />
     </Pressable>);
 
+  if ((loading || signedIn) && !me) return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.bg }}>
+    <ScreenHeader title="Carteira" subtitle="Saldo e saques" />
+    <View style={{ padding: spacing.lg, alignItems: 'center' }}>
+      <EmptyState icon={<LayoutDashboard size={34} strokeWidth={1.5} color={theme.muted} />}
+        title="Carregando sua Carteira" body="Buscando seu saldo no servidor." />
+    </View>
+  </SafeAreaView>;
   if (!signedIn || !me) return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.bg }}>
     <ScreenHeader title="Carteira" subtitle="Saldo e saques" />
     <View style={{ padding: spacing.lg, gap: 16, alignItems: 'center' }}>

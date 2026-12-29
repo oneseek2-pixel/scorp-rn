@@ -5,7 +5,7 @@ import { safePushAfterClose } from '@/state/nav';
 import { BadgeDollarSign, Building2, Clock, KeyRound, Landmark, LayoutDashboard, Sparkles, User } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { ConfirmSheet, ScorpArt, SealIcon, Sheet } from '@/components/ui';
+import { ConfirmSheet, SealIcon, Sheet } from '@/components/ui';
 import { activatePremiumToken, joinPremiumWaitlist } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
@@ -69,7 +69,7 @@ export default function Premium() {
       await refresh();
       return r?.codeStatus === 'already_redeemed'
         ? 'Esse código já estava ativo nesta conta.'
-        : 'Premium ativado por 1 mês nesta conta. Selo azul e monetização liberados.';
+        : 'Premium ativado por 1 mês nesta conta. Verificação e monetização liberadas.';
     });
   };
 
@@ -92,11 +92,10 @@ export default function Premium() {
     </Pressable>);
 
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.bg }}>
-    <ScreenHeader title="Premium" subtitle="Selo azul e monetização" />
+    <ScreenHeader title="Premium" subtitle="Verificação e monetização" />
     <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 16, paddingBottom: 48, maxWidth: 560, width: '100%', alignSelf: 'center' }}
       keyboardShouldPersistTaps="handled">
       <View style={{ gap: 8, paddingTop: 4 }}>
-        <ScorpArt/>
         <Text style={{ color: theme.text, fontWeight: '700', fontSize: 24 }}>Scorp Premium</Text>
         <Text style={{ color: theme.muted, lineHeight: 21 }}>
           Premium não se compra no app: entra com um código de acesso de 1 mês
@@ -109,8 +108,8 @@ export default function Premium() {
       </View>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {benefit('selo', <SealIcon color="#1D9BF0" size={26} />, 'Selo azul',
-          'Verificação pessoal ao lado do seu nome em todo o app.',
+        {benefit('selo', <SealIcon color={theme.text} size={26} />, 'Verificação',
+          'Selo ao lado do seu nome em todo o app.',
           () => { setOscixOpen(false); setSealsOpen(true); })}
         {benefit('monetizacao', <BadgeDollarSign size={26} strokeWidth={1.7} color={theme.text} />, 'Monetização',
           'R$ 0,54 por publicação aprovada no Programa de Criadores.',
@@ -150,7 +149,7 @@ export default function Premium() {
         </View>
         <Text style={{ color: theme.muted, lineHeight: 20 }}>
           Sem código? Entre na fila de liberação gratuita e receba 30 dias de
-          Premium com selo azul e monetização.</Text>
+          Premium com verificação e monetização.</Text>
         {whiteBtn('Entrar na fila gratuita', joinQueue, premiumActive)}
       </View>
 

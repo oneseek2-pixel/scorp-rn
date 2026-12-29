@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { AudioLines, BadgeDollarSign, BarChart3, Bookmark, ChevronLeft, ChevronRight, CircleHelp, Clapperboard, FileText, Info, LogOut, Radio, Rows3, Search, UserPlus, UsersRound, Wallet } from 'lucide-react-native';
+import { AudioLines, BadgeDollarSign, BarChart3, Bookmark, ChevronLeft, ChevronRight, CircleHelp, Clapperboard, FileText, Info, LogOut, Radio, Search, UserPlus, UsersRound, Wallet } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/ui';
 import { SETTINGS_META } from '@/components/SettingsSections';
@@ -35,9 +35,6 @@ const MORE:{label:string;sub:string;href:string;Icon?:any;oscix?:boolean}[]=[
   {label:'Contas',sub:'Conta atual, secundária e sair',href:'/contas',Icon:UsersRound},
   {label:'Informações',sub:'Legal, transparência e confiança',href:'/informacoes',Icon:Info},
   {label:'Sobre',sub:'O que é a Scorp e a versão do app',href:'/sobre',Icon:Info},
-  {label:'Timeline',sub:'Suas linhas do tempo',href:'/timelines',Icon:Rows3},
-  {label:'Explorar',sub:'Busca, assuntos e quem seguir',href:'/(tabs)/buscar',Icon:Search},
-  {label:'Espaços',sub:'Salas de áudio ao vivo',href:'/spaces',Icon:AudioLines},
   {label:'Estúdio Criador',sub:'Posts, números e monetização',href:'/creator-studio',Icon:BarChart3},
 ];
 

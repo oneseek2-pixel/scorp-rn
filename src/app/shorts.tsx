@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable,
-  ScrollView, Share, Text, TextInput, View,
+  ScrollView, Share, Text, TextInput, View, useWindowDimensions,
 } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { safeBack, safePushAfterClose } from '@/state/nav';
 import {
-  Bookmark, ChevronLeft, Heart, MessageCircle, Play, Repeat2,
-  Share as ShareIcon, Volume2, VolumeX,
+  Bookmark, ChevronLeft, Heart, Link2, MessageCircle, Play, Repeat2,
+  Share as ShareIcon, User, Volume2, VolumeX,
 } from 'lucide-react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { Image } from 'expo-image';
@@ -54,9 +54,9 @@ function GlassSheet({ visible, onClose, children }: {
 }) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const y = useSharedValue(560);
+  const y = useSharedValue(240);
   useEffect(() => {
-    if (visible) { y.value = 560; y.value = withSpring(0, { damping: 26, stiffness: 260, mass: 0.9 }); setTimeout(()=>{try{y.value=0;}catch{}},450); }
+    if (visible) { y.value = 240; y.value = withSpring(0, { damping: 26, stiffness: 260, mass: 0.9 }); setTimeout(()=>{try{y.value=0;}catch{}},220); }
   }, [visible, y]);
   const anim = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   const close = () => { try { onClose(); } catch {} };
@@ -149,14 +149,14 @@ function ShortPlayerReady({ src, active, playingRef }: {
   );
 }
 
-function ShortItem({ item, height, active, near, onComments }: {
+function ShortItem({ item, height, active, near, onComments, onShare }: {
   item: ShortVideo; height: number; active: boolean; near: boolean;
-  onComments: (item: ShortVideo) => void;
+  onComments: (item: ShortVideo) => void; onShare: (item: ShortVideo) => void;
 }) {
   const { state, refresh, signedIn } = useAppState();
   const insets = useSafeAreaInsets();
   const { heartColor } = useTheme();
-  const likeColor = state.me?.premium ? heartColor : '#E5484D';
+  const likeColor = state.me?.premium ? heartColor : '#FFFFFF'; // curtido branco; colorido so Premium
   const author = item?.author ?? null;
   const authorId = author?.id ?? '';
   const username = author?.username ?? '';
@@ -247,9 +247,8 @@ function ShortItem({ item, height, active, near, onComments }: {
   // Botão da lateral: círculo transparente sobre o vídeo, rótulo embaixo.
   const btn = (icon: React.ReactNode, label: string, onPress: () => void, a11y: string) => (
     <Pressable onPress={() => { try { onPress(); } catch {} }} hitSlop={6} accessibilityLabel={a11y}
-      style={({ pressed }) => ({ alignItems: 'center', gap: 3, width: 56, opacity: pressed ? 0.6 : 1 })}>
-      <View style={{ width: 44, height: 44, borderRadius: 999,
-        backgroundColor: 'rgba(0,0,0,0.32)', alignItems: 'center', justifyContent: 'center' }}>
+      style={({ pressed }) => ({ alignItems: 'center', gap: 2, width: 48, opacity: pressed ? 0.6 : 1 })}>
+      <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
         {icon}
       </View>
       <Text numberOfLines={1} style={{ color: '#fff', fontSize: 11.5, fontWeight: '700',
@@ -341,9 +340,12 @@ function ShortItem({ item, height, active, near, onComments }: {
           : null}
       </View>
       {/* Ações DO LADO: coluna vertical à direita sobre o vídeo, igual ao site */}
+      {/* Acoes numa pill de vidro escuro (sem BlurView no Android:
+          translucido solido legivel sobre qualquer video). */}
       <View pointerEvents="box-none" style={{
-        position: 'absolute', right: 8, bottom: insets.bottom + 20,
-        alignItems: 'center', gap: 12,
+        position: 'absolute', right: 10, bottom: insets.bottom + 20,
+        alignItems: 'center', gap: 14, backgroundColor: 'rgba(18,18,20,0.55)',
+        borderRadius: 999, paddingVertical: 16, paddingHorizontal: 6,
       }}>
         {btn(<MessageCircle size={24} color="#fff" />, String(num(item?.comments) || ''),
           () => { if (item?.id) onComments(item); }, 'Comentários')}
@@ -372,7 +374,7 @@ function ShortItem({ item, height, active, near, onComments }: {
           muted ? 'Sem som' : 'Som', () => setMuted(!muted),
           muted ? 'Ativar som' : 'Silenciar')}
         {btn(<ShareIcon size={23} color="#fff" />, 'Enviar',
-          () => { if (item?.id) safeShare(postShareUrl(item.id)); }, 'Compartilhar')}
+          () => { if (item?.id) onShare(item); }, 'Compartilhar')}
       </View>
     </View>
   );
@@ -390,6 +392,8 @@ export default function Shorts() {
   const [boxH, setBoxH] = useState(0);
   const [index, setIndex] = useState(0);
   const [commentsFor, setCommentsFor] = useState<ShortVideo | null>(null);
+  const [shareFor, setShareFor] = useState<ShortVideo | null>(null);
+  const winH = useWindowDimensions().height;
   const [reply, setReply] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -429,12 +433,13 @@ export default function Shorts() {
       setReply('');
       safeRefresh(true);
     } catch (e: any) {
-      setNotice(typeof e?.message === 'string' ? e.message : 'Não foi possível comentar agora.');
+      setNotice(typeof e?.message === 'string' ? e.message : 'Não foi possível responder agora.');
     } finally { setBusy(false); }
   };
 
+  const effH = boxH > 0 ? boxH : winH;
   return (
-    <View style={{ flex: 1, backgroundColor: '#000' }}
+    <View style={{ flex: 1, backgroundColor: shorts.length ? '#000' : theme.bg }}
       onLayout={(e) => {
         const h = e?.nativeEvent?.layout?.height;
         if (typeof h === 'number' && Number.isFinite(h) && h > 0) setBoxH(h);
@@ -458,11 +463,10 @@ export default function Shorts() {
                 : null}
             </View>
           </View>
-        : boxH > 0
-          ? <FlatList ref={listRef} data={shorts} keyExtractor={(s, i) => s.id ?? String(i)}
+        : <FlatList ref={listRef} data={shorts} keyExtractor={(s, i) => s.id ?? String(i)}
               pagingEnabled showsVerticalScrollIndicator={false}
-              snapToInterval={boxH} decelerationRate="fast"
-              getItemLayout={(_, i) => ({ length: boxH, offset: boxH * i, index: i })}
+              snapToInterval={effH} decelerationRate="fast"
+              getItemLayout={(_, i) => ({ length: effH, offset: effH * i, index: i })}
               initialScrollIndex={Math.min(initialIndex, shorts.length - 1)}
               windowSize={3} initialNumToRender={2} maxToRenderPerBatch={2}
               onViewableItemsChanged={onView}
@@ -470,26 +474,29 @@ export default function Shorts() {
               onScrollToIndexFailed={() => {}}
               renderItem={({ item, index: i }) => (
                 <ShortItem item={item} height={boxH} active={i === index}
-                  near={Math.abs(i - index) <= 1} onComments={setCommentsFor} />
-              )} />
-          : null}
+                  near={Math.abs(i - index) <= 1} onComments={setCommentsFor}
+                  onShare={(it) => { setCommentsFor(null); setShareFor(it); }} />
+              )} />}
       <Pressable onPress={() => { try { safeBack(); } catch {} }} hitSlop={10} accessibilityLabel="Voltar"
-        style={{ position: 'absolute', top: insets.top + 10, left: 16, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 999, padding: 8 }}>
-        <ChevronLeft size={24} color="#fff" />
+        style={{ position: 'absolute', top: insets.top + 10, left: 16,
+          backgroundColor: shorts.length ? 'rgba(0,0,0,0.45)' : theme.surfaceMuted,
+          borderRadius: 999, padding: 8 }}>
+        <ChevronLeft size={24} color={shorts.length ? '#fff' : theme.text} />
       </Pressable>
-      <Text style={{ position: 'absolute', top: insets.top + 18, left: 64, color: '#fff', fontWeight: '700', fontSize: 17 }}>
-        Shorts
+      <Text style={{ position: 'absolute', top: insets.top + 18, left: 64,
+        color: shorts.length ? '#fff' : theme.text, fontWeight: '700', fontSize: 17 }}>
+        Vídeos curtos
       </Text>
 
       {/* Comentários por cima do vídeo, vidro transparente, um modal só */}
       <GlassSheet visible={!!commentsFor} onClose={() => { setCommentsFor(null); setNotice(null); }}>
         <View style={{ gap: 12 }}>
           <Text style={{ color: theme.text, fontWeight: '700', fontSize: 17 }}>
-            Comentários{replies.length ? ` · ${replies.length}` : ''}
+            Respostas{replies.length ? ` · ${replies.length}` : ''}
           </Text>
           {replies.length === 0
             ? <Text style={{ color: theme.muted, lineHeight: 20 }}>
-                Sem comentários ainda. Seja a primeira pessoa a comentar.
+                Sem respostas ainda. Seja a primeira pessoa a responder.
               </Text>
             : replies.map((r) => (
                 <View key={r.id} style={{ flexDirection: 'row', gap: 12 }}>
@@ -517,7 +524,7 @@ export default function Shorts() {
           {notice ? <Text style={{ color: theme.muted, lineHeight: 19 }}>{notice}</Text> : null}
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <Avatar user={state.me ?? null} size={36} />
-            <TextInput value={reply} onChangeText={setReply} placeholder="Comentar…"
+            <TextInput value={reply} onChangeText={setReply} placeholder="Responder…"
               placeholderTextColor={theme.faint} maxLength={280}
               style={{
                 flex: 1, backgroundColor: withAlpha(theme.input, theme.dark ? 0.55 : 0.7), color: theme.text, borderRadius: 999,
@@ -525,7 +532,7 @@ export default function Shorts() {
               }} />
             <Pressable onPress={() => { sendReply().catch(() => {}); }}
               disabled={busy || !reply.trim()}
-              accessibilityLabel="Enviar comentário"
+              accessibilityLabel="Enviar resposta"
               style={{
                 backgroundColor: theme.publish, borderRadius: 999, paddingVertical: 11,
                 paddingHorizontal: 18, opacity: !reply.trim() ? 0.45 : 1,
@@ -545,6 +552,39 @@ export default function Shorts() {
             : null}
         </View>
       </GlassSheet>
+
+      {/* Menu compartilhar preto: folha escura sempre, opcoes reais. */}
+      <Modal visible={!!shareFor} transparent animationType="fade"
+        onRequestClose={() => setShareFor(null)} statusBarTranslucent>
+        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+          <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+              backgroundColor: 'rgba(0,0,0,0.55)' }}
+            onPress={() => setShareFor(null)} accessibilityLabel="Fechar" />
+          <View style={{ backgroundColor: '#101114', borderTopLeftRadius: 24,
+            borderTopRightRadius: 24, paddingHorizontal: 24, paddingTop: 14,
+            paddingBottom: insets.bottom + 24, gap: 4 }}>
+            <View style={{ alignSelf: 'center', width: 42, height: 5, borderRadius: 3,
+              backgroundColor: 'rgba(255,255,255,0.35)', marginBottom: 12 }} />
+            <Text style={{ color: '#A3A3A3', fontWeight: '700', fontSize: 13, paddingBottom: 8 }}>
+              Compartilhar vídeo</Text>
+            {[
+              { Icon: ShareIcon, label: 'Enviar para…', fn: () => { if (shareFor?.id) safeShare(postShareUrl(shareFor.id)); } },
+              { Icon: Link2, label: 'Copiar link do vídeo', fn: () => { if (shareFor?.id) safeShare(postShareUrl(shareFor.id)); } },
+              { Icon: MessageCircle, label: 'Ver respostas', fn: () => { const it = shareFor; setShareFor(null); if (it) setTimeout(() => setCommentsFor(it), 180); } },
+              { Icon: User, label: shareFor?.author?.username ? `Ver perfil de @${shareFor.author.username}` : 'Ver perfil',
+                fn: () => { const u = shareFor?.author?.username; setShareFor(null);
+                  if (u) safePushAfterClose(`/perfil/${encodeURIComponent(u)}`); } },
+            ].map(({ Icon, label, fn }) => (
+              <Pressable key={label} accessibilityRole="button" accessibilityLabel={label}
+                onPress={() => { if (label !== 'Ver respostas' && !label.startsWith('Ver perfil')) setShareFor(null); fn(); }}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16,
+                  paddingVertical: 14, opacity: pressed ? 0.6 : 1 })}>
+                <Icon size={22} color="#FFFFFF" />
+                <Text style={{ color: '#FFFFFF', fontWeight: '600', fontSize: 16 }}>{label}</Text>
+              </Pressable>))}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }

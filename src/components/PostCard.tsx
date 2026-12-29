@@ -51,9 +51,9 @@ function withAlpha(color:string,alpha:number):string{
 function GlassSheet({visible,onClose,children}:
   {visible:boolean;onClose:()=>void;children:React.ReactNode}){
   const {theme}=useTheme(); const insets=useSafeAreaInsets();
-  const y=useSharedValue(560);
-  React.useEffect(()=>{ if(visible){ y.value=560;
-    y.value=withSpring(0,{damping:30,stiffness:340,mass:0.85}); setTimeout(()=>{try{y.value=0;}catch{}},450); } },[visible,y]);
+  const y=useSharedValue(240);
+  React.useEffect(()=>{ if(visible){ y.value=240;
+    y.value=withSpring(0,{damping:30,stiffness:340,mass:0.85}); setTimeout(()=>{try{y.value=0;}catch{}},220); } },[visible,y]);
   const anim=useAnimatedStyle(()=>({transform:[{translateY:y.value}]}));
   const close=()=>{ try{ onClose(); }catch{} };
   const mounted=useModalMounted(visible); if(!mounted) return null;
@@ -192,7 +192,14 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
           {!isArticle(post)?<>{(()=>{ const vl=!post.videoUrl?videoLinkOf(post.text??''):null;
             const shownText=vl?(post.text??'').replace(vl.url,'').replace(/\n{3,}/g,'\n\n').trim():(post.text??'');
             return <>
-          {shownText?<Text style={{color:theme.text,fontSize:16,lineHeight:24}} onPress={openPost}>
+          {shownText&&shownText.includes('```')?<View style={{gap:8}}>{shownText.split('```').map((seg,i)=>
+            i%2===1
+              ?<View key={i} style={{backgroundColor:theme.surface,borderRadius:12,padding:14}}>
+                <Text style={{color:theme.text,fontSize:13.5,lineHeight:19,fontFamily:'monospace'}}>
+                  {seg.replace(/^\n|\n$/g,'')}</Text></View>
+              :seg.trim()?<Text key={i} style={{color:theme.text,fontSize:16,lineHeight:24}} onPress={openPost}>{seg.trim()}</Text>:null)}
+          </View>:null}
+          {shownText&&!shownText.includes('```')?<Text style={{color:theme.text,fontSize:16,lineHeight:24}} onPress={openPost}>
             {shownText.split(/(#[\p{L}0-9_]+|@[A-Za-z0-9_]+)/gu).map((part,i)=>part.startsWith('@')
               ?<Text key={i} style={{color:theme.accent,fontWeight:'700'}}
                   onPress={()=>safePush(`/perfil/${encodeURIComponent(part.slice(1))}`)}>{part}</Text>
@@ -271,6 +278,10 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
     <GlassSheet visible={!!modal} onClose={()=>{ setModal(null); setConfirm(null); }}>
       {modal==='menu'?<View style={{gap:4}}>
         <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>Opções do post · @{post.author?.username??''}</Text>
+        {opt(<MessageCircle size={21} color={theme.text}/>,'Abrir post e respostas',async()=>{
+          if(post?.id) safePushAfterClose(`/post/${encodeURIComponent(post.id)}`); return ''; })}
+        {opt(<ShareIcon size={21} color={theme.text}/>,'Compartilhar',async()=>{
+          if(post?.id) safeShare(postShareUrl(post.id)); return ''; })}
         {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
         {opt(<Bookmark size={21} color={theme.text}/>,saved?'Remover dos salvos':'Salvar',async()=>{ await doSave(); return saved?'Removido dos salvos.':'Salvo em Salvos.'; })}
         {opt(<Link2 size={21} color={theme.text}/>,'Copiar link do post',async()=>{

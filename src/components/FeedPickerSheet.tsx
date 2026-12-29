@@ -77,7 +77,7 @@ export function FeedPickerSheet({ visible, active, extraTabs, onClose, onPick, o
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<'feed' | 'add'>('feed');
-  const [y] = useState(() => new Animated.Value(560));
+  const [y] = useState(() => new Animated.Value(240));
 
   const safe = (fn: () => void) => { try { fn(); } catch {} };
   const extras = Array.isArray(extraTabs) ? extraTabs : [];
@@ -88,10 +88,10 @@ export function FeedPickerSheet({ visible, active, extraTabs, onClose, onPick, o
   useEffect(() => {
     if (visible) {
       const anim = Animated.spring(y, { toValue: 0, damping: 26, stiffness: 260, mass: 0.9, useNativeDriver: true });
-      anim.start();
-      return () => anim.stop();
+      anim.start(); const t=setTimeout(()=>y.setValue(0),220);
+      return () => { anim.stop(); clearTimeout(t); };
     }
-    y.setValue(560);
+    y.setValue(240);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reseta ao fechar
     setMode('feed');
     return undefined;

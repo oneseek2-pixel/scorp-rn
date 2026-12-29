@@ -69,10 +69,28 @@ export default function Home() {
   const followIds = state.me ? (state.followEdges[state.me.id] ?? []) : [];
   const liveSpaces = state.spaces.filter(s => s.status === 'live' && !!s.hostId &&
     (s.hostId === state.me?.id || followIds.includes(s.hostId)));
+  const liveStudio = state.liveStudio ?? {};
   const posts = useMemo(() => {
     const base = cat === 'seguindo' ? state.followingPosts : state.posts;
     return base.filter(p => postInFeed(p, cat));
   }, [cat, state.posts, state.followingPosts]);
+
+  // "Mostrar N posts": post novo que chega com o feed rolado nao empurra
+  // a leitura nem recarrega a lista — fica atras da pill ate tocar.
+  // No topo, entra direto. Objetos exibidos sao sempre os frescos do
+  // servidor (like/contador atualizam), so a lista de ids congela.
+  const [snapshotIds, setSnapshotIds] = useState<string[] | null>(null);
+  const [atTop, setAtTop] = useState(true);
+  const newCount = snapshotIds && snapshotIds.length
+    ? posts.filter(p => !snapshotIds.includes(p.id)).length : 0;
+  const shownPosts = snapshotIds && snapshotIds.length
+    ? posts.filter(p => snapshotIds.includes(p.id)) : posts;
+  // Ajuste durante o render (padrao React): primeira carga e chegada
+  // no topo atualizam o snapshot sem efeito nem render extra visivel.
+  if (posts.length && (!snapshotIds || !snapshotIds.length || (atTop && newCount > 0))) {
+    setSnapshotIds(posts.map(p => p.id));
+  }
+  const showNew = () => { setSnapshotIds(posts.map(p => p.id)); scrollTop(); };
 
   const emptyTitle = cat === 'feed' ? 'Nada por aqui ainda'
     : cat === 'seguindo' ? 'Você ainda não segue ninguém por aqui'
@@ -102,6 +120,19 @@ export default function Home() {
         <Bell size={25} color={theme.text} />
       </Pressable>
     </View>
+    {liveStudio.isLive ? <Pressable onPress={() => router.push('/ao-vivo' as any)}
+        accessibilityRole="button" accessibilityLabel="Abrir live"
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: spacing.lg,
+          marginTop: 8, backgroundColor: '#101114', borderRadius: 18,
+          paddingHorizontal: 16, paddingVertical: 14 }}>
+        <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: '#E5484D' }} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ color: '#E5484D', fontWeight: '800', fontSize: 12.5 }}>AO VIVO AGORA</Text>
+          <Text numberOfLines={1} style={{ color: '#FFFFFF', fontWeight: '600', fontSize: 15 }}>
+            {liveStudio.title || 'Live na Scorp'}</Text>
+        </View>
+        <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13.5 }}>Entrar</Text>
+      </Pressable> : null}
     {liveSpaces.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}
       contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingVertical: 12, gap: 8 }}>
       {liveSpaces.slice(0, 5).map(s => {
@@ -122,16 +153,29 @@ export default function Home() {
     {fromCache ? <Text style={{ color: theme.faint, textAlign: 'center', padding: 8, fontSize: 12 }}>Mostrando a última leitura salva — a Scorp não respondeu agora.</Text> : null}
     {(loading || error) && posts.length === 0 ? <><SkeletonPosts />
       {error && !loading ? <Pressable onPress={() => refresh()} style={{ padding: 16 }}><Text style={{ color: theme.muted, textAlign: 'center', fontSize: 13 }}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable> : null}</>
-      : <FlatList ref={listRef} data={posts} keyExtractor={p => p.id} contentContainerStyle={{ paddingBottom: 140 }}
+      : <FlatList ref={listRef} data={shownPosts} keyExtractor={p => p.id} contentContainerStyle={{ paddingBottom: 140 }}
         windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
         scrollEventThrottle={16}
-        onScroll={e => reportFeedScroll(e.nativeEvent.contentOffset.y)}
+        onScroll={e => { const y = e.nativeEvent.contentOffset.y;
+          reportFeedScroll(y); setAtTop(y < 80); }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => refresh()} tintColor={theme.muted} />}
         renderItem={({ item }) => <PostCard post={item} onActionError={setNotice} feed />}
         ListEmptyComponent={<EmptyState title={emptyTitle} body={emptyBody} />} />}
+    {newCount > 0 && !atTop ? <View pointerEvents="box-none"
+      style={{ position: 'absolute', top: 66, left: 0, right: 0, alignItems: 'center', zIndex: 20 }}>
+      <Pressable onPress={showNew} accessibilityRole="button"
+        accessibilityLabel={`Mostrar ${newCount} ${newCount === 1 ? 'post novo' : 'posts novos'}`}
+        style={({ pressed }) => ({ backgroundColor: theme.publish, borderRadius: 999,
+          paddingHorizontal: 18, paddingVertical: 10, opacity: pressed ? 0.8 : 1,
+          elevation: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8,
+          shadowOffset: { width: 0, height: 3 } })}>
+        <Text style={{ color: theme.publishText, fontWeight: '700', fontSize: 14 }}>
+          Mostrar {newCount} {newCount === 1 ? 'post' : 'posts'}</Text>
+      </Pressable>
+    </View> : null}
     <FeedPickerSheet visible={picker} active={cat} extraTabs={extraTabs}
       onClose={() => setPicker(false)}
-      onPick={c => { setPicker(false); setCat(c); requestAnimationFrame(scrollTop); }}
+      onPick={c => { setPicker(false); setCat(c); setSnapshotIds(null); setAtTop(true); requestAnimationFrame(scrollTop); }}
       onToggleExtra={toggleExtra}
       onOpenRoute={route => { setPicker(false); safePushAfterClose(route); }}
       onTop={() => { setPicker(false); scrollTop(); }} />

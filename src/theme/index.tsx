@@ -25,7 +25,7 @@ export const ACCENTS: { key: AccentName; label: string; color: string }[] = [
   { key: 'laranja', label: 'Laranja', color: '#FF7A00' },
   { key: 'verde', label: 'Verde', color: '#00BA7C' },
 ];
-export const accentColor = (n: AccentName) => ACCENTS.find(a => a.key === n)?.color ?? '#1D9BF0';
+export const accentColor = (n: AccentName) => ACCENTS.find(a => a.key === n)?.color ?? '';
 /** Coração padrão (sem Premium e opção "Padrão" do Premium). */
 export const HEART_DEFAULT = '#E5484D';
 export const HEART_COLORS: { key: HeartColorName; label: string; color: string }[] = [
@@ -51,10 +51,10 @@ export const themes: Record<ThemeName, Theme> = {
   // Preto #000 modal #141518; Branco #fff elevado #f7f9fa. Botao primario
   // BRANCO texto escuro nos escuros, PRETO texto branco no Branco (sem azul).
   cinza: { name:'preto', dark:true, bg:'#000000', surface:'#101114', surfaceMuted:'#1E2023', modal:'#141518', text:'#FFFFFF', muted:'#A3A3A3', faint:'#737373', border:'#262626', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#141414', skeleton:'#1A1A1A', overlay:'rgba(0,0,0,0.55)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#141414', accent:'#FFFFFF' }, // legado = Preto
-  preto: { name:'preto', dark:true, bg:'#000000', surface:'#101114', surfaceMuted:'#1E2023', modal:'#141518', text:'#FFFFFF', muted:'#A3A3A3', faint:'#737373', border:'#262626', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#141414', skeleton:'#1A1A1A', overlay:'rgba(0,0,0,0.55)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#141414', accent:'#1D9BF0' },
-  branco: { name:'branco', dark:false, bg:'#FFFFFF', surface:'#F7F9FA', surfaceMuted:'#E9EEF1', modal:'#FFFFFF', text:'#0F1419', muted:'#536471', faint:'#8A9099', border:'#EFF3F4', button:'#0F1419', buttonText:'#FFFFFF', publish:'#0F1419', publishText:'#FFFFFF', input:'#EFF3F4', skeleton:'#EBEBEB', overlay:'rgba(0,0,0,0.38)', danger:'#C62F3B', human:'#9333EA', tabIndicator:'#0F1419', logo:'#0F1419', verifiedBlue:'#1D9BF0', bannerEmpty:'#EFF3F4', accent:'#1D9BF0' },
+  preto: { name:'preto', dark:true, bg:'#000000', surface:'#101114', surfaceMuted:'#1E2023', modal:'#141518', text:'#FFFFFF', muted:'#A3A3A3', faint:'#737373', border:'#262626', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#141414', skeleton:'#1A1A1A', overlay:'rgba(0,0,0,0.55)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#141414', accent:'#FFFFFF' },
+  branco: { name:'branco', dark:false, bg:'#FFFFFF', surface:'#F7F9FA', surfaceMuted:'#E9EEF1', modal:'#FFFFFF', text:'#0F1419', muted:'#536471', faint:'#8A9099', border:'#EFF3F4', button:'#0F1419', buttonText:'#FFFFFF', publish:'#0F1419', publishText:'#FFFFFF', input:'#EFF3F4', skeleton:'#EBEBEB', overlay:'rgba(0,0,0,0.38)', danger:'#C62F3B', human:'#9333EA', tabIndicator:'#0F1419', logo:'#0F1419', verifiedBlue:'#1D9BF0', bannerEmpty:'#EFF3F4', accent:'#0F1419' },
   // legado: 'escuro' antigo = Preto de verdade
-  escuro: { name:'escuro', dark:true, bg:'#000000', surface:'#101114', surfaceMuted:'#1E2023', modal:'#141518', text:'#FFFFFF', muted:'#A3A3A3', faint:'#737373', border:'#262626', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#141414', skeleton:'#1A1A1A', overlay:'rgba(0,0,0,0.55)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#141414', accent:'#1D9BF0' },
+  escuro: { name:'escuro', dark:true, bg:'#000000', surface:'#101114', surfaceMuted:'#1E2023', modal:'#141518', text:'#FFFFFF', muted:'#A3A3A3', faint:'#737373', border:'#262626', button:'#FFFFFF', buttonText:'#000000', publish:'#FFFFFF', publishText:'#000000', input:'#141414', skeleton:'#1A1A1A', overlay:'rgba(0,0,0,0.55)', danger:'#E5484D', human:'#A855F7', tabIndicator:'#FFFFFF', logo:'#FFFFFF', verifiedBlue:'#1D9BF0', bannerEmpty:'#141414', accent:'#FFFFFF' },
 };
 /** Escala única de espaçamento (sistema visual do Italo): só 4/8/12/16/24/32. */
 export const spacing = { xs:4, sm:8, md:12, lg:16, xl:24, xxl:32 } as const;

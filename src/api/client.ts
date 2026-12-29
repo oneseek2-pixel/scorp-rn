@@ -285,13 +285,20 @@ export function normalizeState(raw:any):ScorpState{
       messages:objs(c.messages).map((m:any)=>({id:String(m.id??''),senderId:str(m.senderId),text:String(m.text??''),createdAt:str(m.createdAt)})).filter(m=>m.id)})).filter(c=>c.id)),
     lists:dedupe(objs(raw.lists).map((c:any)=>({id:String(c.id??''),name:str(c.name)??'Lista',description:str(c.description),
       ownerId:str(c.ownerId),memberIds:ids(c.memberIds??c.members),pinned:!!c.pinned})).filter(c=>c.id)),
-    drafts:objs(raw.drafts).map((d:any)=>({id:String(d.id??''),text:String(d.text??d.content??''),createdAt:str(d.createdAt)})).filter(d=>d.id),
-    scheduledPosts:objs(raw.scheduledPosts).map((d:any)=>({id:String(d.id??''),text:String(d.text??d.content??''),createdAt:str(d.createdAt),scheduledAt:str(d.scheduledAt)})).filter(d=>d.id),
+    drafts:objs(raw.drafts).filter((d:any)=>!d.deleted).map((d:any)=>({id:String(d.id??''),text:String(d.text??d.content??''),createdAt:str(d.createdAt)})).filter(d=>d.id),
+    scheduledPosts:objs(raw.scheduledPosts).filter((d:any)=>!d.deleted).map((d:any)=>({id:String(d.id??''),text:String(d.text??d.content??''),createdAt:str(d.createdAt),scheduledAt:str(d.scheduledAt)})).filter(d=>d.id),
     settings:(raw.settings&&typeof raw.settings==='object')?raw.settings:{},
     creatorSubscriptions:arr(raw.creatorSubscriptions), creatorTips:arr(raw.creatorTips),
     creatorPayouts:arr(raw.creatorPayouts), bookmarkFolders:arr(raw.bookmarkFolders),
     recentSearches:arr(raw.recentSearches).map(String).filter(Boolean),
-    liveStudio:(raw.liveStudio&&typeof raw.liveStudio==='object')?raw.liveStudio:{} };
+    liveStudio:(()=>{ const ls=raw.liveStudio;
+      if(!ls||typeof ls!=='object') return {};
+      if(typeof ls.isLive==='boolean') return ls; // formato plano
+      // servidor guarda por usuario: {userId:{isLive,title,spaceId,...}}
+      const live=Object.entries(ls).find(([,v]:any)=>v&&typeof v==='object'&&v.isLive);
+      if(live) return {...(live[1] as any),hostId:live[0]};
+      const mine=meId?ls[meId]:undefined;
+      return mine&&typeof mine==='object'?{...mine,hostId:meId}:{}; })() };
 }
 
 export async function loadCachedState():Promise<ScorpState|null>{
@@ -343,12 +350,14 @@ export async function fetchUserByHandle(handle:string):Promise<User|null>{
 }
 /** Mutação no modelo do site: sincroniza só o que mudou via POST /api/sync. */
 async function syncCollections(patch:Record<string,any>){
+  bumpMutation(); // refresh iniciado antes nao sobrescreve a mutacao
   if(!lastRawState) await fetchState();
   const body={actorUserId:myId(),...(baseUpdatedAt?{__baseUpdatedAt:baseUpdatedAt}:{}),...patch};
   const res:any=await apiFetch(ENDPOINTS.sync,{method:'POST',body:JSON.stringify(body)});
   noteBase(res);
   if(res?.state){ lastRawState={...res.state,me:lastRawState?.me,currentUserId:myId()||res.state.currentUserId};
     saveCache(lastRawState); }
+  bumpMutation();
   return res;
 }
 export async function login(identifier:string,password:string){
@@ -559,6 +568,7 @@ export async function toggleBlockUser(userId:string):Promise<boolean>{
   await putStatePatch({blockedUserIds:next}); return !has;
 }
 async function putStatePatch(patch:Record<string,any>){
+  bumpMutation();
   if(!lastRawState) await fetchState();
   const body={...lastRawState,...patch};
   const res:any=await apiFetch('/api/state',{method:'PUT',body:JSON.stringify(body)});
@@ -659,8 +669,11 @@ export async function saveDraft(text:string,scheduledAt?:string){
   await syncCollections(scheduledAt?{scheduledPosts:[d]}:{drafts:[d]}); return d.id;
 }
 export async function deleteDraft(id:string,scheduled=false){
+  // Servidor nao apaga item de colecao via sync/PUT (merge por id):
+  // tumulo deleted:true e o cliente filtra. PUT do estado inteiro
+  // alem de nao apagar, revertia mudancas recentes.
   const key=scheduled?'scheduledPosts':'drafts';
-  await putStatePatch({[key]:arr(lastRawState?.[key]).filter((d:any)=>String(d.id)!==id)});
+  await syncCollections({[key]:[{id,deleted:true}]});
 }
 export async function setSecondaryAccount(userId:string|null){
   const me=myId(); const raw=arr(lastRawState?.users).find((u:any)=>String(u.id)===me);
@@ -689,7 +702,9 @@ export async function lgpdRequest(kind:string){
     status:'protocolado',createdAt:new Date().toISOString()}]});
 }
 export async function setLiveStudio(patch:Record<string,any>){
-  await syncCollections({liveStudio:{...(lastRawState?.liveStudio??{}),...patch}});
+  // servidor guarda liveStudio por usuario a partir do patch plano;
+  // espalhar o mapa cru aqui corrompia o formato.
+  await syncCollections({liveStudio:patch});
 }
 export const postShareUrl=(id:string)=>`https://scorp-teste.pages.dev/#post/${id}`;
 

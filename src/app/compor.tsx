@@ -4,11 +4,11 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { safeBack } from '@/state/nav';
-import { BarChart3, CalendarClock, Clapperboard, FileText, ImagePlus, MapPin, Users, X } from 'lucide-react-native';
+import { BarChart3, CalendarClock, Clapperboard, Code2, FileText, ImagePlus, MapPin, Users, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Avatar } from '@/components/ui';
+import { Avatar, Sheet } from '@/components/ui';
 import { FeedVideo } from '@/components/FeedVideo';
-import { createPost, saveDraft, uploadMedia } from '@/api/client';
+import { createPost, deleteDraft, saveDraft, uploadMedia } from '@/api/client';
 import type { PostMedia } from '@/api/types';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
@@ -16,11 +16,12 @@ import { radius, spacing, useTheme } from '@/theme';
 interface Picked { uri:string; type:'image'|'video'; mimeType:string; fileName:string; }
 export default function Compor(){
   const {theme}=useTheme(); const {state,refresh,signedIn}=useAppState();
-  const params=useLocalSearchParams<{quote?:string;communityId?:string}>();
+  const params=useLocalSearchParams<{quote?:string;communityId?:string;draftId?:string;draftText?:string}>();
   const quoted=params.quote?state.allPosts.find(x=>x.id===params.quote):undefined;
   const [pollOn,setPollOn]=useState(false); const [pollOpts,setPollOpts]=useState(['','']);
   const [coAuthors,setCoAuthors]=useState<string[]>([]); const [location,setLocation]=useState('');
-  const [text,setText]=useState(''); const [busy,setBusy]=useState(false);
+  const [text,setText]=useState(params.draftText??''); const [busy,setBusy]=useState(false);
+  const [discardOpen,setDiscardOpen]=useState(false);
   const [error,setError]=useState<string|null>(null); const [media,setMedia]=useState<Picked|null>(null);
   const [communityId,setCommunityId]=useState<string|null>(params.communityId??null);
   const [audience,setAudience]=useState<'everyone'|'closeFriends'>('everyone');
@@ -38,8 +39,12 @@ export default function Compor(){
     setError(null);
     }catch{ setError('Não foi possível abrir a galeria agora.'); }
   };
+  const dirty=!!(text.trim()||media||pollOn||location.trim());
+  const close=()=>{ if(dirty&&!busy) setDiscardOpen(true); else safeBack(); };
   const publish=async()=>{
     if(!signedIn) return setError('Entre na sua conta para publicar.');
+    if(pollOn&&pollOpts.map(o=>o.trim()).filter(Boolean).length<2)
+      return setError('A enquete precisa de pelo menos 2 opções preenchidas.');
     if(!text.trim()&&!media) return;
     setBusy(true); setError(null);
     try{
@@ -49,13 +54,14 @@ export default function Compor(){
       await createPost(text.trim(),{media:uploaded,communityId:communityId??undefined,audience,
         quotePostId:quoted?.id,coAuthorIds:coAuthors,location:location.trim()||undefined,
         pollOptions:pollOn?pollOpts.map(o=>o.trim()).filter(Boolean):undefined});
+      if(params.draftId) await deleteDraft(params.draftId).catch(()=>{});
       await refresh(); safeBack();
     }catch(e:any){ setError(e?.message??'Não foi possível publicar agora. Seu texto continua aqui.'); }
     finally{ setBusy(false); }
   };
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',padding:spacing.lg}}>
-      <Pressable onPress={()=>safeBack()} hitSlop={10}><X size={26} color={theme.text}/></Pressable>
+      <Pressable onPress={close} hitSlop={10} accessibilityLabel="Fechar composer"><X size={26} color={theme.text}/></Pressable>
       <Pressable onPress={publish} disabled={busy||(!text.trim()&&!media)}
         style={{backgroundColor:theme.publish,borderRadius:radius.pill,paddingVertical:8,paddingHorizontal:24,opacity:!text.trim()&&!media?0.45:1}}>
         {busy?<ActivityIndicator color={theme.publishText}/>:<Text style={{color:theme.publishText,fontWeight:'800'}}>Publicar</Text>}
@@ -71,9 +77,14 @@ export default function Compor(){
       <Text style={{color:theme.muted,fontSize:13,fontWeight:'700'}}>Citando @{quoted.author.username}</Text>
       <Text style={{color:theme.text,lineHeight:20}} numberOfLines={3}>{quoted.text}</Text></View>:null}
     {pollOn?<View style={{paddingHorizontal:spacing.lg,paddingTop:12,gap:8}}>
-      {pollOpts.map((o,i)=><TextInput key={i} value={o} placeholder={`Opção ${i+1}`}
-        onChangeText={v=>setPollOpts(pollOpts.map((x,j)=>j===i?v:x))} placeholderTextColor={theme.faint}
-        style={{backgroundColor:theme.input,color:theme.text,borderRadius:12,paddingHorizontal:16,height:46,fontSize:15}}/>)}
+      {pollOpts.map((o,i)=><View key={i} style={{flexDirection:'row',gap:8,alignItems:'center'}}>
+        <TextInput value={o} placeholder={`Opção ${i+1}`} maxLength={60}
+          onChangeText={v=>setPollOpts(pollOpts.map((x,j)=>j===i?v:x))} placeholderTextColor={theme.faint}
+          style={{flex:1,backgroundColor:theme.input,color:theme.text,borderRadius:12,paddingHorizontal:16,height:46,fontSize:15}}/>
+        {pollOpts.length>2?<Pressable hitSlop={8} accessibilityLabel={`Remover opção ${i+1}`}
+          onPress={()=>setPollOpts(pollOpts.filter((_,j)=>j!==i))}>
+          <X size={19} color={theme.muted}/></Pressable>:null}
+      </View>)}
       {pollOpts.length<4?<Pressable onPress={()=>setPollOpts([...pollOpts,''])}>
         <Text style={{color:theme.text,fontWeight:'700'}}>Adicionar opção</Text></Pressable>:null}
     </View>:null}
@@ -90,6 +101,9 @@ export default function Compor(){
       <Pressable onPress={()=>pick('video')} hitSlop={8} accessibilityLabel="Anexar vídeo curto"><Clapperboard size={24} color={theme.text}/></Pressable>
       <Pressable onPress={()=>setPollOn(!pollOn)} hitSlop={8} accessibilityLabel="Adicionar enquete">
         <BarChart3 size={24} color={pollOn?theme.text:theme.muted}/></Pressable>
+      <Pressable hitSlop={8} accessibilityLabel="Inserir código"
+        onPress={()=>setText(v=>(v?v.replace(/\s+$/,'')+'\n\n':'')+'```\n\n```')}>
+        <Code2 size={24} color={theme.text}/></Pressable>
       <Pressable onPress={()=>router.push('/artigo-editor' as any)} hitSlop={8} accessibilityLabel="Escrever artigo">
         <FileText size={24} color={theme.text}/></Pressable>
       <Text style={{flex:1,color:theme.faint,textAlign:'right'}}>{text.length}/280</Text>
@@ -138,5 +152,32 @@ export default function Compor(){
       Vídeos publicados aparecem em Vídeos curtos, em tela cheia.</Text>:null}
     {error?<Text style={{color:theme.danger,padding:spacing.xl,lineHeight:20}}>{error}</Text>:null}
     </ScrollView>
+    {/* Descartar post: salvar rascunho de verdade ou descartar. */}
+    <Sheet visible={discardOpen} onClose={()=>setDiscardOpen(false)}>
+      <View style={{gap:12}}>
+        <Text style={{color:theme.text,fontWeight:'700',fontSize:19}}>Descartar post?</Text>
+        <Text style={{color:theme.muted,lineHeight:20}}>
+          Você escreveu algo. Salve como rascunho para continuar depois, ou descarte.</Text>
+        <Pressable disabled={busy||!text.trim()} accessibilityRole="button"
+          onPress={async()=>{ setBusy(true);
+            try{ await saveDraft(text.trim()); await refresh(true);
+              setDiscardOpen(false); safeBack(); }
+            catch(e:any){ setDiscardOpen(false);
+              setError(e?.message??'Não foi possível salvar o rascunho.'); }
+            finally{ setBusy(false); } }}
+          style={{backgroundColor:theme.publish,borderRadius:radius.pill,height:50,
+            alignItems:'center',justifyContent:'center',opacity:!text.trim()?0.45:1}}>
+          <Text style={{color:theme.publishText,fontWeight:'700',fontSize:15}}>Salvar rascunho</Text>
+        </Pressable>
+        <Pressable disabled={busy} accessibilityRole="button"
+          onPress={()=>{ setDiscardOpen(false); safeBack(); }}
+          style={{backgroundColor:theme.surfaceMuted,borderRadius:radius.pill,height:50,
+            alignItems:'center',justifyContent:'center'}}>
+          <Text style={{color:theme.danger,fontWeight:'700',fontSize:15}}>Descartar</Text>
+        </Pressable>
+        <Pressable onPress={()=>setDiscardOpen(false)} style={{alignItems:'center',paddingVertical:6}}>
+          <Text style={{color:theme.muted,fontWeight:'700'}}>Continuar escrevendo</Text></Pressable>
+      </View>
+    </Sheet>
   </SafeAreaView>;
 }

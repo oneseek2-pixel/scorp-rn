@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { Check, Hand, LogOut, Mic, MicOff, Plus, Share as ShareIcon, X } from 'lucide-react-native';
+import { ArrowUp, Check, Hand, LogOut, Mic, MicOff, Plus, Share as ShareIcon, X } from 'lucide-react-native';
 import { Image } from 'expo-image';
-import { approveSpeaker, endSpace, joinSpace, leaveSpace, removeSharedPost, requestToSpeak, sharePostToSpace } from '@/api/client';
+import { approveSpeaker, endSpace, joinSpace, leaveSpace, removeSharedPost, requestToSpeak, sendSpaceMessage, sharePostToSpace } from '@/api/client';
 import type { User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
@@ -29,8 +29,8 @@ function withAlpha(color: string, alpha: number): string {
 function GlassSheet({ visible=true, onClose, children }: { visible?: boolean; onClose: () => void; children: React.ReactNode }) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const y = useSharedValue(560);
-  useEffect(() => { y.value = withSpring(0, { damping: 26, stiffness: 260, mass: 0.9 }); setTimeout(()=>{try{y.value=0;}catch{}},450); }, [y]);
+  const y = useSharedValue(240);
+  useEffect(() => { y.value = withSpring(0, { damping: 26, stiffness: 260, mass: 0.9 }); setTimeout(()=>{try{y.value=0;}catch{}},220); }, [y]);
   const anim = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   const close = () => { try { onClose(); } catch {} };
   const mounted = useModalMounted(visible); if (!mounted) return null;
@@ -65,6 +65,7 @@ export function SpaceSheet({spaceId,onClose}:{spaceId:string|null;onClose:()=>vo
   const [muted,setMuted]=useState(true);
   const [mode,setMode]=useState<'main'|'picker'|'confirmEnd'>('main');
   const [busy,setBusy]=useState(false);
+  const [chatText,setChatText]=useState(''); const [sendingChat,setSendingChat]=useState(false);
   const [seenSpaceId,setSeenSpaceId]=useState(spaceId);
   if(seenSpaceId!==spaceId){ setSeenSpaceId(spaceId); setMode('main'); }
   const safeRefresh=()=>{ try{ refresh(true).catch(()=>{}); }catch{} };
@@ -198,6 +199,37 @@ export function SpaceSheet({spaceId,onClose}:{spaceId:string|null;onClose:()=>vo
         </View>; })
         :<Text style={{color:theme.muted,textAlign:'center',padding:12}}>
           Nenhum post na sala ainda. Toque em Enviar post para compartilhar um aqui.</Text>}
+      {/* Chat da live embaixo: mensagens reais da sala (servidor). */}
+      <SectionLabel>CHAT DA LIVE</SectionLabel>
+      {(space.messages??[]).length
+        ? [...(space.messages??[])].sort((a,b)=>(Date.parse(a.createdAt??'')||0)-(Date.parse(b.createdAt??'')||0))
+            .slice(-30).map(m=>{ const u=byId(m.senderId);
+              return <View key={m.id} style={{flexDirection:'row',gap:10,alignItems:'flex-start',paddingVertical:6}}>
+                <Avatar user={u??null} size={30}/>
+                <View style={{flex:1,minWidth:0}}>
+                  <Text style={{color:theme.muted,fontSize:12.5,fontWeight:'700'}}>{u?.name??'Scorp'}{u?.username?` · @${u.username}`:''}</Text>
+                  <Text style={{color:theme.text,lineHeight:19}}>{m.text}</Text>
+                </View></View>; })
+        :<Text style={{color:theme.muted,lineHeight:19}}>Nenhuma mensagem ainda. Escreva a primeira aqui embaixo.</Text>}
+      {live&&signedIn?<View style={{flexDirection:'row',gap:10,alignItems:'center',paddingTop:10}}>
+        <Avatar user={state.me??null} size={34}/>
+        <TextInput value={chatText} onChangeText={setChatText} placeholder="Mensagem na live…"
+          placeholderTextColor={theme.faint} maxLength={280}
+          onSubmitEditing={()=>{ if(chatText.trim()&&!sendingChat){ setSendingChat(true);
+            sendSpaceMessage(space.id,chatText.trim()).then(()=>{ setChatText(''); safeRefresh(); })
+              .catch((e:any)=>setNotice(e?.message??'Não foi possível enviar.'))
+              .finally(()=>setSendingChat(false)); } }}
+          style={{flex:1,backgroundColor:theme.input,color:theme.text,borderRadius:999,
+            paddingHorizontal:16,paddingVertical:11,fontSize:15}}/>
+        <Pressable disabled={!chatText.trim()||sendingChat} accessibilityLabel="Enviar mensagem na live"
+          onPress={()=>{ if(!chatText.trim()||sendingChat) return; setSendingChat(true);
+            sendSpaceMessage(space.id,chatText.trim()).then(()=>{ setChatText(''); safeRefresh(); })
+              .catch((e:any)=>setNotice(e?.message??'Não foi possível enviar.'))
+              .finally(()=>setSendingChat(false)); }}
+          style={{backgroundColor:theme.publish,borderRadius:999,width:42,height:42,
+            alignItems:'center',justifyContent:'center',opacity:!chatText.trim()?0.45:1}}>
+          <ArrowUp size={20} color={theme.publishText}/></Pressable>
+      </View>:null}
     </View>
     :mode==='picker'?<View style={{gap:4}}>
       <Text style={{color:theme.text,fontWeight:'800',fontSize:19,paddingBottom:4}}>Enviar post para a sala</Text>
