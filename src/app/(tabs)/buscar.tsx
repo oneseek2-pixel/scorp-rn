@@ -72,7 +72,7 @@ export default function Buscar(){
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:4}}>
       <Avatar user={state.me} size={32} onPress={()=>safePush('/menu')}/>
-      <View style={{flex:1,flexDirection:'row',alignItems:'center',gap:8,backgroundColor:theme.input,borderRadius:radius.pill,paddingHorizontal:16}}>
+      <View style={{flex:1,height:44,flexDirection:'row',alignItems:'center',gap:8,backgroundColor:theme.input,borderRadius:radius.pill,paddingHorizontal:16}}>
         <Search size={18} color={theme.muted}/>
         <TextInput value={q} onChangeText={setQ} placeholder="Buscar posts, nomes, #assuntos…" placeholderTextColor={theme.faint}
           style={{flex:1,color:theme.text,paddingVertical:12,fontSize:14.5}} returnKeyType="search" onSubmitEditing={()=>{ if(q.trim()) saveRecentSearch(q.trim()).catch(()=>{}); }}/>
@@ -84,12 +84,13 @@ export default function Buscar(){
       <Pressable onPress={()=>safePush('/spaces')} hitSlop={8} accessibilityLabel="Spaces"><AudioLines size={24} color={theme.text}/></Pressable>
       <Pressable onPress={()=>safePush('/configuracoes')} hitSlop={8} accessibilityLabel="Configurações"><Settings size={24} color={theme.text}/></Pressable>
     </View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}}
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0,borderBottomWidth:1,borderBottomColor:theme.border}}
       contentContainerStyle={{paddingHorizontal:spacing.sm,gap:0}}>
+      {/* abas com traço; anúncio logo abaixo delas */}
       {(query?QTABS:CATS).map(c=>{ const active=(query?qtab:cat)===c; return <Pressable key={c}
         onPress={()=>query?setQtab(c):setCat(c)} accessibilityRole="tab" accessibilityState={{selected:active}}
         style={{height:48,justifyContent:'center',paddingHorizontal:16}}>
-        <View style={{height:48,justifyContent:'center',borderBottomWidth:3,borderRadius:2,
+        <View style={{height:48,justifyContent:'center',borderBottomWidth:4,borderRadius:2,
           borderBottomColor:active?theme.text:'transparent'}}>
         <Text style={{color:active?theme.text:theme.muted,fontWeight:active?'800':'500',fontSize:15}}>{c}</Text>
         </View>
@@ -165,7 +166,8 @@ export default function Buscar(){
                     setFollowOverride(o=>({...o,[u.id]:done})); refresh(true); }
                   catch(e:any){ setFollowOverride(o=>({...o,[u.id]:following}));
                     setNotice(e?.message??'Não foi possível seguir agora.'); } }}
-                style={{flexShrink:0,backgroundColor:following?theme.surfaceMuted:theme.publish,borderRadius:999,
+                style={{flexShrink:0,backgroundColor:following?'transparent':theme.publish,borderRadius:999,
+                  borderWidth:following?1:0,borderColor:theme.dark?'#536471':theme.border,
                   paddingHorizontal:16,height:32,alignItems:'center',justifyContent:'center'}}>
                 <Text style={{color:following?theme.text:theme.publishText,fontWeight:'700',fontSize:14}}>
                   {following?'Seguindo':'Seguir'}</Text></Pressable>; })():null}

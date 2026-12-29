@@ -70,22 +70,22 @@ export default function Premium() {
     });
   };
 
-  const card = { backgroundColor: theme.surface, borderRadius: 20, padding: spacing.lg, gap: 10 } as const;
+  const card = { backgroundColor: theme.surface, borderRadius: 16, padding: 20, gap: 12 } as const;
   const whiteBtn = (label: string, onPress: () => void, disabled = false) => (
     <Pressable onPress={onPress} disabled={disabled || busy} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => ({ backgroundColor: theme.publish, borderRadius: radius.pill, height: 50,
+      style={({ pressed }) => ({ backgroundColor: theme.publish, borderRadius: radius.pill, height: 48,
         alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : pressed || busy ? 0.75 : 1 })}>
       {busy ? <ActivityIndicator color={theme.publishText} />
-        : <Text style={{ color: theme.publishText, fontWeight: '600', fontSize: 15 }}>{label}</Text>}
+        : <Text style={{ color: theme.publishText, fontWeight: '700', fontSize: 15 }}>{label}</Text>}
     </Pressable>);
 
   const benefit = (key: string, icon: React.ReactNode, title: string, body: string, onPress: () => void) => (
     <Pressable key={key} onPress={onPress} accessibilityRole="button" accessibilityLabel={title}
       style={({ pressed }) => ({ flexBasis: '47%', flexGrow: 1, backgroundColor: theme.surface,
-        borderRadius: 20, padding: spacing.lg, gap: 8, opacity: pressed ? 0.7 : 1 })}>
+        borderRadius: 16, padding: spacing.lg, gap: 8, minHeight: 132, opacity: pressed ? 0.7 : 1 })}>
       {icon}
-      <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15.5 }}>{title}</Text>
-      <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 18 }}>{body}</Text>
+      <Text style={{ color: theme.text, fontWeight: '700', fontSize: 16 }}>{title}</Text>
+      <Text style={{ color: theme.muted, fontSize: 13.5, lineHeight: 19 }}>{body}</Text>
     </Pressable>);
 
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.bg }}>
@@ -93,8 +93,8 @@ export default function Premium() {
     <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 16, paddingBottom: 48, maxWidth: 560, width: '100%', alignSelf: 'center' }}
       keyboardShouldPersistTaps="handled">
       <View style={{ gap: 8, paddingTop: 4 }}>
-        <Text style={{ color: theme.text, fontWeight: '700', fontSize: 24 }}>Scorp Premium</Text>
-        <Text style={{ color: theme.muted, lineHeight: 21 }}>
+        <Text style={{ color: theme.text, fontWeight: '800', fontSize: 28 }}>Scorp Premium</Text>
+        <Text style={{ color: theme.muted, fontSize: 15, lineHeight: 21 }}>
           Premium não se compra no app: entra com um código de acesso de 1 mês
           ou pela fila gratuita de 30 dias.</Text>
         {premiumActive
@@ -105,16 +105,16 @@ export default function Premium() {
       </View>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {benefit('selo', <SealIcon color={theme.text} size={26} />, 'Verificação',
+        {benefit('selo', <SealIcon color={theme.verifiedBlue} size={28} />, 'Verificação',
           'Selo ao lado do seu nome em todo o app.',
           () => setSealsOpen(true))}
-        {benefit('ads', <Megaphone size={26} strokeWidth={1.7} color={theme.text} />, 'Ads',
+        {benefit('ads', <Megaphone size={28} strokeWidth={1.7} color={theme.text} />, 'Ads',
           'Anuncie na Scorp para pessoas de verdade.',
           () => router.push('/ads' as any))}
-        {benefit('empresas', <Building2 size={26} strokeWidth={1.7} color={theme.text} />, 'Empresas',
+        {benefit('empresas', <Building2 size={28} strokeWidth={1.7} color={theme.text} />, 'Empresas',
           'Selo dourado e afiliados para a sua empresa.',
           () => router.push('/empresas' as any))}
-        {benefit('studio', <LayoutDashboard size={26} strokeWidth={1.7} color={theme.text} />, 'Creator Studio',
+        {benefit('studio', <LayoutDashboard size={28} strokeWidth={1.7} color={theme.text} />, 'Creator Studio',
           'Seus números reais e posts em destaque.',
           () => router.push('/creator-studio' as any))}
       </View>
@@ -122,7 +122,7 @@ export default function Premium() {
       <View style={card}>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <KeyRound size={19} strokeWidth={1.8} color={theme.text} />
-          <Text style={{ color: theme.text, fontWeight: '600', fontSize: 16 }}>Código de acesso · 1 mês</Text>
+          <Text style={{ color: theme.text, fontWeight: '700', fontSize: 17 }}>Código de acesso · 1 mês</Text>
         </View>
         <Text style={{ color: theme.muted, lineHeight: 20 }}>
           Cada código ativa 1 mês de Premium uma única vez. Digite o seu e ative:
@@ -142,7 +142,7 @@ export default function Premium() {
       <View style={card}>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <Clock size={19} strokeWidth={1.8} color={theme.text} />
-          <Text style={{ color: theme.text, fontWeight: '600', fontSize: 16 }}>Fila gratuita · 30 dias</Text>
+          <Text style={{ color: theme.text, fontWeight: '700', fontSize: 17 }}>Fila gratuita · 30 dias</Text>
         </View>
         <Text style={{ color: theme.muted, lineHeight: 20 }}>
           Sem código? Entre na fila de liberação gratuita e receba 30 dias de

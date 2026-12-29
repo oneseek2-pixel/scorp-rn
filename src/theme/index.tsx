@@ -4,7 +4,7 @@
  * BRANCO texto escuro nos escuros, PRETO texto branco no Branco — sem azul
  * no chrome (azul só no selo Premium e na cor de destaque escolhida).
  * Modal/sheet na cor do tema (theme.modal), fundo só escurecido de leve
- * (theme.overlay), sem blur. Abas em pílula, sem linha indicadora.
+ * (theme.overlay). Abas com traço branco de 4px na largura do texto (X preto).
  * Personalização: cor de destaque grátis (azul/vermelho/roxo/laranja/verde)
  * em theme.accent (@/#/links); coração colorido só Premium (heartColor).
  * Ícones: Lucide como família ÚNICA (lucide-react-native).
@@ -59,7 +59,7 @@ export const themes: Record<ThemeName, Theme> = {
 /** Escala única de espaçamento (sistema visual do Italo): só 4/8/12/16/24/32. */
 export const spacing = { xs:4, sm:8, md:12, lg:16, xl:24, xxl:32 } as const;
 /** Cantos: botões 10-14, cards 14-20, modais 20-26. Pill é a identidade dos botões do site. */
-export const radius = { sm:10, button:12, md:16, card:16, lg:24, modal:24, pill:999 } as const;
+export const radius = { sm:10, button:12, md:16, card:16, lg:24, modal:28, pill:999 } as const;
 /** Tipografia no padrão do site: corpo ~14 (texto menor), secundário 12-13. Uma família só (sistema). */
 export const font = { display:26, title:20, subtitle:17, body:15, small:13, tiny:12 } as const;
 export const lineHeight = { display:32, title:28, subtitle:22, body:20, small:17, tiny:16 } as const;

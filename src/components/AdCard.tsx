@@ -32,7 +32,7 @@ export function AdCard({ ad }: { ad: ScorpAd }) {
   const open = () => { if (canOpen) Linking.openURL(ad.url).catch(() => {}); };
   return (
     <View style={{ gap: 10 }}>
-      <View style={{ flexDirection: 'row', backgroundColor: theme.surface, borderRadius: 16, overflow: 'hidden' }}>
+      <View style={{ flexDirection: 'row', backgroundColor: theme.surface, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: theme.border }}>
         {showImage ? (
           <Image
             key={`${ad.id}-${remote ?? 'bundled'}`}
@@ -54,7 +54,7 @@ export function AdCard({ ad }: { ad: ScorpAd }) {
               <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 13, flexShrink: 1 }}>{ad.advertiser}</Text>
             ) : null}
           </View>
-          <Text numberOfLines={2} style={{ color: theme.text, fontWeight: '800', fontSize: 19, lineHeight: 24 }}>{ad.title}</Text>
+          <Text numberOfLines={2} style={{ color: theme.text, fontWeight: '800', fontSize: 18, lineHeight: 23 }}>{ad.title}</Text>
           {ad.text ? (
             <Text numberOfLines={3} style={{ color: theme.muted, lineHeight: 19, fontSize: 13.5 }}>{ad.text}</Text>
           ) : null}

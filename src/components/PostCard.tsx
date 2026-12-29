@@ -64,11 +64,11 @@ function GlassSheet({visible,onClose,children}:
       <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,
           backgroundColor:theme.overlay}}
         onPress={close} accessibilityLabel="Fechar"/>
-      <Animated.View style={[{maxHeight:'68%',zIndex:999,elevation:24,marginHorizontal:20,
-        marginBottom:insets.bottom+12,borderRadius:24,overflow:'hidden'},anim]}>
+      <Animated.View style={[{maxHeight:'68%',zIndex:999,elevation:24,marginHorizontal:12,
+        marginBottom:insets.bottom+12,borderRadius:28,overflow:'hidden'},anim]}>
         <GlassSheetSurface
           style={{backgroundColor:withAlpha(theme.modal,theme.dark?0.96:0.97),paddingTop:12}}>
-          <View style={{alignSelf:'center',width:42,height:5,borderRadius:3,
+          <View style={{alignSelf:'center',width:36,height:4,borderRadius:2,
             backgroundColor:theme.dark?'rgba(255,255,255,0.35)':'rgba(0,0,0,0.22)',marginBottom:8}}/>
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
             contentContainerStyle={{paddingHorizontal:24,paddingBottom:24}}>
@@ -134,15 +134,16 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
   const openProfile=()=>{ if(post?.author?.username) safePush(`/perfil/${encodeURIComponent(post.author.username)}`); };
   // Largura fixa reservada por contador e altura fixa da barra: curtir,
   // repostar etc. nunca empurram os vizinhos nem fazem o post subir/descer.
-  const action=(icon:React.ReactNode,count:number|null,onPress:()=>void,label:string)=>(
+  const action=(icon:React.ReactNode,count:number|null,onPress:()=>void,label:string,fixed=false)=>(
     <Pressable onPress={()=>{ try{ onPress(); }catch{} }} hitSlop={6} accessibilityLabel={label}
-      style={{flexDirection:'row',alignItems:'center',gap:4,height:40,flex:1}}>
+      style={{flexDirection:'row',alignItems:'center',gap:4,height:38,
+        ...(fixed?{width:40,justifyContent:'flex-end'}:{flex:1})}}>
       <View style={{width:20,height:22,alignItems:'center',justifyContent:'center'}}>{icon}</View>
       {count!==null?<Text numberOfLines={1}
         style={{color:theme.muted,fontSize:13,width:32,fontVariant:['tabular-nums']}}>{fmt(count)}</Text>:null}
     </Pressable>);
   if(isEmptyPost(post)) return null; // post vazio fora, sem buraco na lista
-  return <View style={{backgroundColor:theme.bg}}>
+  return <View style={{backgroundColor:theme.bg,borderBottomWidth:1,borderBottomColor:theme.border}}>
     <Animated.View pointerEvents="none" style={[{position:'absolute',left:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},likeBox]}>
       <Heart size={22} color={likeColor} fill={likeColor}/></Animated.View>
     <Animated.View pointerEvents="none" style={[{position:'absolute',right:spacing.lg,top:'42%',backgroundColor:theme.surfaceMuted,borderRadius:14,padding:12},repostBox]}>
@@ -183,7 +184,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
           {!!state.me&&(post.pendingCoAuthorIds??[]).includes(state.me.id)?
             <Text style={{color:theme.muted,fontSize:12.5,fontWeight:'700'}}>
               Você foi convidado para este collab — responda em Notificações.</Text>:null}
-          {isArticle(post)?<View style={{marginLeft:-52,marginTop:8}}><ArticleCard post={post}/></View>:null}
+          {isArticle(post)?<View style={{marginTop:10}}><ArticleCard post={post}/></View>:null}
           {!isArticle(post)?<>{(()=>{ const vl=!post.videoUrl?videoLinkOf(post.text??''):null;
             const shownText=vl?(post.text??'').replace(vl.url,'').replace(/\n{3,}/g,'\n\n').trim():(post.text??'');
             return <>
@@ -203,7 +204,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
                   onPress={()=>safePush(`/hashtag/${encodeURIComponent(part.slice(1))}`)}>{part}</Text>
               :<Text key={i}>{part}</Text>)}</Text>:null}
           {vl?(vl.direct
-            ?<View style={{marginLeft:-52}}><FeedVideo url={vl.url} inline/></View>
+            ?<FeedVideo url={vl.url} inline/>
             :<Pressable onPress={()=>{ if(/^https?:\/\//i.test(vl.url)){ try{ Linking.openURL(vl.url).catch(()=>{}); }catch{} } }}
                 accessibilityLabel={`Vídeo no ${vl.origin}`}
                 style={{flexDirection:'row',alignItems:'center',gap:12,marginTop:10,
@@ -218,14 +219,14 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
               </Pressable>):null}
             </>; })()}</>:null}
           {!isArticle(post)&&!post.videoUrl&&(post.media??[]).filter(m=>m?.type==='image'&&!!m.url).length?
-            <View style={{flexDirection:'row',flexWrap:'wrap',gap:4,marginTop:12,marginLeft:-52,borderRadius:16,overflow:'hidden'}}>
+            <View style={{flexDirection:'row',flexWrap:'wrap',gap:4,marginTop:10,borderRadius:16,overflow:'hidden'}}>
               {(post.media??[]).filter(m=>m?.type==='image'&&!!m.url&&!brokenMedia.has(m.url)).slice(0,4).map(m=>(
                 <Pressable key={m.url} onPress={()=>{ if(!modal) setLightbox(m.url); }}
                   style={{flexGrow:1,flexBasis:(post.media??[]).filter(x=>x?.type==='image'&&!!x.url).length>1?'48%':'100%'}}>
                   <Image source={{uri:m.url}} onError={()=>setBrokenMedia(s=>new Set(s).add(m.url))} style={{width:'100%',aspectRatio:(post.media??[]).filter(x=>x?.type==='image'&&!!x.url).length>1?1:16/10,backgroundColor:theme.surface}} contentFit="cover"/>
                 </Pressable>))}
             </View>:null}
-          {!isArticle(post)&&post.videoUrl?<View style={{marginLeft:-52}}><FeedVideo url={post.videoUrl} poster={post.imageUrl} postId={post.id}/></View>:null}
+          {!isArticle(post)&&post.videoUrl?<FeedVideo url={post.videoUrl} poster={post.imageUrl} postId={post.id}/>:null}
           {post.poll?<View style={{gap:8,marginTop:12}}>
             {(post.poll.options??[]).map(o=>{ const total=(post.poll!.options??[]).reduce((a,x)=>a+num(x?.votes),0);
               const pct=total?Math.round(num(o.votes)/total*100):0; const mine=voted===o.id;
@@ -256,14 +257,14 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
               {q.videoUrl?<FeedVideo url={q.videoUrl} poster={q.imageUrl} postId={q.id}/>
                 :q.imageUrl?<Pressable onPress={()=>{ if(!modal) setLightbox(q.imageUrl??null); }}><Image source={{uri:q.imageUrl}} style={{width:'100%',aspectRatio:16/9,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>:null}
             </Pressable>; })():null}
-          {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',height:40,marginTop:2}}>
-            {action(<MessageCircle size={19} color={theme.muted}/>,num(post.comments),openPost,'Comentar')}
+          {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',height:38,marginTop:2}}>
+            {action(<MessageCircle size={18} color={theme.muted}/>,num(post.comments),openPost,'Comentar')}
             {action(<Repeat2 size={20} color={reposted?theme.text:theme.muted}/>,reposts,()=>openModal('repost'),'Repostar')}
             {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
-            {action(<Animated.View style={heartAnim}><Heart size={19} color={liked?likeColor:theme.muted} fill={liked?likeColor:'transparent'}/></Animated.View>,likes,doLike,liked?'Descurtir':'Curtir')}
+            {action(<Animated.View style={heartAnim}><Heart size={18} color={liked?likeColor:theme.muted} fill={liked?likeColor:'transparent'}/></Animated.View>,likes,doLike,liked?'Descurtir':'Curtir')}
             {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
-            {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,null,doSave,saved?'Remover dos salvos':'Salvar')}
-            {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>openModal('share'),'Compartilhar')}
+            {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,null,doSave,saved?'Remover dos salvos':'Salvar',true)}
+            {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>openModal('share'),'Compartilhar',true)}
           </View>:null}
         </View>
       </Animated.View>

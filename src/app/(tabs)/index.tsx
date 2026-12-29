@@ -103,7 +103,7 @@ export default function Home() {
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.bg }}>
     <View style={{ height: 58, flexDirection: 'row', alignItems: 'center',
       paddingHorizontal: spacing.md }}>
-      <Avatar user={state.me} size={34} onPress={() => safePush('/menu')} />
+      <Avatar user={state.me} size={32} onPress={() => safePush('/menu')} />
       {/* logo no centro de verdade, maior, sem espremer avatar/sino */}
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: 0,
         height: 58, alignItems: 'center', justifyContent: 'center' }}>
@@ -122,17 +122,20 @@ export default function Home() {
       </Pressable>
     </View>
     {/* Abas do video 15:09: Para voce / Seguindo, traco branco */}
-    <View style={{ flexDirection: 'row' }}>
+    <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: theme.border }}>
       {([['feed','Para você'],['seguindo','Seguindo']] as const).map(([id,label]) => {
         const on = cat === id || (id === 'feed' && cat !== 'seguindo');
         return <Pressable key={id} accessibilityRole="tab"
           accessibilityState={{ selected: on }} accessibilityLabel={label}
           onPress={() => { setCat(id); setSnapshotIds(null); setAtTop(true); requestAnimationFrame(scrollTop); }}
-          style={{ flex: 1, alignItems: 'center', paddingTop: 12 }}>
-          <Text style={{ color: on ? theme.text : theme.muted,
-            fontSize: 15, fontWeight: '700' }}>{label}</Text>
-          <View style={{ marginTop: 10, width: 56, height: 4, borderRadius: 4,
-            backgroundColor: on ? theme.text : 'transparent' }} />
+          style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingTop: 14,
+            opacity: pressed ? 0.6 : 1 })}>
+          <View style={{ alignItems: 'center' }}>
+            <Text style={{ color: on ? theme.text : theme.muted,
+              fontSize: 15, fontWeight: on ? '800' : '500' }}>{label}</Text>
+            <View style={{ marginTop: 12, width: '100%', minWidth: 28, height: 4, borderRadius: 2,
+              backgroundColor: on ? theme.text : 'transparent' }} />
+          </View>
         </Pressable>; })}
     </View>
     {liveStudio.isLive ? <Pressable onPress={() => safePush('/ao-vivo')}

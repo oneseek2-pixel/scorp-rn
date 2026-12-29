@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
+import { BlurView } from 'expo-blur';
 import { Tabs, router, usePathname } from 'expo-router';
 import { CircleUserRound, Feather, Home, Mail, Search, Users } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,8 +13,8 @@ import { Avatar } from '@/components/ui';
 const LABELS:Record<string,string>={index:'Início',buscar:'Explorar',amigos:'Amigos',mensagens:'Mensagens',perfil:'Perfil'};
 
 /**
- * Barra inferior (ordens 28/12 17:37-17:38): SÓ ÍCONES, sem texto e
- * SEM destaque/pílula de botão ativo — barra limpa, todos os ícones
+ * Barra inferior pill de vidro (58px, translúcida, blur no iOS):
+ * SÓ ÍCONES, sem texto e SEM destaque de ativo — todos os ícones
  * iguais. Sempre visível e clicável, alvo de toque cheio por aba,
  * feedback só enquanto o dedo está apertando. Liquid Glass só muda a
  * superfície, nunca a geometria nem o toque. Amigos no centro.
@@ -25,11 +26,14 @@ export default function TabsLayout(){
   };
   const tabBar=({state:nav,descriptors}:any)=>(
     <View style={{position:'absolute',left:20,right:20,
-        bottom:Math.max(insets.bottom,8)+6,height:56,
+        bottom:Math.max(insets.bottom,8)+6,height:58,
         borderRadius:999,overflow:'hidden',
-        backgroundColor:theme.dark?'rgba(22,24,28,0.92)':'rgba(255,255,255,0.94)',
+        borderWidth:1,borderColor:theme.dark?'rgba(255,255,255,0.09)':'rgba(15,20,25,0.08)',
+        backgroundColor:theme.dark?'rgba(22,24,28,0.72)':'rgba(255,255,255,0.78)',
         shadowColor:'#000',shadowOpacity:0.18,shadowRadius:10,
         shadowOffset:{width:0,height:4},elevation:4}}>
+      {Platform.OS==='ios'?<BlurView intensity={36} tint={theme.dark?'dark':'light'}
+        style={{position:'absolute',top:0,left:0,right:0,bottom:0}}/>:null}
       <View style={{flex:1,flexDirection:'row',alignItems:'stretch',paddingHorizontal:10}}>
         {nav.routes.map((route:any,index:number)=>{
           const focused=nav.index===index;
@@ -70,7 +74,7 @@ export default function TabsLayout(){
         : <CircleUserRound size={24} color={theme.text}/>}}/>
     </Tabs>
     {showFab?<View style={{position:'absolute',right:16,
-        bottom:78+Math.max(insets.bottom,8)}}>
+        bottom:Math.max(insets.bottom,8)+6+58+12}}>
       <Pressable onPress={()=>safePush('/compor')} accessibilityLabel="Publicar" hitSlop={8}
         style={({pressed})=>({opacity:pressed?0.8:1,transform:[{scale:pressed?0.94:1}]})}>
         {/* FAB compor: circulo solido branco no Preto (preto no Branco),
@@ -78,7 +82,7 @@ export default function TabsLayout(){
         <View style={{width:56,height:56,borderRadius:999,backgroundColor:theme.publish,
             alignItems:'center',justifyContent:'center',
             elevation:6,shadowColor:'#000',shadowOpacity:0.20,shadowRadius:8,shadowOffset:{width:0,height:4}}}>
-          <Feather size={26} color={theme.publishText}/></View>
+          <Feather size={24} color={theme.publishText}/></View>
       </Pressable>
     </View>:null}
   </View>;
