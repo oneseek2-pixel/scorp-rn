@@ -2,20 +2,18 @@ import React from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BadgeCheck, Check, ChevronLeft, ChevronRight, Heart, Lock } from 'lucide-react-native';
+import { BadgeCheck, Check, ChevronLeft, Heart } from 'lucide-react-native';
 import { useAppState } from '@/state/AppState';
 import { safeBack } from '@/state/nav';
-import { ACCENTS, HEART_COLORS, radius, spacing, themes, useTheme,
+import { ACCENTS, radius, spacing, themes, useTheme,
   type TextSizeName, type ThemeName } from '@/theme';
 
 /**
  * Personalização no Design A (28/12): Preto de verdade com botão branco,
  * independente do tema do app — fundo #000, texto branco, campos/linhas
  * #1C1C1C sem contorno/linha divisória, primário branco texto preto,
- * sem azul no chrome, sem confete. A cor de destaque/coração escolhida
- * continua valendo onde ela é a função (prévia @/# e amostras).
- * Temas do app: Cinza escuro, Preto, Branco. Coração colorido só
- * Premium, tamanho do texto e reduzir animações.
+ * sem azul no chrome, sem confete. Temas do app: Preto e Branco.
+ * Coração branco (preto no Branco), tamanho do texto e animações.
  */
 const A = { bg: '#000000', field: '#1C1C1C', chip: '#2A2A2A', text: '#FFFFFF',
   muted: '#A3A3A3', faint: '#737373', btn: '#FFFFFF', btnText: '#000000' };
@@ -32,7 +30,7 @@ const THEME_OPTIONS: { key: ThemeName; label: string }[] = [
 
 export default function Personalizacao() {
   const { themeName, setThemeName, accent, accentName, setAccentName,
-    heartColorName, setHeartColorName, textSize, textScale, setTextSize,
+    textSize, textScale, setTextSize,
     reduceAnimations, setReduceAnimations } = useTheme();
   const { state } = useAppState();
   const premium = !!state.me?.premium;
@@ -134,41 +132,13 @@ export default function Personalizacao() {
         </View>
 
         <View style={{ gap: 12 }}>
-          {label('CORAÇÃO DO CURTIR · PREMIUM')}
-          {premium ? (
-            <>
-              <Text style={{ color: A.muted, fontSize: 13, lineHeight: 18 }}>
-                Premium ativo: escolha a cor do coração ao curtir.</Text>
-              <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
-                {HEART_COLORS.map(c => (
-                  <Pressable key={c.key} onPress={() => setHeartColorName(c.key)}
-                    accessibilityRole="button" accessibilityLabel={`Coração ${c.label}`}
-                    accessibilityState={{ selected: heartColorName === c.key }}
-                    style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22,
-                      backgroundColor: heartColorName === c.key ? A.chip : A.field,
-                      borderWidth: 0, alignItems: 'center',
-                      justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-                    <Heart size={21} color={c.color||A.text} fill={c.color||A.text} />
-                  </Pressable>))}
-              </View>
-            </>
-          ) : (
-            <Pressable onPress={() => router.push('/premium' as any)} accessibilityRole="button"
-              accessibilityLabel="Coração colorido é Premium, ver planos"
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12,
-                backgroundColor: A.field, borderRadius: 16, borderWidth: 0, padding: 14,
-                opacity: pressed ? 0.7 : 1 })}>
-              <Heart size={22} color={A.text} fill={A.text} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ color: A.text, fontWeight: '600', fontSize: 14 }}>
-                  Coração colorido é Premium</Text>
-                <Text style={{ color: A.muted, fontSize: 13, lineHeight: 17 }}>
-                  Sem Premium o coração fica branco/preto, na cor do tema. Toque para conhecer.</Text>
-              </View>
-              <Lock size={17} color={A.faint} />
-              <ChevronRight size={18} color={A.faint} />
-            </Pressable>
-          )}
+          {label('CORAÇÃO DO CURTIR')}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12,
+            backgroundColor: A.field, borderRadius: 16, padding: 14 }}>
+            <Heart size={22} color={A.text} fill={A.text} />
+            <Text style={{ color: A.muted, fontSize: 13, lineHeight: 17, flex: 1 }}>
+              O coração é branco no tema Preto e preto no tema Branco.</Text>
+          </View>
         </View>
 
         <View style={{ gap: 12 }}>

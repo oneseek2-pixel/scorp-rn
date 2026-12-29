@@ -62,9 +62,14 @@ export default function ArtigoLeitura() {
             Artigo · {readingMinutes(post)} min de leitura
           </Text>
         </View>
-        <Text style={{ color: theme.text, fontSize: 28, fontWeight: '800', lineHeight: 34, marginTop: 6, marginBottom: 12 }}>
+        <Text style={{ color: theme.text, fontSize: 30, fontWeight: '800', lineHeight: 36, marginTop: 6, marginBottom: 12 }}>
           {articleTitle(post)}
         </Text>
+        {post.articleSubtitle?.trim()
+          ? <Text style={{ color: theme.muted, fontSize: 17, lineHeight: 24, marginBottom: 16 }}>
+              {post.articleSubtitle.trim()}
+            </Text>
+          : null}
         <Pressable onPress={() => router.push(`/perfil/${post.author.username}` as any)}
           accessibilityRole="button" accessibilityLabel={`Perfil de ${post.author.name}`}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -81,7 +86,7 @@ export default function ArtigoLeitura() {
         </Pressable>
         <View style={{ marginTop: 20 }}>
           {paragraphs.map((para, i) => (
-            <Text key={i} style={{ color: theme.text, fontSize: 17, lineHeight: 27, marginBottom: 16 }}>
+            <Text key={i} style={{ color: theme.text, fontSize: 17.5, lineHeight: 28, marginBottom: 16 }}>
               {para}
             </Text>
           ))}

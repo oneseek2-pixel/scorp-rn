@@ -3,7 +3,7 @@ import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable,
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowUpDown, ImagePlus, X } from 'lucide-react-native';
 import { createPost, registerView, uploadMedia } from '@/api/client';
 import type { PostMedia } from '@/api/types';
@@ -22,7 +22,7 @@ const fullDate=(iso?:string)=>{
 /** Detalhe do post igual ao site: thread, estatísticas com listas de quem
  *  curtiu/repostou/salvou/viu, respostas encadeadas e responder com mídia. */
 export default function PostAberto(){
-  const {id}=useLocalSearchParams<{id:string}>(); const {theme}=useTheme();
+  const {id}=useLocalSearchParams<{id:string}>(); const {theme}=useTheme(); const insets=useSafeAreaInsets();
   const {state,loading,error,refresh,signedIn}=useAppState();
   const [text,setText]=useState(''); const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState<string|null>(null);
@@ -68,9 +68,9 @@ export default function PostAberto(){
       style={{flexDirection:'row',gap:4,alignItems:'center'}}>
       <Text style={{color:theme.text,fontWeight:'800',fontSize:14}}>{count}</Text>
       <Text style={{color:theme.muted,fontSize:14}}>{label}</Text></Pressable>);
-  return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}><KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={{flex:1}}>
+  return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}><KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={0} style={{flex:1}}>
     <ScreenHeader gradientBlur title="Post"/>
-    <FlatList data={replies} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:24}} windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
+    <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" data={replies} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:24}} windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
       ListHeaderComponent={<View>
         {parent?<><Text style={{color:theme.muted,fontSize:13,fontWeight:'700',paddingHorizontal:spacing.lg,paddingTop:12}}>
           Respondendo a @{parent.author.username}</Text>
@@ -114,7 +114,7 @@ export default function PostAberto(){
         style={{position:'absolute',top:6,left:spacing.lg+104,backgroundColor:'rgba(0,0,0,0.6)',borderRadius:999,padding:4}}>
         <X size={15} color="#fff"/></Pressable>
     </View>:null}
-    <View style={{flexDirection:'row',gap:12,alignItems:'center',padding:spacing.md}}>
+    <View style={{flexDirection:'row',gap:12,alignItems:'center',paddingHorizontal:spacing.md,paddingTop:10,paddingBottom:insets.bottom+10,backgroundColor:theme.bg}}>
       <Avatar user={state.me} size={40}/>
       <Pressable onPress={pick} hitSlop={8} accessibilityLabel="Anexar foto ou vídeo">
         <ImagePlus size={24} color={theme.text}/></Pressable>

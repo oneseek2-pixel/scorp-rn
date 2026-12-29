@@ -6,8 +6,8 @@ import {
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { safeBack, safePushAfterClose } from '@/state/nav';
 import {
-  Bookmark, ChevronLeft, Heart, Link2, MessageCircle, Play, Repeat2,
-  Share as ShareIcon, User, Volume2, VolumeX,
+  ChevronLeft, Heart, Link2, MessageCircle, Play, Repeat2,
+  Share as ShareIcon, User,
 } from 'lucide-react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { Image } from 'expo-image';
@@ -16,7 +16,7 @@ import Animated, {
   useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming,
 } from 'react-native-reanimated';
 import { Avatar, EmptyState, GlassSheetSurface, Seals, useModalMounted } from '@/components/ui';
-import { bookmarkPost, createPost, likePost, postShareUrl, repostPost, toggleFollow } from '@/api/client';
+import { createPost, likePost, postShareUrl, repostPost, toggleFollow } from '@/api/client';
 import { playableVideoUri } from '@/api/videoSource';
 import { useAppState } from '@/state/AppState';
 import type { ShortVideo } from '@/api/types';
@@ -63,7 +63,7 @@ function GlassSheet({ visible, onClose, children }: {
   const mounted = useModalMounted(visible); if (!mounted) return null;
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={0}
         style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
             backgroundColor: theme.overlay }}
@@ -155,8 +155,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
 }) {
   const { state, refresh, signedIn } = useAppState();
   const insets = useSafeAreaInsets();
-  const { heartColor } = useTheme();
-  const likeColor = state.me?.premium && heartColor ? heartColor : '#FFFFFF'; // curtido branco; colorido so Premium
+  const likeColor = '#FFFFFF'; // coração branco
   const author = item?.author ?? null;
   const authorId = author?.id ?? '';
   const username = author?.username ?? '';
@@ -164,8 +163,6 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
   const [likes, setLikes] = useState(num(item?.likes));
   const [reposted, setReposted] = useState(!!item?.reposted);
   const [reposts, setReposts] = useState(num(item?.reposts));
-  const [saved, setSaved] = useState(!!item?.bookmarked);
-  const [muted, setMuted] = useState(false);
   const [paused, setPaused] = useState(false);
   const [followOverride, setFollowOverride] = useState<{ userId: string; value: boolean } | null>(null);
   const followingDerived = !!state.me && !!authorId
@@ -187,7 +184,6 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- volta a tocar ao ficar ativo
   useEffect(() => { if (active) setPaused(false); }, [active]);
   useEffect(() => () => { if (tapTimer.current) clearTimeout(tapTimer.current); }, []);
-  useEffect(() => { try { playerRef.current?.setMuted(muted); } catch {} }, [muted]);
 
   /** Uma ação por vez por botão: toque duplo não alterna duas vezes. */
   const once = async (key: string, fn: () => Promise<void>) => {
@@ -207,18 +203,19 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
   const burstHeart = (x: number, y: number) => {
     setHeartAt({ x, y });
     // eslint-disable-next-line react-hooks/immutability -- shared value do reanimated
-    heartScale.value = 0.4;
+    heartScale.value = 0.62;
     // eslint-disable-next-line react-hooks/immutability -- shared value do reanimated
     heartOpacity.value = 1;
     // pulsa aproximando e encaixa no lugar, depois some (sem círculo)
+    // suave: cresce pouco, assenta sem quicar e some devagar
     heartScale.value = withSequence(
-      withSpring(1.25, { damping: 9, stiffness: 320 }),
-      withSpring(1, { damping: 14, stiffness: 300 }),
-      withTiming(1, { duration: 260 }),
+      withTiming(1.06, { duration: 220 }),
+      withTiming(1, { duration: 240 }),
     );
     heartOpacity.value = withSequence(
-      withTiming(1, { duration: 420 }),
-      withTiming(0, { duration: 280 }),
+      withTiming(1, { duration: 160 }),
+      withTiming(1, { duration: 320 }),
+      withTiming(0, { duration: 320 }),
     );
   };
 
@@ -286,7 +283,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
               position: 'absolute', left: heartAt.x - 44, top: heartAt.y - 44,
               width: 88, height: 88, alignItems: 'center', justifyContent: 'center',
             }, heartAnim]}>
-            <Heart size={84} color={likeColor} fill={likeColor} strokeWidth={1.4} />
+            <Heart size={72} color={likeColor} fill={likeColor} strokeWidth={1.4} />
           </Animated.View>
         : null}
       {/* Autor + legenda embaixo à esquerda, sem passar por baixo da lateral */}
@@ -344,12 +341,16 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
           translucido solido legivel sobre qualquer video). */}
       <View pointerEvents="box-none" style={{
         position: 'absolute', right: 12, bottom: insets.bottom + 16,
-        alignItems: 'center', gap: 12, backgroundColor: 'rgba(0,0,0,0.45)',
-        borderRadius: 999, paddingVertical: 14, paddingHorizontal: 4,
+        alignItems: 'center', gap: 14, backgroundColor: 'rgba(0,0,0,0.45)',
+        borderRadius: 999, paddingVertical: 16, paddingHorizontal: 4,
       }}>
+        {btn(<Heart size={25} color={liked ? likeColor : '#fff'} fill={liked ? likeColor : 'transparent'} />,
+          String(likes || ''),
+          // eslint-disable-next-line react-hooks/refs -- handler de toque, não render
+          () => doLike(), liked ? 'Descurtir' : 'Curtir')}
         {btn(<MessageCircle size={24} color="#fff" />, String(num(item?.comments) || ''),
           () => { if (item?.id) onComments(item); }, 'Comentários')}
-        {btn(<Repeat2 size={25} color={reposted ? '#1FA37A' : '#fff'} />, String(reposts || ''),
+        {btn(<Repeat2 size={25} color={reposted ? '#fff' : '#fff'} fill={reposted ? '#fff' : 'transparent'} />, String(reposts || ''),
           // eslint-disable-next-line react-hooks/refs -- handler de toque, não render
           () => once('repost', async () => {
             if (!item?.id) return;
@@ -358,21 +359,6 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
             try { await repostPost(item.id); }
             catch { setReposted(!next); setReposts((v) => Math.max(0, v + (next ? -1 : 1))); }
           }), 'Repostar')}
-        {btn(<Heart size={24} color={liked ? likeColor : '#fff'} fill={liked ? likeColor : 'transparent'} />,
-          String(likes || ''),
-          // eslint-disable-next-line react-hooks/refs -- handler de toque, não render
-          () => doLike(), liked ? 'Descurtir' : 'Curtir')}
-        {btn(<Bookmark size={23} color="#fff" fill={saved ? '#fff' : 'transparent'} />,
-          saved ? 'Salvo' : 'Salvar',
-          // eslint-disable-next-line react-hooks/refs -- handler de toque, não render
-          () => once('save', async () => {
-            if (!item?.id) return;
-            const next = !saved; setSaved(next);
-            try { await bookmarkPost(item.id); } catch { setSaved(!next); }
-          }), 'Salvar')}
-        {btn(muted ? <VolumeX size={23} color="#fff" /> : <Volume2 size={23} color="#fff" />,
-          muted ? 'Sem som' : 'Som', () => setMuted(!muted),
-          muted ? 'Ativar som' : 'Silenciar')}
         {btn(<ShareIcon size={23} color="#fff" />, 'Compartilhar',
           () => { if (item?.id) onShare(item); }, 'Compartilhar')}
       </View>

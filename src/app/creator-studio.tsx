@@ -1,8 +1,7 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { BadgeCheck, BarChart3, ChartNoAxesColumn, ChevronRight, Clapperboard, Heart, LayoutDashboard, MessageCircle, Newspaper, Repeat2, UsersRound, Wallet } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { BadgeCheck, BarChart3, Building2, ChartNoAxesColumn, ChevronRight, Heart, LayoutDashboard, Megaphone, MessageCircle, Newspaper, Repeat2, UsersRound } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Avatar, EmptyState, GrayButton, Seals } from '@/components/ui';
@@ -11,10 +10,8 @@ import { spacing, useTheme } from '@/theme';
 
 /**
  * Creator Studio: estatísticas reais da sua conta (posts, curtidas,
- * seguidores, visualizações vindos do estado) e atalhos para Carteira,
- * monetização, análises e afiliados. Nada de número inventado: o ganho
- * do Programa de Criadores vem das aprovações registradas neste
- * aparelho (mesma chave da Carteira/Monetização) e é declarado teste.
+ * seguidores, visualizações vindos do estado) e atalhos para Ads,
+ * Premium, Empresas, análises e afiliados. Sem monetização/pagamentos.
  */
 export default function CreatorStudio(){
   const {theme}=useTheme(); const {state,signedIn,loading}=useAppState();
@@ -23,19 +20,6 @@ export default function CreatorStudio(){
   const sum=(k:'likes'|'reposts'|'comments'|'views'|'bookmarks')=>mine.reduce((a,p)=>a+p[k],0);
   const shorts=mine.filter(p=>p.videoUrl).length;
   const articles=mine.filter(p=>p.isArticle||p.articleTitle).length;
-  const tipsReceived=state.creatorTips.filter((t:any)=>me&&String(t.toUserId)===me.id);
-  const tipsTotal=tipsReceived.reduce((a:number,t:any)=>a+(Number(t.amount)||0),0);
-  const subscribers=state.creatorSubscriptions
-    .filter((x:any)=>me&&String(x.creatorId)===me.id&&x.status!=='cancelled').length;
-  const [approvedCount,setApprovedCount]=useState(0); const meId=me?.id;
-  useFocusEffect(useCallback(()=>{
-    if(!meId) return;
-    AsyncStorage.getItem(`scorp.creatorProgram.v1.${meId}`).then(raw=>{
-      try{ const r=raw?JSON.parse(raw).reviews??{}:{};
-        setApprovedCount(Object.values(r).filter((x:any)=>x?.status==='aprovada').length);
-      }catch{ setApprovedCount(0); }
-    }).catch(()=>{});
-  },[meId]));
   const topPost=[...mine].sort((a,b)=>(b.views+b.likes*10)-(a.views+a.likes*10))[0];
   const recent=mine.slice(0,7);
   const maxViews=Math.max(1,...recent.map(p=>p.views));
@@ -56,18 +40,18 @@ export default function CreatorStudio(){
     </Pressable>);
 
   if((loading||signedIn)&&!me) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
-    <ScreenHeader title="Estúdio do Criador" subtitle="Seus números e ganhos"/>
+    <ScreenHeader title="Estúdio do Criador" subtitle="Seus números"/>
     <View style={{padding:spacing.lg,alignItems:'center'}}>
       <EmptyState icon={<LayoutDashboard size={34} strokeWidth={1.5} color={theme.muted}/>}
         title="Carregando seu Studio" body="Buscando seus números no servidor."/>
     </View>
   </SafeAreaView>;
   if(!signedIn||!me) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
-    <ScreenHeader title="Estúdio do Criador" subtitle="Seus números e ganhos"/>
+    <ScreenHeader title="Estúdio do Criador" subtitle="Seus números"/>
     <View style={{padding:spacing.lg,gap:16,alignItems:'center'}}>
       <EmptyState icon={<LayoutDashboard size={34} strokeWidth={1.5} color={theme.muted}/>}
         title="Entre para ver seu Studio"
-        body="Posts, visualizações, gorjetas e assinantes da sua conta aparecem aqui, com números reais."/>
+        body="Posts e visualizações da sua conta aparecem aqui, com números reais."/>
       <GrayButton label="Entrar" primary onPress={()=>router.push('/login' as any)}/>
     </View>
   </SafeAreaView>;
@@ -94,10 +78,8 @@ export default function CreatorStudio(){
         {stat('Posts',mine.length)}
         {stat('Seguidores',me.followers??0)}
         {stat('Vídeos curtos',shorts)}
-        {stat('Ganho no programa (teste)',`R$ ${(approvedCount*0.54).toFixed(2).replace('.',',')}`)}
+        {stat('Artigos',articles)}
       </View>
-      <Text style={{color:theme.muted,fontSize:13,lineHeight:18}}>
-        {articles} artigos · {subscribers} assinantes · gorjetas R$ {tipsTotal.toFixed(2).replace('.',',')} · {approvedCount} publicações aprovadas a R$ 0,54.</Text>
 
       {recent.length?<View style={{gap:14,paddingTop:8}}>
         <Text style={{color:theme.text,fontWeight:'600',fontSize:16}}>Visualizações dos últimos posts</Text>
@@ -156,12 +138,11 @@ export default function CreatorStudio(){
       </View>:null}
 
       <View style={{paddingVertical:6}}>
-        {shortcut(LayoutDashboard,'Carteira','/carteira')}
-        {shortcut(Wallet,'Monetização','/monetizacao')}
+        {shortcut(Megaphone,'Ads','/ads')}
         {shortcut(BadgeCheck,'Premium','/premium')}
+        {shortcut(Building2,'Empresas','/empresas')}
         {shortcut(BarChart3,'Análises','/analises')}
         {shortcut(UsersRound,'Afiliados','/afiliados')}
-        {shortcut(Clapperboard,'Vídeos curtos','/shorts')}
         {shortcut(Newspaper,'Artigos','/artigos')}
       </View>
     </ScrollView>

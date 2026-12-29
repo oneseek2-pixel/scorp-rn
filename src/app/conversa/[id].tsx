@@ -96,7 +96,7 @@ export default function Conversa(){
     <Glass><Pressable onPress={fn} accessibilityLabel={label}
       style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}>{icon}</Pressable></Glass>);
   return <View style={{flex:1,backgroundColor:theme.bg}}>
-    <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={{flex:1}}>
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={0} style={{flex:1}}>
     <FlatList ref={listRef} data={[...(conv?.messages??[]),...pending]} keyExtractor={m=>m.id}
       windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
       onScroll={e=>{ const {contentOffset,contentSize,layoutMeasurement}=e.nativeEvent;

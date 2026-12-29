@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { safePushAfterClose } from '@/state/nav';
-import { BadgeDollarSign, Building2, Clock, KeyRound, Landmark, LayoutDashboard, Sparkles, User } from 'lucide-react-native';
+import { Building2, Clock, KeyRound, Landmark, LayoutDashboard, Megaphone, User } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { ConfirmSheet, SealIcon, Sheet } from '@/components/ui';
@@ -11,10 +10,9 @@ import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 
 /**
- * Premium no espírito do Empresarial do site, mas com cards próprios
- * (Selo azul, Monetização, Oscix, Creator Studio) e dois planos:
- * código de acesso de 1 mês ou fila gratuita de 30 dias. Premium não
- * se compra no app; Ads e Empresas ficam no site.
+ * Premium com cards próprios (Verificação, Ads, Empresas, Creator
+ * Studio) e dois planos: código de acesso de 1 mês ou fila gratuita
+ * de 30 dias. Premium não se compra no app.
  *
  * Nenhum código é embutido aqui e nenhum código é queimado sem o
  * usuário digitar o dele e confirmar: com Premium já ativo, o resgate
@@ -40,7 +38,6 @@ export default function Premium() {
   const [ok, setOk] = useState(false);
   const [confirmRedeem, setConfirmRedeem] = useState(false);
   const [sealsOpen, setSealsOpen] = useState(false);
-  const [oscixOpen, setOscixOpen] = useState(false);
 
   const run = async (fn: () => Promise<string>) => {
     setBusy(true); setMsg(null);
@@ -69,7 +66,7 @@ export default function Premium() {
       await refresh();
       return r?.codeStatus === 'already_redeemed'
         ? 'Esse código já estava ativo nesta conta.'
-        : 'Premium ativado por 1 mês nesta conta. Verificação e monetização liberadas.';
+        : 'Premium ativado por 1 mês nesta conta. Verificação liberada.';
     });
   };
 
@@ -92,7 +89,7 @@ export default function Premium() {
     </Pressable>);
 
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.bg }}>
-    <ScreenHeader title="Premium" subtitle="Verificação e monetização" />
+    <ScreenHeader title="Premium" subtitle="Verificação" />
     <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 16, paddingBottom: 48, maxWidth: 560, width: '100%', alignSelf: 'center' }}
       keyboardShouldPersistTaps="handled">
       <View style={{ gap: 8, paddingTop: 4 }}>
@@ -110,15 +107,15 @@ export default function Premium() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {benefit('selo', <SealIcon color={theme.text} size={26} />, 'Verificação',
           'Selo ao lado do seu nome em todo o app.',
-          () => { setOscixOpen(false); setSealsOpen(true); })}
-        {benefit('monetizacao', <BadgeDollarSign size={26} strokeWidth={1.7} color={theme.text} />, 'Monetização',
-          'R$ 0,54 por publicação aprovada no Programa de Criadores.',
-          () => router.push('/monetizacao' as any))}
-        {benefit('oscix', <Sparkles size={26} strokeWidth={1.7} color={theme.text} />, 'Oscix',
-          'A IA da Scorp para pesquisar, criar agentes e responder menções.',
-          () => { setSealsOpen(false); setOscixOpen(true); })}
+          () => setSealsOpen(true))}
+        {benefit('ads', <Megaphone size={26} strokeWidth={1.7} color={theme.text} />, 'Ads',
+          'Anuncie na Scorp para pessoas de verdade.',
+          () => router.push('/ads' as any))}
+        {benefit('empresas', <Building2 size={26} strokeWidth={1.7} color={theme.text} />, 'Empresas',
+          'Selo dourado e afiliados para a sua empresa.',
+          () => router.push('/empresas' as any))}
         {benefit('studio', <LayoutDashboard size={26} strokeWidth={1.7} color={theme.text} />, 'Creator Studio',
-          'Seus números, posts em destaque, gorjetas e assinantes.',
+          'Seus números reais e posts em destaque.',
           () => router.push('/creator-studio' as any))}
       </View>
 
@@ -149,12 +146,10 @@ export default function Premium() {
         </View>
         <Text style={{ color: theme.muted, lineHeight: 20 }}>
           Sem código? Entre na fila de liberação gratuita e receba 30 dias de
-          Premium com verificação e monetização.</Text>
+          Premium com verificação.</Text>
         {whiteBtn('Entrar na fila gratuita', joinQueue, premiumActive)}
       </View>
 
-      <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 18, textAlign: 'center' }}>
-        Empresarial Premium e Ads ficam no site da Scorp, fora do app.</Text>
       {msg ? <Text style={{ color: ok ? theme.text : theme.danger, lineHeight: 20, textAlign: 'center' }}>{msg}</Text> : null}
     </ScrollView>
 
@@ -177,22 +172,6 @@ export default function Premium() {
           </View>))}
         <Text style={{ color: theme.muted, fontSize: 13.5, lineHeight: 19 }}>
           Separado deles, o selo roxo simples marca contas de humano real.</Text>
-      </View>
-    </Sheet>
-
-    <Sheet visible={oscixOpen} onClose={() => setOscixOpen(false)}>
-      <View style={{ gap: 12 }}>
-        <Text style={{ color: theme.text, fontWeight: '700', fontSize: 19 }}>Oscix</Text>
-        <Text style={{ color: theme.muted, lineHeight: 20 }}>
-          A IA da Scorp: chat que pesquisa na internet, agentes e Skills de
-          pesquisa e respostas a menções como @oscix. Você abre pelo menu
-          ou mencionando @oscix num post.</Text>
-        <Pressable onPress={() => { setOscixOpen(false); safePushAfterClose('/oscix'); }}
-          accessibilityRole="button" accessibilityLabel="Abrir o Oscix"
-          style={({ pressed }) => ({ backgroundColor: theme.publish, borderRadius: radius.pill, height: 50,
-            alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
-          <Text style={{ color: theme.publishText, fontWeight: '600', fontSize: 15 }}>Abrir o Oscix</Text>
-        </Pressable>
       </View>
     </Sheet>
   </SafeAreaView>;

@@ -1,7 +1,7 @@
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { Clapperboard, HandCoins, ShieldCheck, Sparkles, Users } from 'lucide-react-native';
+import { BadgeCheck, Clapperboard, ShieldCheck, Users } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { GrayButton, Logo } from '@/components/ui';
@@ -16,13 +16,11 @@ const PHASES=[
   {Icon:Users,title:'O começo',
    body:'A Scorp nasceu no Brasil com uma ideia simples: uma rede social enxuta, rápida no celular e feita para pessoas reais postarem todos os dias — sem encher a tela de função que ninguém pediu.'},
   {Icon:Clapperboard,title:'Só vídeos curtos',
-   body:'Em vez de tentar ser tudo, a Scorp escolheu um formato de vídeo: o curto. Post, vídeo curto, mensagem e Space ao vivo — cada coisa no seu lugar, com o mesmo design limpo em preto, cinza e branco.'},
+   body:'Em vez de tentar ser tudo, a Scorp escolheu um formato de vídeo: o curto. Post, vídeo curto, mensagem e Space ao vivo — cada coisa no seu lugar, com o mesmo design limpo em preto e branco.'},
   {Icon:ShieldCheck,title:'Humano real, sem porcentagem',
    body:'Nada de robô fingindo ser gente. O selo roxo simples marca contas de humano real, ao lado dos selos azul (pessoal), dourado (oficial e empresas) e cinza (governo e organizações).'},
-  {Icon:Sparkles,title:'Oscix, a IA da casa',
-   body:'O Oscix é a IA da casa: fica no menu e nas menções, pesquisa na internet e mostra as fontes — sem pedir chave no caminho de quem usa.'},
-  {Icon:HandCoins,title:'Criador pequeno no centro',
-   body:'Premium que não se compra (fila gratuita ou código único), gorjetas para apoiar quem cria e o Creator Studio com os números reais de cada conta. A meta sempre foi a mesma: cerca de 20 pequenos criadores postando conteúdo de verdade todos os dias — e crescer a partir daí.'},
+  {Icon:BadgeCheck,title:'Criador pequeno no centro',
+   body:'Premium que não se compra (fila gratuita ou código único), Ads e Empresas para marcas e o Creator Studio com os números reais de cada conta. A meta sempre foi a mesma: cerca de 20 pequenos criadores postando conteúdo de verdade todos os dias — e crescer a partir daí.'},
 ];
 
 export default function Historia(){
@@ -73,7 +71,7 @@ export default function Historia(){
       <View style={{backgroundColor:theme.surface,borderRadius:20,padding:spacing.lg,gap:8}}>
         <Text style={{color:theme.text,fontWeight:'600',fontSize:16}}>E agora?</Text>
         <Text style={{color:theme.muted,lineHeight:20}}>
-          A Scorp segue em construção: app nativo, Oscix mais inteligente e mais
+          A Scorp segue em construção: app nativo e mais
           criadores postando todo dia. Se você cria conteúdo, seu lugar é aqui.</Text>
         <View style={{flexDirection:'row',gap:10,paddingTop:4}}>
           <View style={{flex:1}}><GrayButton label="Criar conta" primary

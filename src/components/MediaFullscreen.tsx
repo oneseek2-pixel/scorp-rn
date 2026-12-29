@@ -1,20 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
-import { Bookmark, Heart, MessageCircle, Repeat2, Share as ShareIcon, X } from 'lucide-react-native';
+import { Heart, MessageCircle, Repeat2, Share as ShareIcon, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
-import { bookmarkPost, likePost, postShareUrl, repostPost, toggleFollow } from '@/api/client';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import { likePost, postShareUrl, repostPost, toggleFollow } from '@/api/client';
 import type { Post, User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
-import { useTheme } from '@/theme';
 import { Avatar, Seals, useModalMounted } from './ui';
 import { safePushAfterClose } from '@/state/nav';
 
 /**
- * Imagem fullscreen igual aos vídeos curtos: foto em tela cheia sem borda,
- * autor/legenda embaixo à esquerda e botões de ação DO LADO, em coluna
- * vertical à direita sobre a foto (não embaixo), sem cobrir a legenda.
+ * Foto em tela cheia sem borda, autor/legenda embaixo à esquerda e
+ * botões de ação EMBAIXO, em linha (curtir, comentar, repostar,
+ * compartilhar) — diferente do vídeo curto, que é na lateral.
  * Com post: curtir/comentar/repostar/salvar/compartilhar de verdade.
  * Nenhum handler derruba o app: autor/post faltando, rota e
  * compartilhamento são protegidos e toque repetido não alterna 2x.
@@ -27,8 +26,7 @@ const safeShare = (message: string) => {
 export function MediaFullscreen({ uri, user, post, caption, onClose }:
   { uri: string | null; user?: User | null; post?: Post; caption?: string; onClose: () => void }) {
   const { state, refresh, signedIn } = useAppState();
-  const { heartColor } = useTheme();
-  const likeColor = state.me?.premium && heartColor ? heartColor : '#FFFFFF';
+  const likeColor = '#FFFFFF'; // coração branco
   const win = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [chrome, setChrome] = useState(true);
@@ -36,7 +34,6 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
   const [likes, setLikes] = useState(num(post?.likes));
   const [reposted, setReposted] = useState(!!post?.reposted);
   const [reposts, setReposts] = useState(num(post?.reposts));
-  const [saved, setSaved] = useState(!!post?.bookmarked);
   const lastTap = useRef(0);
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const busyRef = useRef<Set<string>>(new Set());
@@ -51,7 +48,6 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
     setSeenPostId(post?.id);
     setLiked(!!post?.liked); setLikes(num(post?.likes));
     setReposted(!!post?.reposted); setReposts(num(post?.reposts));
-    setSaved(!!post?.bookmarked);
   }
   const [followOverride, setFollowOverride] = useState<{ userId: string; value: boolean } | null>(null);
   const followingDerived = !!user?.id && !!state.me
@@ -100,10 +96,11 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
       if (tapTimer.current) { clearTimeout(tapTimer.current); tapTimer.current = null; }
       setHeartAt({ x: num(e?.nativeEvent?.locationX), y: num(e?.nativeEvent?.locationY) });
       // eslint-disable-next-line react-hooks/immutability -- shared value do reanimated
-      heartScale.value = 0.4; heartOpacity.value = 1;
-      heartScale.value = withSequence(withSpring(1.25, { damping: 9, stiffness: 320 }),
-        withSpring(1, { damping: 14, stiffness: 300 }), withTiming(1, { duration: 260 }));
-      heartOpacity.value = withSequence(withTiming(1, { duration: 420 }), withTiming(0, { duration: 280 }));
+      heartScale.value = 0.62; heartOpacity.value = 1;
+      heartScale.value = withSequence(withTiming(1.06, { duration: 220 }),
+        withTiming(1, { duration: 240 }));
+      heartOpacity.value = withSequence(withTiming(1, { duration: 160 }),
+        withTiming(1, { duration: 320 }), withTiming(0, { duration: 320 }));
       doLike(true);
       return;
     }
@@ -114,7 +111,7 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
   // Botão da lateral: círculo transparente sobre a foto, rótulo embaixo.
   const btn = (icon: React.ReactNode, label: string, onPress: () => void, a11y: string) => (
     <Pressable onPress={() => { try { onPress(); } catch {} }} hitSlop={6} accessibilityLabel={a11y}
-      style={({ pressed }) => ({ alignItems: 'center', gap: 2, width: 48, opacity: pressed ? 0.6 : 1 })}>
+      style={({ pressed }) => ({ alignItems: 'center', gap: 2, flex: 1, opacity: pressed ? 0.6 : 1 })}>
       <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
         {icon}
       </View>
@@ -139,7 +136,7 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
           ? <Animated.View pointerEvents="none"
               style={[{ position: 'absolute', left: heartAt.x - 44, top: heartAt.y - 44,
                 width: 88, height: 88, alignItems: 'center', justifyContent: 'center' }, heartAnim]}>
-              <Heart size={84} color={likeColor} fill={likeColor} strokeWidth={1.4} />
+              <Heart size={72} color={likeColor} fill={likeColor} strokeWidth={1.4} />
             </Animated.View>
           : null}
         {chrome
@@ -149,9 +146,9 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
                   backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 999, padding: 8 }}>
                 <X size={24} color="#fff" />
               </Pressable>
-              {/* Autor + legenda embaixo à esquerda, sem passar por baixo da lateral */}
-              <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 84, bottom: 0,
-                paddingLeft: 16, paddingRight: 8, paddingBottom: insets.bottom + 20, gap: 10 }}>
+              {/* Autor + legenda acima da barra de ações de baixo */}
+              <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0,
+                paddingLeft: 16, paddingRight: 16, paddingBottom: insets.bottom + 92, gap: 10 }}>
                 {user
                   ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                       <Avatar user={user} size={42}
@@ -193,17 +190,25 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
                       numberOfLines={3}>{text}</Text>
                   : null}
               </View>
-              {/* Ações DO LADO: coluna vertical à direita sobre a foto */}
-              <View pointerEvents="box-none" style={{ position: 'absolute', right: 10, bottom: insets.bottom + 20,
-                alignItems: 'center', gap: 14, backgroundColor: 'rgba(18,18,20,0.55)',
-                borderRadius: 999, paddingVertical: 16, paddingHorizontal: 6 }}>
+              {/* Ações EMBAIXO da foto, em linha: curtir, comentar, repostar, compartilhar */}
+              <View pointerEvents="box-none" style={{ position: 'absolute', left: 12, right: 12,
+                bottom: insets.bottom + 12, flexDirection: 'row', alignItems: 'center',
+                backgroundColor: 'rgba(18,18,20,0.55)', borderRadius: 999,
+                paddingVertical: 10, paddingHorizontal: 8 }}>
+                {post?.id
+                  ? btn(<Heart size={24} color={liked ? likeColor : '#fff'}
+                        fill={liked ? likeColor : 'transparent'} />,
+                      String(likes || ''),
+                      // eslint-disable-next-line react-hooks/refs -- handler de toque, não render
+                      () => doLike(), liked ? 'Descurtir' : 'Curtir')
+                  : null}
                 {post?.id
                   ? btn(<MessageCircle size={24} color="#fff" />, String(num(post.comments) || ''),
                       () => { close(); safePushAfterClose(`/post/${encodeURIComponent(post.id)}`); },
                       'Comentários')
                   : null}
                 {post?.id
-                  ? btn(<Repeat2 size={25} color={reposted ? '#1FA37A' : '#fff'} />,
+                  ? btn(<Repeat2 size={25} color="#fff" fill={reposted ? '#fff' : 'transparent'} />,
                       String(reposts || ''),
                       // eslint-disable-next-line react-hooks/refs -- handler de toque, não render
                       () => once('repost', async () => {
@@ -213,23 +218,7 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
                         catch { setReposted(!next); setReposts((v) => Math.max(0, v + (next ? -1 : 1))); }
                       }), 'Repostar')
                   : null}
-                {post?.id
-                  ? btn(<Heart size={24} color={liked ? likeColor : '#fff'}
-                        fill={liked ? likeColor : 'transparent'} />,
-                      String(likes || ''),
-                      // eslint-disable-next-line react-hooks/refs -- handler de toque, não render
-                      () => doLike(), liked ? 'Descurtir' : 'Curtir')
-                  : null}
-                {post?.id
-                  ? btn(<Bookmark size={23} color="#fff" fill={saved ? '#fff' : 'transparent'} />,
-                      saved ? 'Salvo' : 'Salvar',
-                      // eslint-disable-next-line react-hooks/refs -- handler de toque, não render
-                      () => once('save', async () => {
-                        const next = !saved; setSaved(next);
-                        try { await bookmarkPost(post.id); } catch { setSaved(!next); }
-                      }), 'Salvar')
-                  : null}
-                {btn(<ShareIcon size={23} color="#fff" />, 'Enviar',
+                {btn(<ShareIcon size={23} color="#fff" />, 'Compartilhar',
                   () => safeShare(post?.id ? postShareUrl(post.id) : shownUri), 'Compartilhar')}
               </View>
             </>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { safeBack, safePushAfterClose, safeReplaceAfterClose } from '@/state/nav';
-import { BadgeCheck, Bell, Bookmark, Clapperboard, History, LayoutDashboard, List, LogOut, Newspaper, Radio, Settings, Sparkles, User, Users, UsersRound, Wallet, X } from 'lucide-react-native';
+import { BadgeCheck, Bell, Bookmark, Building2, History, LayoutDashboard, List, LogOut, Megaphone, Newspaper, Radio, Settings, User, Users, UsersRound, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logout } from '@/api/client';
 import { Avatar, ConfirmSheet, Seals } from '@/components/ui';
@@ -9,13 +9,10 @@ import { useAppState } from '@/state/AppState';
 import { useTheme } from '@/theme';
 
 /**
- * Menu lateral igual ao site de teste: perfil no topo (sem seguidores/
- * seguindo), só os botões do site (sem S9, Ads e Empresas — esses ficam
- * no site), com Carteira (mesmo ícone do Creator Studio), sem seções nem
- * divisórias, botões maiores
- * colados à esquerda, sem negrito e sem caixa no item tocado.
- * O resto (Vídeos curtos, Spaces, Oscix, Salvos…) mora em
- * Configurações → Mais.
+ * Menu lateral: perfil no topo e, lá em cima, Ads, Premium e
+ * Empresas. Sem botão de vídeo curto, sem Oscix e sem
+ * monetização/pagamentos. Botões maiores colados à esquerda, sem
+ * negrito e sem caixa no item tocado.
  */
 export default function Menu(){
   const {theme}=useTheme(); const {state,setSignedIn,signedIn}=useAppState(); const me=state.me;
@@ -67,20 +64,19 @@ export default function Menu(){
       </View>
 
       <ScrollView contentContainerStyle={{paddingBottom:32}} showsVerticalScrollIndicator={false}>
-        {item(User,'Perfil','/(tabs)/perfil')}
+        {item(Megaphone,'Ads','/ads')}
         {item(BadgeCheck,'Premium','/premium')}
+        {item(Building2,'Empresas','/empresas')}
+        {item(User,'Perfil','/(tabs)/perfil')}
         {item(Bell,'Notificações','/notificacoes')}
-        {item(Clapperboard,'Vídeos curtos','/shorts')}
         {item(Radio,'Ao vivo','/ao-vivo')}
         {item(Newspaper,'Artigos','/artigos')}
         {item(List,'Listas','/listas')}
         {item(Bookmark,'Salvos','/salvos')}
         {item(Users,'Amigos','/(tabs)/amigos')}
-        {item(Sparkles,'Oscix','/oscix')}
         {item(UsersRound,'Comunidades','/comunidades')}
         {item(History,'História','/historia')}
         {item(LayoutDashboard,'Estúdio do Criador','/creator-studio')}
-        {item(Wallet,'Carteira','/carteira')}
         {item(Settings,'Configurações e privacidade','/configuracoes')}
         {item(LogOut,'Sair')}
       </ScrollView>

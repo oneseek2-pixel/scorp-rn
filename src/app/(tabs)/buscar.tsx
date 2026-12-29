@@ -10,7 +10,9 @@ import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 
 const CATS=['Assuntos do momento','Notícias','Esportes','Entretenimento'];
-const QTABS=['Principal','Contas','Posts','Mídia'];
+const QTABS=['Principal','Contas','Assuntos','Posts','Mídia'];
+/** Sem acento/caixa: "joao" acha "João", "#futebol" e "futebol" acham o assunto. */
+const norm=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 /** Explorar como o site: avatar, busca em pílula com respiro do topo, Spaces, configurações. Sem Curtos/Vídeo aqui (a rota /shorts segue fora do Explorar); categorias em pílula suave, sem linha. */
 export default function Buscar(){
   const {theme}=useTheme(); const {state,loading,error,refresh}=useAppState();
@@ -21,11 +23,13 @@ export default function Buscar(){
   const [fPeriod,setFPeriod]=useState('Tudo'); const [fSort,setFSort]=useState('Recentes');
   const [now]=useState(()=>Date.now());
   const advActive=[fFrom,fType,fPeriod].filter(v=>v!=='Todos'&&v!=='Tudo').length+(fSort!=='Recentes'?1:0);
-  const query=q.trim().toLowerCase();
-  const users=useMemo(()=>state.users.filter(u=>(u.id===state.me?.id||!isTestAccount(u))&&(!query||u.name.toLowerCase().includes(query)||u.username.toLowerCase().includes(query.replace(/^@/,'')))),[state,query]);
+  const query=norm(q.trim()); const bare=query.replace(/^[@#]/,'');
+  const users=useMemo(()=>state.users.filter(u=>(u.id===state.me?.id||!isTestAccount(u))&&(!bare||norm(u.name).includes(bare)||norm(u.username).includes(bare)||norm(u.bio??'').includes(bare))),[state,bare]);
   const posts=useMemo(()=>{
-    let list=state.allPosts.filter(p=>!isEmptyPost(p)&&(p.author.id===state.me?.id||!isTestAccount(p.author))&&(!query||p.text.toLowerCase().includes(query)
-      ||p.author.username.toLowerCase().includes(query.replace(/^@/,''))||p.author.name.toLowerCase().includes(query)));
+    let list=state.allPosts.filter(p=>!isEmptyPost(p)&&(p.author.id===state.me?.id||!isTestAccount(p.author))&&(!bare
+      ||norm(p.text).includes(bare)||norm(p.articleTitle??'').includes(bare)
+      ||norm(p.articleBody??'').includes(bare)
+      ||norm(p.author.username).includes(bare)||norm(p.author.name).includes(bare)));
     if(!query&&cat!=='Assuntos do momento'){
       const filtered=cat==='Notícias'?list.filter(p=>/not[ií]cia|jornal|governo|pol[ií]tica/i.test(p.text))
         :cat==='Esportes'?list.filter(p=>/futebol|jogo|gol|esporte|time/i.test(p.text))
@@ -47,11 +51,15 @@ export default function Buscar(){
         return Number.isFinite(ts)&&now-ts<=days*86400000; }); }
     if(fSort==='Populares') list=[...list].sort((a,b)=>(b.likes+b.comments+b.reposts)-(a.likes+a.comments+a.reposts));
     return list;
-  },[state,query,cat,qtab,fFrom,fType,fPeriod,fSort,now]);
+  },[state,query,bare,cat,qtab,fFrom,fType,fPeriod,fSort,now]);
   const trendCounts=useMemo(()=>{ const m=new Map<string,number>();
     for(const p of state.allPosts) if(!isTestAccount(p.author)) for(const tag of p.text.matchAll(/#[\p{L}0-9_]+/gu))
       m.set(tag[0],(m.get(tag[0])??0)+1);
     return m; },[state.allPosts]);
+  const assuntos=useMemo(()=>{ const all=new Map<string,number>(trendCounts);
+    for(const tr of state.trends) if(!all.has(tr)) all.set(tr,0);
+    return [...all.entries()].filter(([tag])=>!bare||norm(tag.replace(/^#/,'')).includes(bare))
+      .sort((a,b)=>b[1]-a[1]).slice(0,12); },[trendCounts,state.trends,bare]);
   const liveNow=state.spaces.filter(s=>s.status==='live');
   const liveStudio=state.liveStudio??{};
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
@@ -59,7 +67,7 @@ export default function Buscar(){
       <Avatar user={state.me} size={32} onPress={()=>router.push('/menu' as any)}/>
       <View style={{flex:1,flexDirection:'row',alignItems:'center',gap:8,backgroundColor:theme.input,borderRadius:radius.pill,paddingHorizontal:16}}>
         <Search size={18} color={theme.muted}/>
-        <TextInput value={q} onChangeText={setQ} placeholder="Buscar pessoas, assuntos…" placeholderTextColor={theme.faint}
+        <TextInput value={q} onChangeText={setQ} placeholder="Buscar posts, nomes, #assuntos…" placeholderTextColor={theme.faint}
           style={{flex:1,color:theme.text,paddingVertical:12,fontSize:14.5}} returnKeyType="search" onSubmitEditing={()=>{ if(q.trim()) saveRecentSearch(q.trim()).catch(()=>{}); }}/>
       </View>
       <Pressable onPress={()=>setAdvOpen(true)} hitSlop={8} accessibilityLabel="Busca avançada"
@@ -83,7 +91,7 @@ export default function Buscar(){
     {notice?<Pressable onPress={()=>setNotice(null)} style={{backgroundColor:theme.surface,padding:12}}><Text style={{color:theme.text,textAlign:'center'}}>{notice}</Text></Pressable>:null}
     {(loading||error)&&posts.length===0&&users.length===0?<><SkeletonPosts/>
       {error&&!loading?<Pressable onPress={()=>refresh()} style={{padding:16}}><Text style={{color:theme.muted,textAlign:'center',fontSize:13}}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable>:null}</>
-    : <FlatList data={query&&qtab==='Contas'?[]:posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:168}} windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
+    : <FlatList data={query&&(qtab==='Contas'||qtab==='Assuntos')?[]:posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:168}} windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
         ListHeaderComponent={<View>
           {!query&&state.recentSearches.length?<View style={{paddingHorizontal:spacing.lg,paddingVertical:12,gap:8}}>
             <Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>Buscas recentes</Text>
@@ -120,6 +128,17 @@ export default function Buscar(){
               </View>
             </Pressable>)}
           </View>:null}
+          {query&&(qtab==='Principal'||qtab==='Assuntos')&&assuntos.length?<View>
+          <Text style={{color:theme.text,fontWeight:'800',fontSize:20,paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:4}}>Assuntos</Text>
+          {assuntos.map(([tag,count])=><Pressable key={tag}
+            onPress={()=>router.push(`/hashtag/${encodeURIComponent(tag.replace(/^#/,''))}` as any)}
+            accessibilityRole="button" accessibilityLabel={`Assunto ${tag}`}
+            style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,paddingHorizontal:spacing.lg,paddingVertical:11,opacity:pressed?0.6:1})}>
+            <View style={{flex:1,minWidth:0}}>
+              <Text style={{color:theme.text,fontWeight:'700',fontSize:15.5}}>{tag.startsWith('#')?tag:`#${tag}`}</Text>
+              <Text style={{color:theme.muted,fontSize:13}}>{count?`${count} ${count===1?'post':'posts'}`:'Assunto do momento'}</Text>
+            </View>
+          </Pressable>)}</View>:null}
           {users.length&&(!query||qtab==='Principal'||qtab==='Contas')?<View>
           <Text style={{color:theme.text,fontWeight:'800',fontSize:20,paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:4}}>{query?'Contas':'Quem seguir'}</Text>
           {(query?users:users.filter(u=>u.id!==state.me?.id&&!isTestAccount(u)&&!((state.followEdges[state.me?.id??'']??[]).includes(u.id)||followOverride[u.id])).slice(0,8)).map(u=>(
@@ -142,7 +161,7 @@ export default function Buscar(){
                   {following?'Seguindo':'Seguir'}</Text></Pressable>; })():null}
           </Pressable>))}</View>:null}</View>}
         renderItem={({item})=><PostCard post={item} onActionError={setNotice}/>}
-        ListEmptyComponent={users.length&&(!query||qtab!=='Posts'&&qtab!=='Mídia')?<View/>:<EmptyState title="Nada encontrado" body="Tente outro nome, @ ou assunto — ou limpe os filtros da busca avançada."/>}/>}
+        ListEmptyComponent={(users.length||assuntos.length)&&(!query||qtab!=='Posts'&&qtab!=='Mídia')?<View/>:<EmptyState title="Nada encontrado" body="Tente outro nome, @ ou assunto — ou limpe os filtros da busca avançada."/>}/>}
     <Sheet visible={advOpen} onClose={()=>setAdvOpen(false)}>
       <View style={{gap:18}}>
         <Text style={{color:theme.text,fontWeight:'700',fontSize:19}}>Busca avançada</Text>

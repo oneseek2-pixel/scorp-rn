@@ -26,9 +26,9 @@ export const articleDate = (p: Post) => p.createdAt
   ? new Date(p.createdAt).toLocaleDateString('pt-BR') : '';
 
 /**
- * Card de artigo compacto (print 29/12): nada de bloco cinza gigante.
- * Texto à esquerda, capa real pequena à direita; sem capa, superfície
- * discreta do tema. Título/resumo/autor em 2 linhas no máximo.
+ * Card de artigo no mesmo design do site: capa grande 16/9 no topo
+ * (sem capa, sem bloco cinza), "Artigo · X min de leitura", título
+ * grande, resumo e autor embaixo. Preto/branco, sem contorno.
  */
 export function ArticleCard({ post, onDelete }: { post: Post; onDelete?: () => void }) {
   const {theme}=useTheme(); const cover = articleCover(post);
@@ -39,11 +39,14 @@ export function ArticleCard({ post, onDelete }: { post: Post; onDelete?: () => v
       accessibilityRole="button"
       accessibilityLabel={`Ler artigo: ${articleTitle(post)}`}
       style={({ pressed }) => ({
-        flexDirection: 'row', gap: 12, width: '100%',
-        borderRadius: 16, overflow: 'hidden', backgroundColor: theme.surface,
-        padding: 14, opacity: pressed ? 0.85 : 1,
+        width: '100%', borderRadius: 16, overflow: 'hidden',
+        backgroundColor: theme.surface, opacity: pressed ? 0.85 : 1,
       })}>
-      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+      {cover
+        ? <Image source={{ uri: cover }} contentFit="cover"
+            style={{ width: '100%', aspectRatio: 16 / 9, backgroundColor: theme.surfaceMuted }} />
+        : null}
+      <View style={{ gap: 6, padding: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Logo size={13} />
           <Text style={{ color: theme.muted, fontSize: 12.5, fontWeight: '600' }}>
@@ -51,19 +54,19 @@ export function ArticleCard({ post, onDelete }: { post: Post; onDelete?: () => v
           </Text>
         </View>
         <Text numberOfLines={2}
-          style={{ color: theme.text, fontSize: 16.5, fontWeight: '800', lineHeight: 21 }}>
+          style={{ color: theme.text, fontSize: 20, fontWeight: '800', lineHeight: 25 }}>
           {articleTitle(post)}
         </Text>
         {excerpt
-          ? <Text numberOfLines={2} style={{ color: theme.muted, fontSize: 13.5, lineHeight: 18 }}>
+          ? <Text numberOfLines={2} style={{ color: theme.muted, fontSize: 14.5, lineHeight: 20 }}>
               {excerpt}
             </Text>
           : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
-          <Avatar user={post.author} size={20} />
-          <Text numberOfLines={1} style={{ color: theme.text, fontSize: 13, fontWeight: '700', flexShrink: 1 }}>{post.author.name}</Text>
+          <Avatar user={post.author} size={24} />
+          <Text numberOfLines={1} style={{ color: theme.text, fontSize: 13.5, fontWeight: '700', flexShrink: 1 }}>{post.author.name}</Text>
           <Seals user={post.author} />
-          <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 13, flexShrink: 1 }}>
+          <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 13.5, flexShrink: 1 }}>
             @{post.author.username}{articleDate(post) ? ` · ${articleDate(post)}` : ''}
           </Text>
         </View>
@@ -78,10 +81,6 @@ export function ArticleCard({ post, onDelete }: { post: Post; onDelete?: () => v
             </Pressable>
           : null}
       </View>
-      {cover
-        ? <Image source={{ uri: cover }} contentFit="cover"
-            style={{ width: 84, height: 84, borderRadius: 12, backgroundColor: theme.surfaceMuted }} />
-        : null}
     </Pressable>
   );
 }

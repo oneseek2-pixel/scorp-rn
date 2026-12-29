@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowUp, Clapperboard, Radio } from 'lucide-react-native';
+import { ArrowUp, Radio } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Avatar, Seals } from '@/components/ui';
@@ -154,8 +154,6 @@ export default function AoVivo(){
         :<Text style={{color:theme.muted,paddingHorizontal:spacing.lg,lineHeight:19}}>
           Nenhum Space ao vivo agora.</Text>}
       <SectionLabel>MAIS</SectionLabel>
-      <Row icon={<Clapperboard size={24} color={theme.text}/>} title="Vídeos curtos"
-        sub="Tela cheia, deslizando para cima" onPress={()=>router.push('/shorts' as any)}/>
       <Row icon={<Radio size={24} color={theme.text}/>} title="Todos os Spaces"
         sub="Ao vivo e gravações" onPress={()=>router.push('/spaces' as any)}/>
     </ScrollView>

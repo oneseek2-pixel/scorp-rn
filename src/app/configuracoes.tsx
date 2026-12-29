@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { AudioLines, BadgeDollarSign, BarChart3, Bookmark, ChevronLeft, ChevronRight, CircleHelp, Clapperboard, FileText, Info, LogOut, Radio, Search, UserPlus, UsersRound, Wallet } from 'lucide-react-native';
+import { AudioLines, BadgeCheck, BarChart3, Bookmark, Building2, ChevronLeft, ChevronRight, CircleHelp, FileText, Info, LogOut, Megaphone, Radio, Search, UserPlus, UsersRound } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/ui';
 import { SETTINGS_META } from '@/components/SettingsSections';
@@ -20,22 +20,21 @@ import { spacing, useTheme } from '@/theme';
 const A = { bg: '#000000', field: '#1C1C1C', chip: '#2A2A2A', text: '#FFFFFF',
   muted: '#A3A3A3', faint: '#737373', btn: '#FFFFFF', btnText: '#000000', danger: '#F4212E' };
 
-const MORE:{label:string;sub:string;href:string;Icon?:any;oscix?:boolean}[]=[
-  {label:'Vídeos curtos',sub:'Só vídeos curtos, em tela cheia',href:'/shorts',Icon:Clapperboard},
+const MORE:{label:string;sub:string;href:string;Icon:any}[]=[
+  {label:'Ads',sub:'Anuncie na Scorp',href:'/ads',Icon:Megaphone},
+  {label:'Premium',sub:'Selo azul por código ou fila gratuita',href:'/premium',Icon:BadgeCheck},
+  {label:'Empresas',sub:'Selo dourado e afiliados',href:'/empresas',Icon:Building2},
   {label:'Spaces',sub:'Salas de áudio ao vivo',href:'/spaces',Icon:AudioLines},
   {label:'Ao vivo',sub:'Lives e estúdio ao vivo',href:'/ao-vivo',Icon:Radio},
-  {label:'Oscix',sub:'A IA da Scorp, que pesquisa na internet',href:'/oscix',oscix:true},
   {label:'Salvos',sub:'Posts que você guardou',href:'/salvos',Icon:Bookmark},
   {label:'Rascunhos',sub:'Textos guardados para depois',href:'/rascunhos',Icon:FileText},
   {label:'Conectar',sub:'Encontre pessoas para seguir',href:'/conectar',Icon:UserPlus},
-  {label:'Criadores',sub:'Assinaturas e criadores que você apoia',href:'/criadores',Icon:BadgeDollarSign},
-  {label:'Monetização',sub:'Gorjetas, assinaturas e repasses',href:'/monetizacao',Icon:Wallet},
   {label:'Análises',sub:'Números reais dos seus posts',href:'/analises',Icon:BarChart3},
   {label:'Central de Ajuda',sub:'FAQ, status e chamados',href:'/ajuda',Icon:CircleHelp},
   {label:'Contas',sub:'Conta atual, secundária e sair',href:'/contas',Icon:UsersRound},
   {label:'Informações',sub:'Legal, transparência e confiança',href:'/informacoes',Icon:Info},
   {label:'Sobre',sub:'O que é a Scorp e a versão do app',href:'/sobre',Icon:Info},
-  {label:'Estúdio Criador',sub:'Posts, números e monetização',href:'/creator-studio',Icon:BarChart3},
+  {label:'Estúdio Criador',sub:'Posts e números reais',href:'/creator-studio',Icon:BarChart3},
 ];
 
 export default function Configuracoes(){
@@ -102,11 +101,7 @@ export default function Configuracoes(){
 
       {shownMore.length?sectionLabel('MAIS'):null}
       {shownMore.map(r=>row(r.label,
-        r.oscix
-          ?<View style={{width:24,height:24,borderRadius:12,backgroundColor:A.chip,
-              alignItems:'center',justifyContent:'center'}}>
-            <Text style={{color:A.text,fontSize:13,fontWeight:'500'}}>Ø</Text></View>
-          :<r.Icon size={24} strokeWidth={1.7} color={A.text}/>,
+        <r.Icon size={24} strokeWidth={1.7} color={A.text}/>,
         r.label,r.sub,r.href))}
 
       {query&&!shown.length&&!shownMore.length

@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Animated, FlatList, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, FlatList, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
 import { safeBack, safePush } from '@/state/nav';
-import { Ban, Bell, BellRing, CalendarDays, Camera, ChevronLeft, Flag, Info, Link2, MapPin, MessageCircle, MoreHorizontal, Search, Settings, Share as ShareIcon, Star, VolumeX } from 'lucide-react-native';
+import { Ban, Bell, BellRing, CalendarDays, Camera, ChevronDown, ChevronLeft, Flag, Info, Link2, MapPin, MessageCircle, MoreHorizontal, Search, Settings, Share as ShareIcon, Star, VolumeX } from 'lucide-react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isEmptyPost, reportPost, setProfileSticker, startConversation, toggleBlockUser, toggleFollow, toggleMuteUser, updateProfile, uploadMedia } from '@/api/client';
@@ -43,7 +43,7 @@ function BannerFog(){
   const {theme}=useTheme();
   // Gradiente SVG CONTINUO (print 28/12: 9 faixas discretas viravam
   // monte de linhas no banner). Sem degrau, sem linha.
-  return <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:60}}>
+  return <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:88}}>
     <Svg style={{flex:1}} viewBox="0 0 100 100" preserveAspectRatio="none">
       <Defs><LinearGradient id="bannerFog" x1="0" y1="0" x2="0" y2="1">
         <Stop offset="0" stopColor={rgba(theme.bg,0)}/>
@@ -104,7 +104,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   const following=followOverride&&user&&followOverride.userId===user.id
     ?followOverride.value:followingDerived;
   if(!user) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
-    <View style={{width:'100%',height:132,backgroundColor:theme.surface}}>
+    <View style={{width:'100%',height:192,backgroundColor:theme.surface}}>
       <BannerFog/>
       <View style={{position:'absolute',top:16,left:12,right:12,flexDirection:'row',justifyContent:'space-between'}}>
         <GlassCircle onPress={()=>safeBack()} label="Voltar"><ChevronLeft size={22} color={theme.dark?'#fff':theme.text}/></GlassCircle>
@@ -215,8 +215,8 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   const header=<View>
     <View>
       {user.bannerUrl&&!(user.bannerUrl.startsWith('data:image/jpeg;base64,/9j/4AAQ')&&user.bannerUrl.length<3000)?<Pressable onPress={()=>isMe?openEdit():setFull(user.bannerUrl!)}>
-          <Image source={{uri:user.bannerUrl}} style={{width:'100%',height:132,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>
-        :<View style={{width:'100%',height:132,backgroundColor:theme.surface}}/>}
+          <Image source={{uri:user.bannerUrl}} style={{width:'100%',height:192,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>
+        :<View style={{width:'100%',height:192,backgroundColor:theme.surface}}/>}
       <BannerFog/>
       <View style={{position:'absolute',top:insets.top+14,left:12,right:12,flexDirection:'row',justifyContent:'space-between'}}>
         <GlassCircle onPress={()=>safeBack()} label="Voltar"><ChevronLeft size={22} color={theme.dark?'#fff':theme.text}/></GlassCircle>
@@ -298,31 +298,36 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
           </Pressable>
         </View>}
       {msg?<Pressable onPress={()=>setMsg(null)}><Text style={{color:theme.muted,lineHeight:19}}>{msg}</Text></Pressable>:null}
-      <View style={{flexDirection:'row',alignSelf:'stretch',gap:0,paddingTop:6}}>
+      {/* Categorias no design primário do começo: pílulas a partir da
+          esquerda, roláveis, ativa branca (preta no Branco) sem linha. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}
+        style={{alignSelf:'stretch',marginHorizontal:-spacing.lg}}
+        contentContainerStyle={{paddingHorizontal:spacing.lg,gap:8,paddingTop:10,paddingBottom:4}}>
         {CATS.map(c=>{ const active=cat===c;
           return <Pressable key={c} accessibilityLabel={c} accessibilityState={{selected:active}}
             onPress={()=>c==='Posts'&&cat==='Posts'?setSortOpen(true):setCat(c)}
-            style={{flex:1,height:44,alignItems:'center',justifyContent:'center'}}>
-            <View style={{height:44,justifyContent:'center',borderBottomWidth:3,borderRadius:2,
-              borderBottomColor:active?theme.text:'transparent'}}>
-            <Text numberOfLines={1} style={{color:active?theme.text:theme.muted,fontSize:13.5,fontWeight:active?'800':'500'}}>{c==='Amigos próximos'?'Amigos':c}</Text>
-            </View>
+            style={({pressed})=>({height:36,borderRadius:radius.pill,paddingHorizontal:16,
+              flexDirection:'row',alignItems:'center',gap:4,
+              backgroundColor:active?theme.publish:theme.surfaceMuted,opacity:pressed?0.7:1})}>
+            <Text numberOfLines={1} style={{color:active?theme.publishText:theme.text,
+              fontSize:13.5,fontWeight:active?'800':'600'}}>{c}</Text>
+            {c==='Posts'?<ChevronDown size={14} color={active?theme.publishText:theme.muted}/>:null}
           </Pressable>; })}
-      </View>
+      </ScrollView>
     </View>
   </View>;
   const postTotal=mine.filter(p=>!p.replyToId&&!p.isArticle).length;
   // Barra ao rolar: vidro, avatar e nome à esquerda, nome deslizando.
-  const barOpacity=scrollY.interpolate({inputRange:[130,185],outputRange:[0,1],extrapolate:'clamp'});
-  const nameShift=scrollY.interpolate({inputRange:[150,220],outputRange:[16,0],extrapolate:'clamp'});
-  const nameOpacity=scrollY.interpolate({inputRange:[150,220],outputRange:[0,1],extrapolate:'clamp'});
-  const avatarScale=scrollY.interpolate({inputRange:[130,200],outputRange:[0.72,1],extrapolate:'clamp'});
+  const barOpacity=scrollY.interpolate({inputRange:[190,245],outputRange:[0,1],extrapolate:'clamp'});
+  const nameShift=scrollY.interpolate({inputRange:[210,280],outputRange:[16,0],extrapolate:'clamp'});
+  const nameOpacity=scrollY.interpolate({inputRange:[210,280],outputRange:[0,1],extrapolate:'clamp'});
+  const avatarScale=scrollY.interpolate({inputRange:[190,260],outputRange:[0.72,1],extrapolate:'clamp'});
   return <View style={{flex:1,backgroundColor:theme.bg}}>
     <FlatList data={shown} keyExtractor={(p,i)=>String(p?.id??i)} ListHeaderComponent={header} contentContainerStyle={{paddingBottom:168}}
       windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
       scrollEventThrottle={16}
       onScroll={e=>{ const y=e.nativeEvent.contentOffset.y; scrollY.setValue(y);
-        setScrolled(prev=>prev?y>150:y>180); }}
+        setScrolled(prev=>prev?y>210:y>240); }}
       renderItem={({item})=><PostCard post={item} onActionError={setMsg}/>}
       ListEmptyComponent={loading?<SkeletonPosts count={2}/>:<EmptyState title={`Nenhum item em ${cat}`}
         body={cat==='Posts'?'Quando houver posts aqui, eles aparecem nesta lista.':`Nada em ${cat} por enquanto.`}/>}/>

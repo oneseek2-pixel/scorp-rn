@@ -19,7 +19,7 @@ import type { Post } from '@/api/types';
  * Android. Um modal por vez; nenhum handler derruba o app.
  */
 export type FeedCat = 'feed' | 'politica' | 'noticias' | 'esportes' | 'seguindo';
-export type ExtraTabId = 'curtos' | 'comunidades' | 'listas' | 'espacos' | 'criadores' | 'seguindo';
+export type ExtraTabId = 'curtos' | 'comunidades' | 'listas' | 'espacos' | 'seguindo';
 
 export const BASE_FEEDS: { id: FeedCat; label: string }[] = [
   { id: 'feed', label: 'Feed' },
@@ -34,7 +34,6 @@ export const EXTRA_TABS: { id: ExtraTabId; label: string; route?: string }[] = [
   { id: 'comunidades', label: 'Comunidades', route: '/comunidades' },
   { id: 'listas', label: 'Listas', route: '/listas' },
   { id: 'espacos', label: 'Espaços', route: '/spaces' },
-  { id: 'criadores', label: 'Criadores', route: '/criadores' },
   { id: 'seguindo', label: 'Seguindo' },
 ];
 

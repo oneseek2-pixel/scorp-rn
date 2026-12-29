@@ -85,7 +85,7 @@ function GlassSheet({visible,onClose,children}:
  * configurável em Configurações, com caixinha atrás mostrando o ícone.
  */
 export function PostCard({post,onActionError,feed=false}:{post:Post;onActionError?:(m:string)=>void;feed?:boolean}){
-  const {theme,swipeGestures,hideFeedMetrics,heartColor}=useTheme(); const {state,refresh}=useAppState();
+  const {theme,swipeGestures,hideFeedMetrics}=useTheme(); const {state,refresh}=useAppState();
   // Um modal por vez: menu/compartilhar/repostar/confirmação são o
   // mesmo estado; a foto cheia nunca abre junto com uma folha.
   const [modal,setModal]=useState<null|'menu'|'share'|'repost'|'confirm'>(null);
@@ -94,7 +94,7 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
   const [voted,setVoted]=useState<string|undefined>(post.poll?.votedOptionId);
   const [confirm,setConfirm]=useState<null|{title:string;body:string;label:string;fn:()=>Promise<string>}>(null); const isMine=!!state.me&&!!post?.author?.id&&post.author.id===state.me.id;
   const followingAuthor=!!state.me&&!!post?.author?.id&&(state.followEdges?.[state.me.id]??[]).includes(post.author.id);
-  const likeColor=state.me?.premium&&heartColor?heartColor:theme.text; // curtido branco/preto; colorido só Premium
+  const likeColor=theme.text; // coração branco no Preto, preto no Branco (nunca colorido)
   const showMetrics=!(feed&&hideFeedMetrics); // so o feed esconde; post aberto/perfil/busca mostram tudo
   const [liked,setLiked]=useState(!!post?.liked); const [likes,setLikes]=useState(num(post?.likes));
   const [reposted,setReposted]=useState(!!post?.reposted); const [reposts,setReposts]=useState(num(post?.reposts));
@@ -115,7 +115,8 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
     if(busyRef.current.has(key)) return; busyRef.current.add(key);
     try{ await fn(); }catch{}finally{ busyRef.current.delete(key); } };
   const doLike=()=>once('like',async()=>{ if(!post?.id) return; const next=!liked;
-    heartScale.value=withSequence(withTiming(1.35,{duration:110}),withSpring(1,{damping:12,stiffness:320})); setLiked(next); setLikes(v=>Math.max(0,v+(next?1:-1)));
+    heartScale.value=withSequence(withTiming(1.16,{duration:150}),withTiming(1,{duration:200})); // suave, sem quicar
+    setLiked(next); setLikes(v=>Math.max(0,v+(next?1:-1)));
     try{ await likePost(post.id); }catch(e:any){ setLiked(!next); setLikes(v=>Math.max(0,v+(next?-1:1))); notify(typeof e?.message==='string'?e.message:'Não foi possível curtir agora.'); } });
   const doRepost=()=>once('repost',async()=>{ if(!post?.id) return;
     const next=!reposted; setReposted(next); setReposts(v=>Math.max(0,v+(next?1:-1)));
@@ -156,14 +157,6 @@ export function PostCard({post,onActionError,feed=false}:{post:Post;onActionErro
               {post.author?<Seals user={post.author}/>:null}
               <Text numberOfLines={1} style={{color:theme.muted,fontSize:15,flexShrink:1}}>@{post.author?.username??''}{post.createdAt?` · ${timeAgo(post.createdAt)}`:''}</Text>
               {post.pinned?<Text style={{color:theme.muted,fontSize:13,fontWeight:'600'}}>· Fixado</Text>:null}
-            </Pressable>
-            <Pressable hitSlop={6} accessibilityLabel="Analisar com o Oscix"
-              onPress={()=>{ if(post?.id) safePush({pathname:'/oscix',params:{postId:post.id,
-                postText:post.text??'',author:post.author?.username??'',
-                authorName:post.author?.name??''}}); }}
-              style={{width:28,height:28,borderRadius:999,backgroundColor:'transparent',
-                alignItems:'center',justifyContent:'center',marginLeft:2}}>
-              <Text style={{color:theme.text,fontSize:15,lineHeight:18}}>Ø</Text>
             </Pressable>
             <Pressable onPress={()=>openModal('menu')} hitSlop={10} accessibilityLabel="Opções do post"
               style={{width:28,height:28,alignItems:'center',justifyContent:'center'}}>
