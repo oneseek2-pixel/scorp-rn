@@ -101,7 +101,7 @@ export default function Buscar(){
         </View>
       </Pressable>; })}
     </ScrollView>
-    {!query?<View style={{paddingHorizontal:spacing.lg,paddingTop:12}}>
+    {!query&&!state.me?.premium?<View style={{paddingHorizontal:spacing.lg,paddingTop:12}}>
       <AdCard ad={ad}/>
     </View>:null}
     {notice?<Pressable onPress={()=>setNotice(null)} style={{backgroundColor:theme.surface,padding:12}}><Text style={{color:theme.text,textAlign:'center'}}>{notice}</Text></Pressable>:null}

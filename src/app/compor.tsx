@@ -80,6 +80,7 @@ export default function Compor(){
     }catch(e:any){ setError(e?.message??'Não foi possível publicar agora. Seu texto continua aqui.'); }
     finally{ setBusy(false); }
   };
+  const limit=state.me?.premium?1000:280; // beneficio Premium
   const canPost=!!(text.trim()||media)&&!busy;
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={{flex:1}}>
@@ -93,7 +94,7 @@ export default function Compor(){
     <View style={{flexDirection:'row',gap:12,paddingHorizontal:spacing.lg}}>
       <Avatar user={state.me} size={40}/>
       <TextInput value={text} onChangeText={setText} placeholder="O que está acontecendo?" placeholderTextColor={theme.muted}
-        multiline autoFocus={!params.acao} maxLength={280} style={{flex:1,color:theme.text,fontSize:17,lineHeight:22,minHeight:96,textAlignVertical:'top'}}/>
+        multiline autoFocus={!params.acao} maxLength={limit} style={{flex:1,color:theme.text,fontSize:17,lineHeight:22,minHeight:96,textAlignVertical:'top'}}/>
     </View>
     {quoted?<View style={{marginHorizontal:spacing.lg,marginTop:12,backgroundColor:theme.surface,borderRadius:16,padding:16,gap:4}}>
       <Text style={{color:theme.muted,fontSize:13,fontWeight:'700'}}>Citando @{quoted.author.username}</Text>
@@ -173,7 +174,7 @@ export default function Compor(){
         <MoreHorizontal size={20} color={theme.muted}/></Pressable>
       <Pressable onPress={()=>setAudOpen(true)} hitSlop={8} accessibilityLabel="Quem pode ver">
         {audience==='everyone'?<Globe size={20} color={theme.muted}/>:<Lock size={20} color={theme.text}/>}</Pressable>
-      <Text style={{flex:1,color:theme.faint,textAlign:'right',fontSize:13}}>{text.length}/280</Text>
+      <Text style={{flex:1,color:theme.faint,textAlign:'right',fontSize:13}}>{text.length}/{limit}</Text>
       <Pressable onPress={publish} disabled={!canPost} accessibilityLabel="Postar"
         style={{backgroundColor:canPost?theme.publish:(theme.dark?'#3A3F44':theme.surfaceMuted),
           borderRadius:radius.pill,height:32,paddingHorizontal:16,alignItems:'center',justifyContent:'center'}}>
@@ -242,7 +243,7 @@ export default function Compor(){
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:4}}>
           {['😀','😂','😍','🔥','👏','🙏','😢','😮','👍','❤️','🎉','⚽'].map(e=>
             <Pressable key={e} accessibilityLabel={`Inserir ${e}`}
-              onPress={()=>{ setText(v=>(v+e).slice(0,280)); setEmojiOpen(false); }}
+              onPress={()=>{ setText(v=>(v+e).slice(0,limit)); setEmojiOpen(false); }}
               style={{width:48,height:48,alignItems:'center',justifyContent:'center'}}>
               <Text style={{fontSize:26}}>{e}</Text></Pressable>)}
         </View>

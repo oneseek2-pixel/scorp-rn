@@ -21,6 +21,7 @@ export const ENDPOINTS = {
   profile: '/api/auth/profile', username: '/api/auth/username',
   changePassword: '/api/auth/change-password', createPost: '/api/posts',
   premiumRedeem: '/api/premium/redeem', premiumWaitlist: '/api/premium/waitlist',
+  premiumInvite: '/api/premium/invite', premiumInviteActivate: '/api/premium/invite/activate',
   upload: '/api/upload', closeFriends: '/api/close-friends',
 } as const;
 
@@ -552,6 +553,8 @@ export async function markConversationRead(conversationId:string){
 }
 export const activatePremiumToken=(code:string)=>apiFetch(ENDPOINTS.premiumRedeem,{method:'POST',body:JSON.stringify({code})});
 export const joinPremiumWaitlist=()=>apiFetch(ENDPOINTS.premiumWaitlist,{method:'POST',body:JSON.stringify({join:true})});
+export const fetchInvite=()=>apiFetch(ENDPOINTS.premiumInvite);
+export const activateInviteCode=(code:string)=>apiFetch(ENDPOINTS.premiumInviteActivate,{method:'POST',body:JSON.stringify({code})});
 export async function getCloseFriends():Promise<string[]>{
   const r:any=await apiFetch(ENDPOINTS.closeFriends); return ids(r?.friendIds);
 }

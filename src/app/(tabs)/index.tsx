@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Bell, Plus } from 'lucide-react-native';
+import { Bell, Gift, Plus } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PostCard } from '@/components/PostCard';
 import { SpaceSheet } from '@/components/SpaceSheet';
@@ -10,7 +10,8 @@ import {
   EXTRA_TABS, FeedPickerSheet, feedLabel, postInFeed,
   type ExtraTabId, type FeedCat,
 } from '@/components/FeedPickerSheet';
-import { Avatar, EmptyState, LoadingLogo, Logo, SealIcon, SkeletonPosts, mixColor } from '@/components/ui';
+import { Avatar, EmptyState, LoadingLogo, Logo, SkeletonPosts, mixColor } from '@/components/ui';
+import { InviteModal } from '@/components/InviteModal';
 import { usePullRefresh } from '@/state/pullRefresh';
 import { useAppState } from '@/state/AppState';
 import { reportFeedScroll, resetChrome } from '@/state/scrollChrome';
@@ -33,6 +34,7 @@ export default function Home() {
   const { state, loading, error, fromCache, refresh } = useAppState();
   const [cat, setCat] = useState<FeedCat>('feed');
   const [picker, setPicker] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [extraTabs, setExtraTabs] = useState<ExtraTabId[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [spaceId, setSpaceId] = useState<string | null>(null);
@@ -124,14 +126,15 @@ export default function Home() {
         </Pressable>
       </View>
       <View style={{ flex: 1 }} />
-      {/* Selo de verificação (sem coroa no topbar): centrado na mesma
-          linha da logo/avatar/sino, proporcional ao sino, cor do tema;
-          tocar abre a página Premium. */}
-      <Pressable onPress={() => safePush('/premium')} hitSlop={10}
-        accessibilityRole="button" accessibilityLabel="Scorp Premium · verificação"
-        style={({ pressed }) => ({ width: 40, height: 40, alignItems: 'center',
-          justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-        <SealIcon size={23} kind="premium" />
+      {/* Convidar no lugar do selo (dono 29/12): ganhar Premium de
+          graça com código mútuo de 6 dígitos; abre o modal pontilhado. */}
+      <Pressable onPress={() => setInviteOpen(true)} hitSlop={6}
+        accessibilityRole="button" accessibilityLabel="Convidar e ganhar Premium de graça"
+        style={({ pressed }) => ({ height: 32, paddingHorizontal: 13, borderRadius: 999,
+          backgroundColor: theme.publish, flexDirection: 'row', gap: 6,
+          alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+        <Gift size={16} color={theme.publishText} />
+        <Text style={{ color: theme.publishText, fontWeight: '800', fontSize: 14 }}>Convidar</Text>
       </Pressable>
       <Pressable onPress={() => safePush('/notificacoes')} hitSlop={10}
         accessibilityRole="button" accessibilityLabel="Notificações"
@@ -249,5 +252,6 @@ export default function Home() {
       onOpenRoute={route => { setPicker(false); safePushAfterClose(route); }}
       onTop={() => { setPicker(false); scrollTop(); }} />
     <SpaceSheet spaceId={spaceId} onClose={() => setSpaceId(null)} />
+    <InviteModal visible={inviteOpen} onClose={() => setInviteOpen(false)} />
   </SafeAreaView>;
 }

@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { Building2, Check, Clock, KeyRound, Landmark, LayoutDashboard, Megaphone, User, X } from 'lucide-react-native';
+import { Building2, Check, Clock, Gift, KeyRound, Landmark, LayoutDashboard, Megaphone, User, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ConfirmSheet, PremiumLogo, SEAL_CATALOG, SEAL_ORDER, SealIcon, Sheet, type SealKind } from '@/components/ui';
 import { activatePremiumToken, joinPremiumWaitlist } from '@/api/client';
+import { InviteModal } from '@/components/InviteModal';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -34,6 +35,7 @@ export default function Premium() {
   const [confirmRedeem, setConfirmRedeem] = useState(false);
   const [sealsOpen, setSealsOpen] = useState(false);
   const [seg, setSeg] = useState<'codigo'|'fila'|'selos'|'beneficios'>('codigo');
+  const [inviteOpen, setInviteOpen] = useState(false);
 
   const run = async (fn: () => Promise<string>) => {
     setBusy(true); setMsg(null);
@@ -99,8 +101,8 @@ export default function Premium() {
         <PremiumLogo size={56} />
         <Text style={{ color: theme.text, fontWeight: '800', fontSize: 26 }}>Scorp Premium</Text>
         <Text style={{ color: theme.muted, fontSize: 15, lineHeight: 21 }}>
-          Premium não se compra no app: entra com um código de acesso de 1 mês
-          ou pela fila gratuita de 30 dias.</Text>
+          Ganhe de graça convidando: um ativa o código de 6 dígitos do
+          outro e os dois ganham 30 dias. Ou entre com código de acesso.</Text>
         {premiumActive
           ? <Text style={{ color: theme.text, fontWeight: '600', lineHeight: 20 }}>
               Premium ativo nesta conta{me?.premiumExpiresAt
@@ -133,6 +135,17 @@ export default function Premium() {
             <Text style={{ color: theme.muted, fontSize: 13 }}>{per} de Premium</Text>
           </Pressable>))}
       </View>
+      <View style={card}>
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <Gift size={19} strokeWidth={1.8} color={theme.text} />
+          <Text style={{ color: theme.text, fontWeight: '700', fontSize: 17 }}>
+            Convidar e ganhar Premium de graça</Text>
+        </View>
+        <Text style={{ color: theme.muted, lineHeight: 20 }}>
+          Seu código tem 6 dígitos. Você ativa o código de outra pessoa,
+          ela ativa o seu — os perfis aparecem e os dois ganham 30 dias.</Text>
+        {whiteBtn('Convidar', () => setInviteOpen(true))}
+      </View>
       {seg === 'beneficios' ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {benefit('selo', <SealIcon kind="premium" size={28} />, 'Verificação',
           'Selo ao lado do seu nome em todo o app.',
@@ -148,8 +161,10 @@ export default function Premium() {
           () => router.push('/creator-studio' as any))}
       </View> : null}
       {seg === 'beneficios' ? <View style={card}>
-        {['Selo de verificação ao lado do nome','Ads para anunciar na Scorp',
-          'Empresas com selo dourado e afiliados','Creator Studio com seus números reais'].map(b => (
+        {['Selo roxo de verificação ao lado do nome','Posts de até 1000 caracteres',
+          'Sem anúncio na Pesquisa','Respostas Premium primeiro nos comentários',
+          'Figurinha ao lado do nome e arco na foto de perfil',
+          'Convite mútuo: +30 dias para os dois, por par novo'].map(b => (
           <View key={b} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             <Check size={18} color={theme.text} />
             <Text style={{ flex: 1, color: theme.text, fontSize: 15, lineHeight: 20 }}>{b}</Text>
@@ -213,6 +228,7 @@ export default function Premium() {
       confirmLabel="Ativa agora" busy={busy}
       onConfirm={redeem} onClose={() => setConfirmRedeem(false)} />
 
+    <InviteModal visible={inviteOpen} onClose={() => setInviteOpen(false)} />
     <Sheet visible={sealsOpen} onClose={() => setSealsOpen(false)}>
       <View style={{ gap: 14 }}>
         <Text style={{ color: theme.text, fontWeight: '700', fontSize: 19 }}>Os selos da Scorp</Text>
