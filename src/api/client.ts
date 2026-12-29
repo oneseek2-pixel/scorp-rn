@@ -783,3 +783,46 @@ export const joinRoom=(id:string)=>apiFetch(`/api/rooms/${encodeURIComponent(id)
 export const leaveRoom=(id:string)=>apiFetch(`/api/rooms/${encodeURIComponent(id)}/leave`,{method:'POST',body:'{}'});
 export const sendRoomMessage=(id:string,text:string,opts:{mediaUrl?:string;mediaType?:string}={})=>
   apiFetch(`/api/rooms/${encodeURIComponent(id)}/messages`,{method:'POST',body:JSON.stringify({text,...opts})});
+
+/* ---- anúncios (Scorp Ads): vêm do servidor por posicionamento;
+   crédito decide quem publica (@italoy infinito; sem crédito = 402).
+   Sem anúncio ativo o servidor devolve o house Clash (ad_house_clash). */
+export type AdPlacement='search';
+export interface ScorpAd{
+  id:string; title:string; text:string; advertiser:string;
+  url:string; imageUrl?:string; placement:AdPlacement;
+  cta:string; label:string; authorUsername?:string; createdAt?:string;
+}
+export interface AdCredit{ infinite:boolean; balance:number; canPost:boolean; username:string }
+export interface AdsResponse{ ok:boolean; ads:ScorpAd[]; credit:AdCredit|null; mine:ScorpAd[] }
+export interface CreateAdInput{
+  title:string; text:string; advertiser:string; url:string;
+  imageUrl?:string; placement:AdPlacement;
+}
+function normalizeAd(raw:any):ScorpAd{
+  raw=raw??{};
+  return { id:String(raw.id??''), title:str(raw.title)??'', text:str(raw.text)??'',
+    advertiser:str(raw.advertiser)??'', url:str(raw.url)??'',
+    imageUrl:absUrl(str(raw.imageUrl)), placement:'search',
+    cta:str(raw.cta)??'Saiba mais', label:str(raw.label)??'Anúncio',
+    authorUsername:str(raw.authorUsername), createdAt:str(raw.createdAt) };
+}
+function normalizeCredit(raw:any):AdCredit|null{
+  if(!raw||typeof raw!=='object') return null;
+  return { infinite:!!raw.infinite, balance:num(raw.balance),
+    canPost:!!raw.canPost, username:str(raw.username)??'' };
+}
+export async function fetchAds(placement:AdPlacement='search'):Promise<AdsResponse>{
+  const r:any=await apiFetch(`/api/ads?placement=${encodeURIComponent(placement)}`);
+  return { ok:!!r?.ok, ads:objs(r?.ads).map(normalizeAd).filter(a=>a.id),
+    credit:normalizeCredit(r?.credit),
+    mine:objs(r?.mine).map(normalizeAd).filter(a=>a.id) };
+}
+/** Publicar anúncio: 201 {ok,ad,credit}; sem crédito o servidor responde
+ *  402 e apiFetch lança ApiError com status 402. */
+export async function createAd(input:CreateAdInput):Promise<{ok:boolean;ad:ScorpAd;credit:AdCredit|null}>{
+  const r:any=await apiFetch('/api/ads',{method:'POST',body:JSON.stringify(input)});
+  return { ok:!!r?.ok, ad:normalizeAd(r?.ad), credit:normalizeCredit(r?.credit) };
+}
+export const deleteAd=(id:string)=>
+  apiFetch(`/api/ads/${encodeURIComponent(id)}`,{method:'DELETE',body:'{}'});

@@ -1,12 +1,12 @@
-import React, { useMemo, useState } from 'react';
-import { FlatList, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import React, { useCallback, useMemo, useState } from 'react';
+import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
 import { AudioLines, Radio, Search, Settings, SlidersHorizontal } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { isEmptyPost, isTestAccount, saveRecentSearch, toggleFollow } from '@/api/client';
+import { fetchAds, isEmptyPost, isTestAccount, saveRecentSearch, toggleFollow, type ScorpAd } from '@/api/client';
+import { AdCard, HOUSE_AD } from '@/components/AdCard';
 import { PostCard } from '@/components/PostCard';
-import { Avatar, EmptyState, Seals, Sheet, SkeletonPosts } from '@/components/ui';
+import { Avatar, Seals, Sheet, SkeletonPosts } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -23,6 +23,11 @@ export default function Buscar(){
   const [fFrom,setFFrom]=useState('Todos'); const [fType,setFType]=useState('Todos');
   const [fPeriod,setFPeriod]=useState('Tudo'); const [fSort,setFSort]=useState('Recentes');
   const [now]=useState(()=>Date.now());
+  // Anúncio vem do servidor (placement search); offline/erro fica o house Clash empacotado.
+  const [ad,setAd]=useState<ScorpAd>(HOUSE_AD);
+  useFocusEffect(useCallback(()=>{ let alive=true;
+    fetchAds('search').then(r=>{ if(alive&&r.ads.length) setAd(r.ads[0]); }).catch(()=>{});
+    return ()=>{ alive=false; }; },[]));
   const advActive=[fFrom,fType,fPeriod].filter(v=>v!=='Todos'&&v!=='Tudo').length+(fSort!=='Recentes'?1:0);
   const query=norm(q.trim()); const bare=query.replace(/^[@#]/,'');
   const users=useMemo(()=>state.users.filter(u=>(u.id===state.me?.id||!isTestAccount(u))&&(!bare||norm(u.name).includes(bare)||norm(u.username).includes(bare)||norm(u.bio??'').includes(bare))),[state,bare]);
@@ -78,30 +83,6 @@ export default function Buscar(){
       <Pressable onPress={()=>router.push('/spaces' as any)} hitSlop={8} accessibilityLabel="Spaces"><AudioLines size={24} color={theme.text}/></Pressable>
       <Pressable onPress={()=>router.push('/configuracoes' as any)} hitSlop={8} accessibilityLabel="Configurações"><Settings size={24} color={theme.text}/></Pressable>
     </View>
-    {!query?<View style={{paddingHorizontal:spacing.lg,paddingTop:12,gap:10}}>
-      <View style={{flexDirection:'row',backgroundColor:theme.surface,borderRadius:16,overflow:'hidden'}}>
-        <Image source={require('../../../assets/clash-royale-ad.jpg')} contentFit="cover"
-          style={{width:132,alignSelf:'stretch',backgroundColor:theme.surfaceMuted}}
-          accessibilityLabel="Imagem do anúncio do Clash Royale"/>
-        <View style={{flex:1,minWidth:0,padding:14,gap:6,justifyContent:'center'}}>
-          <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
-            <View style={{backgroundColor:'#F5C518',borderRadius:999,paddingHorizontal:10,paddingVertical:3}}>
-              <Text style={{color:'#000',fontWeight:'800',fontSize:12}}>Anúncio</Text>
-            </View>
-            <Text style={{color:theme.muted,fontSize:13}}>Supercell</Text>
-          </View>
-          <Text style={{color:theme.text,fontWeight:'800',fontSize:19}}>Clash Royale</Text>
-          <Text style={{color:theme.muted,lineHeight:19,fontSize:13.5}}>
-            Batalhas em tempo real com cartas e torres, no site oficial da Supercell.</Text>
-        </View>
-      </View>
-      <Pressable onPress={()=>Linking.openURL('https://supercell.com/games/clashroyale').catch(()=>{})}
-        accessibilityRole="button" accessibilityLabel="Saiba mais sobre Clash Royale no site oficial"
-        style={({pressed})=>({backgroundColor:theme.publish,borderRadius:999,height:44,width:'100%',
-          alignItems:'center',justifyContent:'center',opacity:pressed?0.75:1})}>
-        <Text style={{color:theme.publishText,fontWeight:'700',fontSize:15}}>Saiba mais</Text>
-      </Pressable>
-    </View>:null}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0}}
       contentContainerStyle={{paddingHorizontal:spacing.sm,gap:0}}>
       {(query?QTABS:CATS).map(c=>{ const active=(query?qtab:cat)===c; return <Pressable key={c}
@@ -113,6 +94,9 @@ export default function Buscar(){
         </View>
       </Pressable>; })}
     </ScrollView>
+    {!query?<View style={{paddingHorizontal:spacing.lg,paddingTop:12}}>
+      <AdCard ad={ad}/>
+    </View>:null}
     {notice?<Pressable onPress={()=>setNotice(null)} style={{backgroundColor:theme.surface,padding:12}}><Text style={{color:theme.text,textAlign:'center'}}>{notice}</Text></Pressable>:null}
     {(loading||error)&&posts.length===0&&users.length===0?<><SkeletonPosts/>
       {error&&!loading?<Pressable onPress={()=>refresh()} style={{padding:16}}><Text style={{color:theme.muted,textAlign:'center',fontSize:13}}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable>:null}</>
@@ -140,8 +124,8 @@ export default function Buscar(){
           </Pressable>:null}
           {!query?<View style={{paddingHorizontal:spacing.lg,paddingTop:16,gap:2}}>
             <Text style={{color:theme.text,fontWeight:'800',fontSize:17,paddingBottom:6}}>Tendências</Text>
-            {!state.trends.length?<Text style={{color:theme.muted,lineHeight:19,paddingBottom:8}}>
-              Nenhuma tendência agora. Hashtags dos posts aparecem aqui.</Text>:null}
+            {!state.trends.length?<Text style={{color:theme.muted,fontSize:13.5,lineHeight:18,paddingBottom:4}}>
+              Nenhum assunto agora.</Text>:null}
             {state.trends.slice(0,8).map((tr,i)=><Pressable key={tr} onPress={()=>setQ(tr)}
               accessibilityRole="button" accessibilityLabel={`Buscar ${tr}`}
               style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,paddingVertical:11,opacity:pressed?0.6:1})}>
@@ -186,7 +170,7 @@ export default function Buscar(){
                   {following?'Seguindo':'Seguir'}</Text></Pressable>; })():null}
           </Pressable>))}</View>:null}</View>}
         renderItem={({item})=><PostCard post={item} onActionError={setNotice}/>}
-        ListEmptyComponent={(users.length||assuntos.length)&&(!query||qtab!=='Posts'&&qtab!=='Mídia')?<View/>:<EmptyState title="Nada encontrado" body="Tente outro nome, @ ou assunto — ou limpe os filtros da busca avançada."/>}/>}
+        ListEmptyComponent={(users.length||assuntos.length)&&(!query||qtab!=='Posts'&&qtab!=='Mídia')?<View/>:<View style={{paddingHorizontal:spacing.lg,paddingVertical:16}}><Text style={{color:theme.muted,fontSize:13.5,lineHeight:18}}>{query?'Nada encontrado. Tente outro nome, @ ou assunto.':'Nenhum assunto agora.'}</Text></View>}/>}
     <Sheet visible={advOpen} onClose={()=>setAdvOpen(false)}>
       <View style={{gap:18}}>
         <Text style={{color:theme.text,fontWeight:'700',fontSize:19}}>Busca avançada</Text>
