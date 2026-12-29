@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, Crown, RotateCcw } from 'lucide-react-native';
+import { Check, RotateCcw } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import { radius, spacing, useTheme } from '@/theme';
@@ -19,29 +19,38 @@ export function Logo({size=30,color}:{size?:number;color?:string;cutColor?:strin
     <Path fill={color??theme.logo} d={LOGO_PATH}/>
   </Svg>;
 }
-/** Carregamento/pull-refresh SEM spin: a logo só muda de cor
- * (logo do tema -> cinza -> logo do tema), sem girar nem pulsar escala. */
+/** Mistura duas cores #RRGGBB (t=0 -> a, t=1 -> b). */
+export function mixColor(a:string,b:string,t:number){
+  const pa=parseInt(a.replace('#',''),16), pb=parseInt(b.replace('#',''),16);
+  if(!Number.isFinite(pa)||!Number.isFinite(pb)) return a;
+  const k=Math.max(0,Math.min(1,t));
+  const ch=(s:number)=>Math.round(((pa>>s)&255)+(((pb>>s)&255)-((pa>>s)&255))*k);
+  return `#${[16,8,0].map(s=>ch(s).toString(16).padStart(2,'0')).join('')}`;
+}
+/** Carregamento/pull-refresh SEM spin e SEM deslocar: a logo fica fixa
+ * e só muda de cor de leve, em animação suave (vai e volta). */
 export function LoadingLogo({size=40,color}:{size?:number;color?:string}){
   const {theme}=useTheme();
-  const [step,setStep]=useState(0);
+  const [t,setT]=useState(0);
   useEffect(()=>{
-    const t=setInterval(()=>setStep(s=>(s+1)%3),420);
-    return ()=>clearInterval(t);
+    const start=Date.now();
+    const id=setInterval(()=>setT((Math.sin((Date.now()-start)/460)+1)/2),60);
+    return ()=>clearInterval(id);
   },[]);
   const base=color??theme.logo;
-  const fill=step===1?theme.muted:step===2?theme.faint:base;
   return <View accessibilityLabel="Carregando" accessibilityRole="progressbar">
-    <Logo size={size} color={fill}/></View>;
+    <Logo size={size} color={mixColor(base,theme.muted,t*0.55)}/></View>;
 }
-/** Logo Premium: o "S" com coroa dourada inclinada no topo.
- * Assinatura compatível com ícone Lucide (size/color) p/ menu/listas. */
+/** Logo Premium: o "S" com o SELO de verificação no topo (pedido
+ * 29/12 18:28: coroa vira selo). Assinatura compatível com ícone
+ * Lucide (size/color) p/ menu/listas/topbar. */
 export function PremiumLogo({size=30,color}:{size?:number;color?:string;strokeWidth?:number}){
+  const {theme}=useTheme();
   return <View accessibilityLabel="Scorp Premium"
     style={{width:size,height:size,alignItems:'center',justifyContent:'flex-end'}}>
     <Logo size={size*0.8} color={color}/>
-    <View style={{position:'absolute',top:-size*0.04,right:-size*0.06,
-      transform:[{rotate:'14deg'}]}}>
-      <Crown size={size*0.44} color="#E2B719" fill="#E2B719" strokeWidth={1.6}/>
+    <View style={{position:'absolute',top:-size*0.02,right:-size*0.08}}>
+      <SealIcon size={size*0.46} color={theme.verifiedBlue}/>
     </View>
   </View>;
 }

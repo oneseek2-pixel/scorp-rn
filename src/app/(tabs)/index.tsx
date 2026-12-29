@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ArrowUp, Bell } from 'lucide-react-native';
@@ -10,7 +10,8 @@ import {
   EXTRA_TABS, FeedPickerSheet, feedLabel, postInFeed,
   type ExtraTabId, type FeedCat,
 } from '@/components/FeedPickerSheet';
-import { Avatar, EmptyState, LoadingLogo, Logo, SkeletonPosts } from '@/components/ui';
+import { Avatar, EmptyState, LoadingLogo, Logo, SkeletonPosts, mixColor } from '@/components/ui';
+import { usePullRefresh } from '@/state/pullRefresh';
 import { useAppState } from '@/state/AppState';
 import { reportFeedScroll, resetChrome } from '@/state/scrollChrome';
 import { safePush, safePushAfterClose } from '@/state/nav';
@@ -36,6 +37,9 @@ export default function Home() {
   const [notice, setNotice] = useState<string | null>(null);
   const [spaceId, setSpaceId] = useState<string | null>(null);
   const listRef = useRef<FlatList>(null);
+  // Pull-refresh: logo fixa na topbar, sem descer/spin/deslocar —
+  // só a cor muda de leve conforme o puxão (usePullRefresh).
+  const pullRefresh = usePullRefresh(() => refresh());
 
   useFocusEffect(React.useCallback(() => { resetChrome(); }, []));
 
@@ -111,8 +115,9 @@ export default function Home() {
         <Pressable onPress={() => setPicker(true)} hitSlop={8}
           accessibilityRole="button" accessibilityLabel="Scorp · Escolher feed"
           style={({ pressed }) => ({ width: 64, height: 58, alignItems: 'center',
-            justifyContent: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
-          {loading ? <LoadingLogo size={40} /> : <Logo size={40} />}
+            justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+          {loading ? <LoadingLogo size={40} />
+            : <Logo size={40} color={mixColor(theme.logo, theme.muted, pullRefresh.pull * 0.6)} />}
         </Pressable>
       </View>
       <View style={{ flex: 1 }} />
@@ -175,10 +180,11 @@ export default function Home() {
       : <FlatList ref={listRef} data={shownPosts} keyExtractor={p => p.id} contentContainerStyle={{ paddingBottom: 168 }}
         windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
         scrollEventThrottle={16}
+        {...pullRefresh.listProps}
         onScroll={e => { const y = e.nativeEvent.contentOffset.y;
+          pullRefresh.onScrollY(y);
           reportFeedScroll(y); setAtTop(y < 80); }}
-        refreshControl={<RefreshControl refreshing={false} onRefresh={() => refresh()}
-          tintColor="transparent" colors={['transparent']} progressBackgroundColor="transparent" />}
+        onScrollEndDrag={pullRefresh.onScrollEndDrag}
         renderItem={({ item }) => <PostCard post={item} onActionError={setNotice} feed />}
         ListEmptyComponent={<EmptyState title={emptyTitle} body={emptyBody} />} />}
     {newCount > 0 && !atTop ? <View pointerEvents="box-none"

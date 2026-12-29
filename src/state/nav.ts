@@ -71,3 +71,17 @@ function scheduleAfterClose(path: string, replace: boolean) {
 }
 export function safePushAfterClose(path: string) { scheduleAfterClose(path, false); }
 export function safeReplaceAfterClose(path: string) { scheduleAfterClose(path, true); }
+
+/**
+ * Push por objeto {pathname, params}: rota dinâmica (ex.:
+ * /seguidores/[username]) sem depender de montar string com query —
+ * era o clique em Seguidores/Seguindo que não ia. Mesmo dedupe.
+ */
+export function safePushHref(href: { pathname: string; params?: Record<string, string> }) {
+  const key = JSON.stringify(href);
+  const now = Date.now();
+  if (key === lastPushPath && now - lastPushAt < 700) return;
+  lastPushPath = key; lastPushAt = now;
+  try { router.push(href as any); }
+  catch { try { router.replace('/(tabs)' as any); } catch {} }
+}

@@ -30,6 +30,7 @@ function Nav(){
       <Stack.Screen name="compor" options={{presentation:'modal',animation:'slide_from_bottom'}}/>
       <Stack.Screen name="conversa/[id]"/>
       <Stack.Screen name="perfil/[username]"/>
+      <Stack.Screen name="seguidores/[username]"/>
       <Stack.Screen name="artigo/[id]"/>
       <Stack.Screen name="artigo-editor" options={{presentation:'modal',animation:'slide_from_bottom'}}/>
     </Stack></>;

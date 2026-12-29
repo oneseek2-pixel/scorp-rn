@@ -14,6 +14,11 @@ export default function Seguidores(){
   const {username,tab:tabParam}=useLocalSearchParams<{username:string;tab?:string}>();
   const [tab,setTab]=useState(tabParam==='seguindo'?'Seguindo':'Seguidores'); const [notice,setNotice]=useState<string|null>(null);
   useEffect(()=>{ refresh(true); },[refresh]);
+  // Aba acompanha o parametro se a tela ja estiver montada (ajuste no render).
+  const routeKey=`${username??''}:${tabParam??''}`;
+  const [seenRoute,setSeenRoute]=useState(routeKey);
+  if(seenRoute!==routeKey){ setSeenRoute(routeKey);
+    setTab(tabParam==='seguindo'?'Seguindo':'Seguidores'); }
   const user=state.users.find(u=>u.username.toLowerCase()===String(username??'').toLowerCase())
     ??(state.me?.username.toLowerCase()===String(username??'').toLowerCase()?state.me:undefined);
   const followerIds=user?Object.entries(state.followEdges).filter(([,l])=>l.includes(user.id)).map(([k])=>k):[];
