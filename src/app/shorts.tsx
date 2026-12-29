@@ -359,7 +359,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
             try { await repostPost(item.id); }
             catch { setReposted(!next); setReposts((v) => Math.max(0, v + (next ? -1 : 1))); }
           }), 'Repostar')}
-        {btn(<ShareIcon size={23} color="#fff" />, 'Compartilhar',
+        {btn(<ShareIcon size={23} color="#fff" />, 'Enviar',
           () => { if (item?.id) onShare(item); }, 'Compartilhar')}
       </View>
     </View>
@@ -546,7 +546,7 @@ export default function Shorts() {
           <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
               backgroundColor: 'rgba(0,0,0,0.55)' }}
             onPress={() => setShareFor(null)} accessibilityLabel="Fechar" />
-          <View style={{ backgroundColor: '#101114', borderTopLeftRadius: 24,
+          <View style={{ backgroundColor: '#16181C', borderTopLeftRadius: 24,
             borderTopRightRadius: 24, paddingHorizontal: 24, paddingTop: 14,
             paddingBottom: insets.bottom + 24, gap: 4 }}>
             <View style={{ alignSelf: 'center', width: 42, height: 5, borderRadius: 3,
