@@ -67,7 +67,7 @@ export default function Compor(){
     if(!signedIn) return setError('Entre na sua conta para publicar.');
     if(pollOn&&pollOpts.map(o=>o.trim()).filter(Boolean).length<2)
       return setError('A enquete precisa de pelo menos 2 opções preenchidas.');
-    if(!text.trim()&&!media) return;
+    if(!text.trim()&&!media&&!quoted) return;
     setBusy(true); setError(null);
     try{
       let uploaded:PostMedia[]|undefined;
@@ -82,7 +82,7 @@ export default function Compor(){
     finally{ setBusy(false); }
   };
   const limit=state.me?.premium?1000:280; // beneficio Premium
-  const canPost=!!(text.trim()||media)&&!busy;
+  const canPost=!!(text.trim()||media||quoted)&&!busy;
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={{flex:1}}>
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16,height:52}}>
@@ -99,8 +99,11 @@ export default function Compor(){
     </View>
     <View style={{marginHorizontal:spacing.lg}}><OriginalVideoPreview text={text}/></View>
     {quoted?<View style={{marginHorizontal:spacing.lg,marginTop:12,backgroundColor:theme.surface,borderRadius:16,padding:16,gap:4}}>
-      <Text style={{color:theme.muted,fontSize:13,fontWeight:'700'}}>Citando @{quoted.author.username}</Text>
-      <Text style={{color:theme.text,lineHeight:20}} numberOfLines={3}>{quoted.text}</Text></View>:null}
+      {!quoted.categoryFeed?<Text style={{color:theme.muted,fontSize:13,fontWeight:'700'}}>Citando @{quoted.author.username}</Text>:null}
+      {quoted.text?<Text style={{color:theme.text,lineHeight:20}} numberOfLines={3}>{quoted.text}</Text>:null}
+      {quoted.videoUrl?<FeedVideo url={quoted.videoUrl} poster={quoted.imageUrl} inline autoMount/>
+        :quoted.imageUrl?<Image source={{uri:quoted.imageUrl}} style={{width:'100%',aspectRatio:16/9,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/>:null}
+    </View>:null}
     {pollOn?<View style={{paddingHorizontal:spacing.lg,paddingTop:12,gap:8}}>
       {pollOpts.map((o,i)=><View key={i} style={{flexDirection:'row',gap:8,alignItems:'center'}}>
         <View style={{flex:1,flexDirection:'row',alignItems:'center',gap:8,
