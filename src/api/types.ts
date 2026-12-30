@@ -26,8 +26,16 @@ export interface ShortVideo { id:string; author:User; caption?:string; videoUrl?
   originalPostId?:string; originalAuthorId?:string; }
 export interface AppNotification { id:string; text:string; createdAt?:string; actor?:User; read?:boolean; postId?:string; collabPostId?:string; }
 export interface Message { id:string; text:string; mine:boolean; senderId?:string; createdAt?:string; read?:boolean;
-  mediaUrl?:string; mediaType?:'image'|'video'|'audio'; replyToId?:string; durationSec?:number; waveform?:number[];
+  /** kind='gif' + imageUrl = GIF da DM (contrato com o site); mediaUrl/
+   * mediaType='gif' espelham p/ cliente antigo renderizar como imagem. */
+  kind?:'text'|'image'|'video'|'audio'|'gif'; imageUrl?:string;
+  mediaUrl?:string; mediaType?:'image'|'video'|'audio'|'gif'; replyToId?:string; durationSec?:number; waveform?:number[];
+  /** Dimensões do GIF (proporção da bolha sem achatar). */
+  width?:number; height?:number;
   reactions:{userId:string;emoji:string}[]; deleted?:boolean; }
+/** Item do GET /api/gifs?q=&limit=30 (busca de GIFs da DM). */
+export interface GifItem { id:string; title:string; url:string; preview:string;
+  width:number; height:number; source:string; }
 export interface Conversation { id:string; user:User; participantIds:string[]; messages:Message[];
   lastMessage?:string; updatedAt?:string; unread?:number; isRequest?:boolean; requestForUserId?:string;
   mutedByIds:string[]; typingUserIds?:string[]; typingAt?:string; pinnedMessageIds?:string[]; }

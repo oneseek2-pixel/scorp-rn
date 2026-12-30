@@ -8,7 +8,7 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import * as FileSystem from 'expo-file-system/legacy';
-import { emptyState, type Conversation, type Post, type PostMedia, type Room, type ScorpState, type User } from './types';
+import { emptyState, type Conversation, type GifItem, type Post, type PostMedia, type Room, type ScorpState, type User } from './types';
 
 // Base configurável por env (build de teste aponta ao servidor de teste);
 // sem env, produção na Vercel. Trocar a env exige novo build.
@@ -22,7 +22,7 @@ export const ENDPOINTS = {
   changePassword: '/api/auth/change-password', createPost: '/api/posts',
   premiumRedeem: '/api/premium/redeem', premiumWaitlist: '/api/premium/waitlist',
   premiumInvite: '/api/premium/invite', premiumInviteActivate: '/api/premium/invite/activate',
-  upload: '/api/upload', closeFriends: '/api/close-friends',
+  upload: '/api/upload', closeFriends: '/api/close-friends', gifs: '/api/gifs',
 } as const;
 
 const TOKEN_KEY='scorp.token'; const CACHE_KEY='scorp.cache.state.v2';
@@ -220,18 +220,30 @@ export function normalizeState(raw:any):ScorpState{
     .map((c:any)=>{
       const parts=ids(c.participantIds??c.userIds);
       const otherId=parts.find(i=>i!==meId)??parts[0]??'';
-      const messages=objs(c.messages).map((m:any)=>({id:String(m.id??''),text:String(m.text??m.content??''),
+      const messages=objs(c.messages).map((m:any)=>{
+        // GIF da DM: kind='gif' + imageUrl (site); mediaUrl/mediaType
+        // espelhados p/ cliente antigo. Aceita qualquer um dos formatos.
+        const rawKind=String(m.kind??m.type??'').toLowerCase();
+        const isGif=rawKind==='gif'||m.mediaType==='gif';
+        const mediaUrl=absUrl(str(m.mediaUrl)??str(m.imageUrl)??str(m.audioUrl));
+        return {id:String(m.id??''),text:String(m.text??m.content??''),
         mine:String(m.senderId??'')===meId,senderId:str(m.senderId),createdAt:str(m.createdAt),read:!!m.read,
-        mediaUrl:absUrl(str(m.mediaUrl)??str(m.audioUrl)),mediaType:(m.mediaType==='video'?'video':(m.mediaType==='audio'||m.mediaType==='voice'||m.audioUrl)?'audio':m.mediaUrl?'image':undefined) as 'image'|'video'|'audio'|undefined,
+        kind:(isGif?'gif':rawKind==='video'||rawKind==='image'||rawKind==='audio'||rawKind==='text'?rawKind:undefined) as 'text'|'image'|'video'|'audio'|'gif'|undefined,
+        imageUrl:isGif?mediaUrl:absUrl(str(m.imageUrl)),
+        mediaUrl,mediaType:(isGif?'gif':m.mediaType==='video'?'video':(m.mediaType==='audio'||m.mediaType==='voice'||m.audioUrl)?'audio':mediaUrl?'image':undefined) as 'image'|'video'|'audio'|'gif'|undefined,
+        width:typeof m.width==='number'&&m.width>0?m.width:undefined,
+        height:typeof m.height==='number'&&m.height>0?m.height:undefined,
         durationSec:typeof m.durationSec==='number'?m.durationSec:(typeof m.duration==='number'?m.duration:undefined),
         waveform:Array.isArray(m.waveform)?m.waveform.map(Number).filter((n:number)=>Number.isFinite(n)):undefined,
         replyToId:str(m.replyToId),deleted:!!m.deleted,
-        reactions:objs(m.reactions).map((r:any)=>({userId:String(r.userId??''),emoji:String(r.emoji??'')})).filter(r=>r.userId&&r.emoji)}))
+        reactions:objs(m.reactions).map((r:any)=>({userId:String(r.userId??''),emoji:String(r.emoji??'')})).filter(r=>r.userId&&r.emoji)};})
         .filter(m=>m.id).sort((a,b)=>(Date.parse(a.createdAt??'')||0)-(Date.parse(b.createdAt??'')||0));
       const last=messages[messages.length-1];
       return { id:String(c.id??''), user:userById.get(otherId)??normalizeUser(c.user??c.with??{id:otherId},edges),
         participantIds:parts, messages,
-        lastMessage:str(c.lastMessage)??(last?.deleted?'Mensagem apagada':last?.text||(last?.mediaUrl?(last.mediaType==='video'?'Vídeo':last.mediaType==='audio'?'Mensagem de voz':'Foto'):undefined)),
+        // prévia da lista: GIF sem texto é 'GIF' (mesmo se cliente antigo gravou 'Foto')
+        lastMessage:last&&!last.deleted&&!last.text&&last.mediaType==='gif'?'GIF'
+          :str(c.lastMessage)??(last?.deleted?'Mensagem apagada':last?.text||(last?.mediaUrl?(last.mediaType==='video'?'Vídeo':last.mediaType==='audio'?'Mensagem de voz':'Foto'):undefined)),
         updatedAt:str(c.updatedAt)??last?.createdAt,
         unread:messages.filter(m=>!m.mine&&!m.read).length||num(c.unreadCount??c.unread),
         isRequest:!!c.isRequest, requestForUserId:str(c.requestForUserId),
@@ -511,18 +523,37 @@ export async function uploadMedia(uri:string,mimeType:string,filename:string):Pr
   return absUrl(String(data.url))!;
 }
 export async function sendMessage(conversationId:string,text:string,
-  opts:{mediaUrl?:string;mediaType?:'image'|'video';replyToId?:string}={}){
+  opts:{mediaUrl?:string;mediaType?:'image'|'video'|'gif';replyToId?:string;
+    kind?:'gif';imageUrl?:string;width?:number;height?:number}={}){
   const me=myId(); if(!me) throw new ApiError('Entre na sua conta para enviar mensagens.');
   const raw=arr(lastRawState?.conversations).find((c:any)=>String(c.id)===conversationId);
   if(!raw) throw new ApiError('Conversa não encontrada. Atualize e tente de novo.');
+  const gifUrl=opts.kind==='gif'?(opts.imageUrl??opts.mediaUrl):undefined;
   const msg={id:`dm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,7)}`,
     senderId:me,text,createdAt:new Date().toISOString(),read:false,reactions:[],
-    ...(opts.mediaUrl?{mediaUrl:opts.mediaUrl,mediaType:opts.mediaType??'image'}:{}),
+    // GIF: kind+imageUrl é o contrato; mediaUrl/mediaType espelham
+    // p/ cliente antigo (site/app) renderizar como imagem animada.
+    ...(gifUrl?{kind:'gif',imageUrl:gifUrl,mediaUrl:gifUrl,mediaType:'gif',
+      ...(opts.width&&opts.height?{width:opts.width,height:opts.height}:{})}
+      :opts.mediaUrl?{mediaUrl:opts.mediaUrl,mediaType:opts.mediaType??'image'}:{}),
     ...(opts.replyToId?{replyToId:opts.replyToId}:{})};
   const changed={...raw,messages:[...arr(raw.messages),msg],updatedAt:msg.createdAt,
-    lastMessage:text||(opts.mediaType==='video'?'Vídeo':'Foto')};
+    lastMessage:text||(gifUrl?'GIF':opts.mediaType==='video'?'Vídeo':'Foto')};
   await syncCollections({conversations:[changed]});
   return msg;
+}
+/** Busca de GIFs da DM: GET /api/gifs?q=&limit=30 ->
+ * {items:[{id,title,url,preview,width,height,source}]}. */
+export async function fetchGifs(q='',limit=30):Promise<GifItem[]>{
+  const data:any=await apiFetch(`${ENDPOINTS.gifs}?q=${encodeURIComponent(q)}&limit=${limit}`);
+  return objs(data?.items).map((g:any)=>{
+    const url=absUrl(str(g.url));
+    return {id:String(g.id??url??''),title:str(g.title)??'',url:url??'',
+      preview:absUrl(str(g.preview))??url??'',
+      width:typeof g.width==='number'&&g.width>0?g.width:0,
+      height:typeof g.height==='number'&&g.height>0?g.height:0,
+      source:str(g.source)??''};
+  }).filter(g=>g.id&&g.url);
 }
 function rawConversation(id:string){ const raw=arr(lastRawState?.conversations).find((c:any)=>String(c.id)===id);
   if(!raw) throw new ApiError('Conversa não encontrada. Atualize e tente de novo.'); return raw; }

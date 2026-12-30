@@ -1,14 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
+import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { safeBack, safePushAfterClose } from '@/state/nav';
-import { ArrowUp, Ban, Check, ChevronLeft, Copy, CornerUpLeft, ImagePlus, Mic, MoreHorizontal, Palette, Phone, Plus, Trash2, UserRound, Video, Volume2, VolumeX, X } from 'lucide-react-native';
+import { ArrowUp, Ban, Check, ChevronLeft, Copy, CornerUpLeft, ImagePlus, Mic, MoreHorizontal, Palette, Phone, Plus, Smile, Trash2, UserRound, Video, Volume2, VolumeX, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { deleteMessage, dmRequestAction, loadLocalDmBackgrounds, markConversationRead, reactMessage, saveDmBackground, sendMessage, toggleBlockUser, toggleMuteConversation, toggleMuteUser, uploadMedia } from '@/api/client';
-import type { Message } from '@/api/types';
+import type { GifItem, Message } from '@/api/types';
 import { Avatar, GlassSheetSurface, Seals, Sheet } from '@/components/ui';
+import { DmEmojiPanel, DmGifPanel } from '@/components/DmComposerPanels';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
 import { FeedVideo } from '@/components/FeedVideo';
 import { VoiceMessage } from '@/components/VoiceMessage';
@@ -22,6 +23,11 @@ const pendingId = () => `pending-${Date.now()}`;
 const mediaName = (ext:string) => `dm-${Date.now()}.${ext}`;
 const REACTIONS=['❤️','😂','😮','😢','👍','🔥'];
 type ModalKind=null|'message'|'options'|'details'|'plus'|'call'|'confirmBlock'|'background'|'confirmDelete';
+/** Painel acima do composer (menu +): um por vez, fora do modal. */
+type ComposerPanel=null|'emoji'|'gif';
+/** Rótulo curto de mídia p/ citação/resposta/prévia. */
+const mediaLabel=(m:Message)=>m.mediaType==='gif'||m.kind==='gif'?'GIF'
+  :m.mediaType==='video'?'Vídeo':m.mediaType==='audio'?'Mensagem de voz':'Foto';
 
 
 /** Fundo da DM (só p/ mim, por conversa): presets preto/branco/cinza,
@@ -82,6 +88,7 @@ export default function Conversa(){
   const [selected,setSelected]=useState<Message|null>(null);
   const [replyTo,setReplyTo]=useState<Message|null>(null);
   const [modal,setModal]=useState<ModalKind>(null);
+  const [panel,setPanel]=useState<ComposerPanel>(null);
   const [callKind,setCallKind]=useState<'video'|'audio'>('video');
   const [full,setFull]=useState<string|null>(null);
   const [pending,setPending]=useState<Message[]>([]);
@@ -143,6 +150,28 @@ export default function Conversa(){
     }catch(e:any){ setNotice(e?.message??'Não foi possível enviar a mídia agora.'); }
     finally{ setBusy(false); }
   };
+  /** Menu + -> painel acima do composer (teclado sai, painel entra). */
+  const openPanel=(p:Exclude<ComposerPanel,null>)=>{
+    setModal(null); Keyboard.dismiss(); setPanel(p); };
+  /** Tocar no GIF envia na hora (kind gif/imageUrl), otimista na bolha. */
+  const sendGif=async(gif:GifItem)=>{
+    if(!id) return; const replyId=replyTo?.id;
+    const optimistic:Message={id:pendingId(),text:'',mine:true,
+      createdAt:new Date().toISOString(),reactions:[],replyToId:replyId,
+      kind:'gif',imageUrl:gif.url,mediaUrl:gif.url,mediaType:'gif',
+      width:gif.width||undefined,height:gif.height||undefined};
+    setPending(prev=>[...prev,optimistic]); setNotice(null);
+    try{
+      await sendMessage(id,'',{kind:'gif',imageUrl:gif.url,
+        width:gif.width||undefined,height:gif.height||undefined,replyToId:replyId});
+      setReplyTo(null); setPanel(null); await refresh(true);
+    }catch(e:any){
+      setNotice(e?.message??'Não foi possível enviar o GIF agora.');
+      throw e;
+    }finally{ setPending(prev=>prev.filter(m=>m.id!==optimistic.id)); }
+  };
+  const insertEmoji=(emoji:string)=>setText(v=>v+emoji);
+  const backspace=()=>setText(v=>Array.from(v).slice(0,-1).join(''));
   const openCall=(k:'video'|'audio')=>{ setCallKind(k); setModal('call'); };
   const quoted=(m:Message)=>m.replyToId?conv?.messages.find(x=>x.id===m.replyToId):undefined;
   const row=(icon:React.ReactNode,label:string,fn:()=>void|Promise<void>,danger=false,sub?:string)=>(
@@ -178,11 +207,20 @@ export default function Conversa(){
               borderRadius:20,paddingVertical:12,paddingHorizontal:16,gap:8}}>
             {q?<View style={{paddingLeft:2,opacity:0.85}}>
               <Text numberOfLines={2} style={{color:bg?(item.mine?(darkBg?'rgba(0,0,0,0.55)':'rgba(255,255,255,0.65)'):onBgMuted):(item.mine?theme.bg:theme.muted),fontSize:13,lineHeight:17}}>
-                {q.deleted?'Mensagem apagada':q.text||(q.mediaType==='video'?'Vídeo':'Foto')}</Text></View>:null}
+                {q.deleted?'Mensagem apagada':q.text||mediaLabel(q)}</Text></View>:null}
             {item.deleted
               ?<Text style={{color:bg?onBgMuted:theme.muted,fontStyle:'italic',lineHeight:20}}>Mensagem apagada</Text>
               :<>
-                {item.mediaUrl&&item.mediaType==='image'
+                {(item.kind==='gif'||item.mediaType==='gif')&&(item.imageUrl||item.mediaUrl)
+                  ?<Pressable onPress={()=>setFull((item.imageUrl??item.mediaUrl)!)}
+                      accessibilityLabel="GIF em tela cheia">
+                    {/* expo-image anima o GIF; altura pela proporção real */}
+                    <Image source={{uri:(item.imageUrl??item.mediaUrl)!}}
+                      style={{width:220,borderRadius:14,backgroundColor:theme.surfaceMuted,
+                        height:item.width&&item.height
+                          ?Math.max(140,Math.min(300,220*item.height/item.width)):220}}
+                      contentFit="cover" cachePolicy="memory-disk"/></Pressable>
+                :item.mediaUrl&&item.mediaType==='image'
                   ?<Pressable onPress={()=>setFull(item.mediaUrl!)}>
                     <Image source={{uri:item.mediaUrl}} style={{width:220,height:220,borderRadius:14,backgroundColor:theme.surfaceMuted}} contentFit="cover"/></Pressable>:null}
                 {item.mediaUrl&&item.mediaType==='video'
@@ -227,10 +265,13 @@ export default function Conversa(){
     {replyTo?<View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingTop:4}}>
       <CornerUpLeft size={17} color={bg?onBgMuted:theme.muted}/>
       <Text numberOfLines={1} style={{flex:1,color:bg?onBgMuted:theme.muted,fontSize:13.5}}>
-        Respondendo: {replyTo.text||(replyTo.mediaType==='video'?'Vídeo':'Foto')}</Text>
+        Respondendo: {replyTo.text||mediaLabel(replyTo)}</Text>
       <Pressable onPress={()=>setReplyTo(null)} hitSlop={8} accessibilityLabel="Cancelar resposta">
         <X size={18} color={bg?onBgMuted:theme.muted}/></Pressable>
     </View>:null}
+    {panel==='gif'?<DmGifPanel onPick={sendGif} onClose={()=>setPanel(null)}/>
+    :panel==='emoji'?<DmEmojiPanel onEmoji={insertEmoji} onBackspace={backspace}
+      onClose={()=>setPanel(null)}/>:null}
     <View style={{paddingHorizontal:spacing.md,paddingTop:8,paddingBottom:(kb>0?10:insets.bottom+10)}}>
       <Glass>
         <View style={{flexDirection:'row',alignItems:'center',gap:2,paddingHorizontal:6,paddingVertical:5}}>
@@ -238,6 +279,7 @@ export default function Conversa(){
             style={{width:40,height:40,borderRadius:999,alignItems:'center',justifyContent:'center',opacity:!conv?0.45:1}}>
             <Plus size={22} color={theme.text}/></Pressable>
           <TextInput value={text} onChangeText={setText} placeholder="Mensagem" placeholderTextColor={theme.faint}
+            onFocus={()=>setPanel(null)}
             onSubmitEditing={send} returnKeyType="send" multiline
             style={{flex:1,color:theme.text,paddingHorizontal:6,paddingVertical:8,fontSize:15,maxHeight:110}}/>
           {text.trim()
@@ -300,8 +342,15 @@ export default function Conversa(){
       </View>
       :modal==='plus'?<View>
         <Text style={{color:theme.text,fontWeight:'800',fontSize:18,paddingBottom:6}}>Enviar</Text>
-        {row(<Video size={21} color={theme.text}/>,'Reunião',()=>openCall('video'),false,'Chamada de vídeo ou voz nesta conversa')}
-        {row(<ImagePlus size={21} color={theme.text}/>,'Carregar',async()=>{ setModal(null); await pickMedia(); },false,'Foto ou vídeo da galeria')}
+        {row(<View style={{width:28,alignItems:'center'}}><Smile size={21} color={theme.text}/></View>,
+          'Emoji',()=>openPanel('emoji'))}
+        {row(<View style={{width:28,alignItems:'center'}}>
+            <View style={{borderWidth:1.5,borderColor:theme.text,borderRadius:6,
+              paddingHorizontal:4,paddingVertical:2}}>
+              <Text style={{color:theme.text,fontWeight:'900',fontSize:10,letterSpacing:0.5}}>GIF</Text></View></View>,
+          'GIF',()=>openPanel('gif'))}
+        {row(<View style={{width:28,alignItems:'center'}}><ImagePlus size={21} color={theme.text}/></View>,
+          'Carregar',async()=>{ setModal(null); setPanel(null); await pickMedia(); },false,'Foto ou vídeo da galeria')}
       </View>
       :modal==='call'?<View style={{alignItems:'center',gap:10,paddingVertical:8}}>
         <Avatar user={conv?.user} size={76}/>
