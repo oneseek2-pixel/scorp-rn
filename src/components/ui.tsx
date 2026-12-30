@@ -151,7 +151,8 @@ export function SealIcon({kind,size=16}:{kind:SealKind;size?:number}){
 export function Seals({user,size=16}:{user:User;size?:number}){
   if(!user) return null;
   const kind=sealKind(user);
-  return kind?<SealIcon size={size} kind={kind}/>:null;
+  // alinhado com o nome: sobe 1px (sem isso fica baixo na linha)
+  return kind?<View style={{transform:[{translateY:-1}]}}><SealIcon size={size} kind={kind}/></View>:null;
 }
 /** Micro-interação estilo Meta: encolhe de leve ao tocar (só transform/opacity). */
 export function PressableScale({onPress,children,style,disabled,accessibilityLabel}:
