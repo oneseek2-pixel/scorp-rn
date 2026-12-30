@@ -120,7 +120,7 @@ export function FeedPickerSheet({ visible, active, extraTabs, onClose, onPick, o
     <Pressable key={key} onPress={() => safe(onPress)} accessibilityRole="button"
       accessibilityState={{ selected: on }} accessibilityLabel={label}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12,
-        minHeight: 54, paddingHorizontal: 4, paddingVertical: 15, opacity: pressed ? 0.6 : 1 })}>
+        minHeight: 54, paddingHorizontal: 4, opacity: pressed ? 0.6 : 1 })}>
       <Text style={{ color: theme.text, fontSize: 16, fontWeight: on ? '700' : '600' }}>{label}</Text>
       {check(on)}
     </Pressable>
@@ -154,13 +154,13 @@ export function FeedPickerSheet({ visible, active, extraTabs, onClose, onPick, o
                 t.route ? onOpenRoute(t.route) : onPick('seguindo')))}
               <Pressable onPress={() => safe(() => setMode('add'))} accessibilityRole="button" accessibilityLabel="Adicionar abas"
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12,
-                  minHeight: 54, paddingHorizontal: 4, paddingVertical: 15, opacity: pressed ? 0.6 : 1 })}>
+                  minHeight: 54, paddingHorizontal: 4, opacity: pressed ? 0.6 : 1 })}>
                 <Text style={{ color: theme.text, fontSize: 16, fontWeight: '600' }}>Adicionar abas</Text>
                 <Plus size={20} color={theme.muted} style={{ marginLeft: 'auto' }} />
               </Pressable>
               <Pressable onPress={() => safe(onTop)} accessibilityRole="button" accessibilityLabel="Voltar ao topo"
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center',
-                  minHeight: 54, paddingHorizontal: 4, paddingVertical: 15, opacity: pressed ? 0.6 : 1 })}>
+                  minHeight: 54, paddingHorizontal: 4, opacity: pressed ? 0.6 : 1 })}>
                 <Text style={{ color: theme.text, fontSize: 16, fontWeight: '600' }}>Voltar ao topo</Text>
               </Pressable>
             </> : <>

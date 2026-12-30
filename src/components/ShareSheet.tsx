@@ -53,7 +53,7 @@ export function ShareSheet({ visible, onClose, url, title = 'Compartilhar', onDo
   const ext = (label: string, icon: React.ReactNode) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label}
       onPress={() => { close(); try { Share.share({ message: url }).catch(() => {}); } catch {} }}
-      style={({ pressed }) => ({ minHeight: 48, paddingVertical: 15, flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.6 : 1 })}>
+      style={({ pressed }) => ({ height: 48, flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.6 : 1 })}>
       {icon}<Text style={{ color: theme.text, fontWeight: '600', fontSize: 15.5 }}>{label}</Text>
     </Pressable>);
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
@@ -106,6 +106,7 @@ export function ShareSheet({ visible, onClose, url, title = 'Compartilhar', onDo
           </View> : null}
           {!people.length && !loading ? <Text style={{ color: theme.muted, fontSize: 14, paddingVertical: 12 }}>
             {q.trim() ? 'Nenhuma pessoa com esse nome.' : 'Nenhuma pessoa para enviar ainda.'}</Text> : null}
+          <View style={{ height: 1, backgroundColor: theme.dark ? '#26292E' : theme.border, marginVertical: 6 }} />
           {ext('Copiar link', <Link2 size={20} color={theme.text} />)}
           {ext('Enviar para…', <ShareIcon size={20} color={theme.text} />)}
         </ScrollView>

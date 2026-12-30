@@ -337,12 +337,12 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
       </View>
       :modal==='repost'?<View style={{gap:4}}>
         <Pressable onPress={()=>{ setModal(null); doRepost().catch(()=>{}); }}
-          style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:15}}>
+          style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:14}}>
           <Repeat2 size={21} color={theme.text}/>
           <Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>{reposted?'Desfazer repost':'Repostar'}</Text></Pressable>
         <Pressable onPress={()=>{ setModal(null);
             if(post?.id) safePushAfterClose(`/compor?quote=${encodeURIComponent(post.id)}`); }}
-          style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:15}}>
+          style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:14}}>
           <Quote size={21} color={theme.text}/>
           <Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>Citar post</Text></Pressable>
       </View>
@@ -381,7 +381,7 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
     return <Pressable key={label} onPress={async()=>{ setModal(null);
         try{ const m=await fn(); if(m) notify(m); safeRefresh(); }
         catch(e:any){ notify(typeof e?.message==='string'?e.message:'Não foi possível agora.'); } }}
-      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,minHeight:44,paddingVertical:15,opacity:pressed?0.6:1})}>
+      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,minHeight:44,paddingVertical:10,opacity:pressed?0.6:1})}>
       {icon}<Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text></Pressable>;
   }
 }

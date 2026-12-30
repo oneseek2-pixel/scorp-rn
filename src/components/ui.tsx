@@ -331,10 +331,8 @@ export function ConfirmSheet({visible,title,body,confirmLabel,danger,onConfirm,o
       </Animated.View>
     </View></Modal>;
 }
-/** Dropdown cinza sem linha branca nem linhas entre opções (ordem
- * 29/12: linha só abaixo das abas do feed, nunca em modal/dropdown):
- * nasce scale/fade, raio 16, padding 6-8, item h44, ícone 18 +
- * texto 15, check à direita. */
+/** Dropdown cinza sem linha branca (spec): nasce scale/fade, raio 16,
+ * padding 6-8, item h44, ícone 18 + texto 15, check à direita. */
 export function Dropdown({visible,onClose,items,anchor='bottom'}:
   {visible:boolean;onClose:()=>void;anchor?:'bottom'|'top';
    items:{label:string;sub?:string;icon?:React.ReactNode;selected?:boolean;danger?:boolean;onPress:()=>void}[]}){
@@ -358,7 +356,7 @@ export function Dropdown({visible,onClose,items,anchor='bottom'}:
           accessibilityState={{selected:!!it.selected}}
           onPress={()=>{ onClose(); it.onPress(); }}
           style={({pressed})=>({minHeight:44,flexDirection:'row',alignItems:'center',gap:12,
-            paddingHorizontal:10,paddingVertical:15,borderRadius:10,
+            paddingHorizontal:10,paddingVertical:it.sub?8:0,borderRadius:10,
             backgroundColor:pressed?theme.surfaceMuted:'transparent'})}>
           {it.icon}
           <View style={{flex:1,minWidth:0,gap:1}}>

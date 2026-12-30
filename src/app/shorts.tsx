@@ -482,18 +482,18 @@ export default function Shorts() {
           {optionsFor?.author?.username ? <Pressable
             onPress={() => { const u = optionsFor.author.username; setOptionsFor(null);
               safePushAfterClose(`/perfil/${encodeURIComponent(u)}`); }}
-            style={({ pressed }) => ({ minHeight: 48, paddingVertical: 15, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+            style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
             <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15.5 }}>
               Ver perfil de @{optionsFor.author.username}</Text></Pressable> : null}
           {optionsFor?.id ? <Pressable
             onPress={() => { const id = optionsFor.id; setOptionsFor(null);
               safePushAfterClose(`/post/${encodeURIComponent(id)}`); }}
-            style={({ pressed }) => ({ minHeight: 48, paddingVertical: 15, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+            style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
             <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15.5 }}>Abrir post completo</Text>
           </Pressable> : null}
           {optionsFor ? <Pressable
             onPress={() => { const it = optionsFor; setOptionsFor(null); setShareFor(it); }}
-            style={({ pressed }) => ({ minHeight: 48, paddingVertical: 15, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+            style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
             <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15.5 }}>Compartilhar vídeo</Text>
           </Pressable> : null}
         </View>

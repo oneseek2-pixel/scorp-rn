@@ -126,7 +126,7 @@ export default function Sala(){
       {room?.kind==='channel'?<Megaphone size={size*0.46} color={theme.muted}/>:<Users size={size*0.46} color={theme.muted}/>}</View>;
   const row=(icon:React.ReactNode,label:string,fn:()=>void|Promise<void>,danger=false,sub?:string)=>(
     <Pressable key={label} onPress={fn}
-      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:15,opacity:pressed?0.6:1})}>
+      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:12,opacity:pressed?0.6:1})}>
       {icon}<View style={{flex:1}}>
         <Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text>
         {sub?<Text style={{color:theme.muted,fontSize:13,paddingTop:2}}>{sub}</Text>:null}</View></Pressable>);

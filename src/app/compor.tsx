@@ -192,7 +192,7 @@ export default function Compor(){
       <View style={{gap:4}}>
         {(['Parceria paga','Feito com IA'] as const).map(d=><Pressable key={d}
           onPress={()=>toggleDisclosure(d)} accessibilityLabel={d}
-          style={{flexDirection:'row',alignItems:'center',gap:14,minHeight:44,paddingVertical:15}}>
+          style={{flexDirection:'row',alignItems:'center',gap:14,minHeight:44}}>
           {d==='Parceria paga'?<Megaphone size={19} color={theme.text}/>:<Zap size={19} color={theme.text}/>}
           <Text style={{color:theme.text,fontSize:15,flex:1,
             fontWeight:d==='Parceria paga'?'900':'600'}}>{d}</Text>
