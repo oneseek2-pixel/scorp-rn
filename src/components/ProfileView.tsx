@@ -346,7 +346,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         </Pressable>
       </View>:null}
       {/* Categorias primárias distribuídas na largura (Posts/Respostas/
-          Reposts/Mídia, Tab Indicator 50%/1px do Italo); secundárias em chips menores abaixo. */}
+          Reposts/Mídia, Tab Indicator largura inteira da aba/1px); secundárias em chips menores abaixo. */}
       <View style={{flexDirection:'row',alignSelf:'stretch',marginHorizontal:-spacing.lg,borderBottomWidth:1,borderBottomColor:theme.border}}>
         {CATS.slice(0,4).map(c=>{ const active=cat===c;
           return <Pressable key={c} accessibilityRole="tab" accessibilityLabel={c} accessibilityState={{selected:active}}
@@ -358,7 +358,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
                   fontSize:15,fontWeight:active?'800':'500'}}>{c}</Text>
                 {c==='Posts'?<ChevronDown size={14} color={active?theme.text:theme.muted}/>:null}
               </View>
-              <View style={{marginTop:15,width:'50%',height:1,
+              <View style={{marginTop:15,width:'100%',height:1,
                 backgroundColor:active?theme.text:'transparent'}}/>
             </View>
           </Pressable>; })}

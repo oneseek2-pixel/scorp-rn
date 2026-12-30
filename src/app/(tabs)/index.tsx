@@ -144,8 +144,7 @@ export default function Home() {
     </View>
     {/* Abas roláveis do vídeo (B 1:10): Para você / Seguindo /
         Política / Notícias / Esportes + extras escolhidas, última
-        cortada e "+" abre o seletor da logo. Tab Indicator do
-        Italo: linha 50%/1px branca centrada sob a aba ativa. */}
+        cortada e "+" abre o seletor da logo. Tab Indicator: mesma linha/cor, largura inteira da aba, 1px. */}
     <ScrollView horizontal showsHorizontalScrollIndicator={false}
       style={{ flexGrow: 0, borderBottomWidth: 1, borderBottomColor: theme.border }}
       contentContainerStyle={{ paddingHorizontal: 8 }}>
@@ -157,10 +156,10 @@ export default function Home() {
           onPress={() => { setCat(id); setSnapshotIds(null); setAtTop(true); requestAnimationFrame(scrollTop); }}
           style={({ pressed }) => ({ alignItems: 'center', paddingTop: 14, paddingHorizontal: 16,
             opacity: pressed ? 0.6 : 1 })}>
-          <View style={{ alignItems: 'center' }}>
+          <View style={{ alignItems: 'center', alignSelf: 'stretch' }}>
             <Text style={{ color: on ? theme.text : theme.muted,
               fontSize: 15, fontWeight: on ? '800' : '500' }}>{label}</Text>
-            <View style={{ marginTop: 15, width: '50%', height: 1,
+            <View style={{ marginTop: 15, width: '100%', height: 1,
               backgroundColor: on ? theme.text : 'transparent' }} />
           </View>
         </Pressable>; })}
@@ -171,7 +170,7 @@ export default function Home() {
             opacity: pressed ? 0.6 : 1 })}>
           <View style={{ alignItems: 'center' }}>
             <Text style={{ color: theme.muted, fontSize: 15, fontWeight: '500' }}>{t.label}</Text>
-            <View style={{ marginTop: 15, width: '50%', height: 1,
+            <View style={{ marginTop: 15, width: '100%', height: 1,
               backgroundColor: 'transparent' }} />
           </View>
         </Pressable>))}

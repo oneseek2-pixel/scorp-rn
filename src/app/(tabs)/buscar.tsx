@@ -96,8 +96,8 @@ export default function Buscar(){
         onPress={()=>query?setQtab(c):setCat(c)} accessibilityRole="tab" accessibilityState={{selected:active}}
         style={{height:48,justifyContent:'center',paddingHorizontal:16}}>
         <Text style={{color:active?theme.text:theme.muted,fontWeight:active?'800':'500',fontSize:15}}>{c}</Text>
-        {/* Tab Indicator do Italo: 50%/1px centrado, sem o traco 4px antigo */}
-        <View style={{position:'absolute',bottom:0,left:'25%',width:'50%',height:1,
+        {/* Tab Indicator: mesma linha/cor, largura inteira da aba, 1px */}
+        <View style={{position:'absolute',bottom:0,left:0,width:'100%',height:1,
           backgroundColor:active?theme.text:'transparent'}}/>
       </Pressable>; })}
     </ScrollView>
