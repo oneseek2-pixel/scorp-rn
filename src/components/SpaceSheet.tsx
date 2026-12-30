@@ -10,7 +10,7 @@ import { spaceShareUrl } from '@/api/scorpLink';
 import type { User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
 import { HEART_PINK, numericText, radius, spacing, useTheme } from '@/theme';
-import { Avatar, GlassSheetSurface, Seals, useModalMounted } from './ui';
+import { Avatar, GlassSheetSurface, Seals, useModalMounted, ModalBackdrop } from './ui';
 import { SpaceCard, spaceListenerCount } from './SpaceCard';
 import { safePushAfterClose } from '@/state/nav';
 import { GrayBtn, Notice } from './common';
@@ -39,7 +39,7 @@ function GlassSheet({ visible = true, onClose, children }:
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: theme.overlay }}
+        <ModalBackdrop/><Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: theme.overlay }}
           onPress={close} accessibilityLabel="Fechar" />
         <AnimatedRe.View style={[{ maxHeight: '86%', marginHorizontal: 8, marginBottom: insets.bottom + 8,
           borderRadius: 24, overflow: 'hidden', backgroundColor: theme.modal, borderWidth: 0, elevation: 0, shadowOpacity: 0 }, anim]}>

@@ -4,7 +4,7 @@ import { Gift, Link2, Share2, X } from 'lucide-react-native';
 import { activateInviteCode, fetchInvite, normalizeUser } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import { radius, useTheme } from '@/theme';
-import { Avatar, Seals } from './ui';
+import { Avatar, Seals, ModalBackdrop } from './ui';
 
 /**
  * Convidar (dono 29/12): Premium gratis mutuo. Todo usuario tem
@@ -52,7 +52,7 @@ export function InviteModal({ visible, onClose }:
   return <Modal visible={visible} transparent animationType="fade"
     onRequestClose={onClose} statusBarTranslucent>
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
-      <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+      <ModalBackdrop/><Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
         backgroundColor: theme.overlay }} onPress={onClose} accessibilityLabel="Fechar" />
       <View style={{ width: '100%', maxWidth: 430, maxHeight: '92%',
         backgroundColor: theme.modal, borderRadius: 28, padding: 20 }}>

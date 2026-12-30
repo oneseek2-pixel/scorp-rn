@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, Modal, PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GlassSheetSurface, useModalMounted } from './ui';
+import { GlassSheetSurface, useModalMounted, ModalBackdrop } from './ui';
 import { Check, Plus } from 'lucide-react-native';
 import { useTheme } from '@/theme';
 import type { Post } from '@/api/types';
@@ -133,7 +133,7 @@ export function FeedPickerSheet({ visible, active, extraTabs, onClose, onPick, o
     <Modal visible={visible} transparent animationType="fade"
       onRequestClose={() => safe(onClose)} statusBarTranslucent>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+        <ModalBackdrop/><Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
           backgroundColor: theme.overlay }} onPress={() => safe(onClose)} accessibilityLabel="Fechar" />
         <Animated.View style={{ transform: [{ translateY: y }], maxHeight: '80%',
           marginHorizontal: 8, marginBottom: insets.bottom + 8,

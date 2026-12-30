@@ -13,7 +13,7 @@ import { parseScorpSpaceLink, parseScorpVideoLink, stripScorpSpaceLink, stripSco
 import { SpaceCard } from './SpaceCard';
 import { OriginalVideoChip } from './OriginalVideo';
 import { LikeHeartIcon, useLikePop } from './LikeHeart';
-import { Avatar, ConfirmSheet, GlassSheetSurface, SealSheet, Seals, useModalMounted, sealKind } from './ui';
+import { Avatar, ConfirmSheet, GlassSheetSurface, SealSheet, Seals, useModalMounted, sealKind, ModalBackdrop } from './ui';
 import { ShareSheet } from './ShareSheet';
 import { safePush as navPush, safePushAfterClose } from '@/state/nav';
 import { FeedVideo } from './FeedVideo';
@@ -64,7 +64,7 @@ function GlassSheet({visible,onClose,children}:
       onRequestClose={close} statusBarTranslucent>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'}
       style={{flex:1,justifyContent:'flex-end'}}>
-      <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,
+      <ModalBackdrop/><Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,
           backgroundColor:theme.overlay}}
         onPress={close} accessibilityLabel="Fechar"/>
       <Animated.View style={[{maxHeight:'78%',zIndex:999,elevation:0,shadowOpacity:0,borderWidth:0,marginHorizontal:8,

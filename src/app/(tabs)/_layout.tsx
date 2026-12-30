@@ -9,7 +9,7 @@ import { useTheme } from '@/theme';
 import { useAppState } from '@/state/AppState';
 import { resetChrome } from '@/state/scrollChrome';
 import { safePush } from '@/state/nav';
-import { Avatar } from '@/components/ui';
+import { Avatar, ModalBackdrop } from '@/components/ui';
 
 const LABELS:Record<string,string>={index:'Início',buscar:'Explorar',amigos:'Amigos',mensagens:'Mensagens',perfil:'Perfil'};
 
@@ -90,10 +90,10 @@ export default function TabsLayout(){
         ? <Avatar user={state.me} size={26}/>
         : <CircleUserRound size={24} color={theme.text}/>}}/>
     </Tabs>
-    {showFab&&fabMenu?<Pressable onPress={()=>setFabMenu(false)}
+    {showFab&&fabMenu?<><ModalBackdrop/><Pressable onPress={()=>setFabMenu(false)}
       accessibilityLabel="Fechar menu de publicar"
       style={{position:'absolute',top:0,left:0,right:0,bottom:0,
-        backgroundColor:theme.overlay}}/>:null}
+        backgroundColor:theme.overlay}}/></>:null}
     {showFab?<View style={{position:'absolute',right:16,alignItems:'flex-end',gap:12,
         bottom:Math.max(insets.bottom,8)+6+62+12}}>
       {fabMenu?fabItems.map((item,i)=>(

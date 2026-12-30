@@ -259,13 +259,21 @@ export function SkeletonPosts({count=3}:{count?:number}){
 /**
  * Modal/sheet igual ao site atual (regras 28/12): folha na cor do tema
  * (Cinza escuro/Preto/Branco — theme.modal), arredondada e descolada de
- * baixo com margem, fundo só escurecido de leve SEM blur, subindo de
+ * baixo com margem, fundo com desfoque leve e escuro (Italo 29/12), subindo de
  * baixo, rolagem quando o conteúdo é alto, fecha ao tocar fora ou no
  * voltar do Android. Um modal por vez: quem chama usa estado único.
  */
 /** Modal só existe na árvore enquanto aberto (+250ms do fade de fechar).
  * Dezenas de Modal montados invisíveis (um por post da lista) pesam e,
  * no Android, janela fantasma de modal fechado come toque da tela. */
+/** Fundo do modal: desfoque LEVE e ESCURO (Italo 29/12 23:33).
+ * iOS: BlurView leve tint dark atras do veu preto theme.overlay.
+ * Android: SEM BlurView nativo (derrubava o app) — so o veu escuro. */
+export function ModalBackdrop(){
+  if(Platform.OS!=='ios') return null;
+  return <BlurView intensity={18} tint="dark" pointerEvents="none"
+    style={{position:'absolute',top:0,left:0,right:0,bottom:0}}/>;
+}
 export function useModalMounted(visible:boolean){
   const [mounted,setMounted]=useState(visible);
   useEffect(()=>{
@@ -286,7 +294,7 @@ export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>vo
   if(!mounted) return null;
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={0} style={{flex:1,justifyContent:'flex-end'}}>
-      <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:theme.overlay}}
+      <ModalBackdrop/><Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:theme.overlay}}
         onPress={onClose} accessibilityLabel="Fechar"/>
       <Animated.View style={[{maxHeight:'82%',zIndex:999,elevation:0,shadowOpacity:0,borderWidth:0,paddingTop:16,marginHorizontal:8,
         marginBottom:insets.bottom+8,borderRadius:24,overflow:'hidden',
@@ -312,7 +320,7 @@ export function ConfirmSheet({visible,title,body,confirmLabel,danger,onConfirm,o
   if(!mounted) return null;
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
     <View style={{flex:1,alignItems:'center',justifyContent:'center',paddingHorizontal:24}}>
-      <Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:theme.overlay}}
+      <ModalBackdrop/><Pressable style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:theme.overlay}}
         onPress={onClose} accessibilityLabel="Fechar"/>
       <Animated.View style={[{width:'100%',maxWidth:340,backgroundColor:theme.modal,borderRadius:24,
         borderWidth:0,elevation:0,shadowOpacity:0,padding:20,gap:12},anim]}>

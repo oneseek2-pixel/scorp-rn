@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   useAnimatedStyle, useSharedValue, withSpring,
 } from 'react-native-reanimated';
-import { Avatar, EmptyState, GlassSheetSurface, Seals, useModalMounted } from '@/components/ui';
+import { Avatar, EmptyState, GlassSheetSurface, Seals, useModalMounted, ModalBackdrop } from '@/components/ui';
 import { ShareSheet } from '@/components/ShareSheet';
 import { createPost, likePost, postShareUrl, repostPost, toggleFollow } from '@/api/client';
 import { ScorpVideoPlayer } from '@/components/ScorpVideoPlayer';
@@ -66,7 +66,7 @@ function GlassSheet({ visible, onClose, children }: {
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={0}
         style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+        <ModalBackdrop/><Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
             backgroundColor: theme.overlay }}
           onPress={close} accessibilityLabel="Fechar" />
         <Animated.View style={[{ maxHeight: '80%', marginHorizontal: 8,

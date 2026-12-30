@@ -6,7 +6,7 @@ import { ChevronLeft, Link2, Search, Share as ShareIcon } from 'lucide-react-nat
 import { isTestAccount, sendMessage, startConversation } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import { useTheme } from '@/theme';
-import { Avatar, Seals, useModalMounted } from './ui';
+import { Avatar, Seals, useModalMounted, ModalBackdrop } from './ui';
 import { PostShareCard } from './PostShareCard';
 import type { Post } from '@/api/types';
 
@@ -59,7 +59,7 @@ export function ShareSheet({ visible, onClose, url, title = 'Compartilhar', onDo
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={{ flex: 1, justifyContent: 'flex-end' }}>
-      <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: theme.overlay }}
+      <ModalBackdrop/><Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: theme.overlay }}
         onPress={close} accessibilityLabel="Fechar" />
       <Animated.View style={[{ maxHeight: '78%', marginHorizontal: 8, marginBottom: insets.bottom + 8,
         borderRadius: 24, overflow: 'hidden', backgroundColor: theme.modal,
