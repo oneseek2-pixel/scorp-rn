@@ -13,8 +13,10 @@ import { safePush } from '@/state/nav';
  * controle nativo do celular em nenhuma superfície).
  *
  * No feed (post com `postId`, sem `autoMount`) a prévia toca muda
- * em loop dentro do post (player próprio, sem controles) e o toque
- * abre direto a versão de vídeos curtos (/shorts) já nesse vídeo. Se o post não está na
+ * em loop dentro do post (player próprio, sem controles) SÓ quando
+ * visível (active, metade na tela igual ao site); fora da tela o
+ * player nem monta — não baixa nem decodifica — e fica a miniatura.
+ * O toque abre direto a versão de vídeos curtos (/shorts) já nesse vídeo. Se o post não está na
  * lista de curtos (resposta, oculto), cai para tocar ali dentro.
  * No chat nenhum player nasce antes do toque (player por post da
  * lista derrubava o app): a prévia é a miniatura com o botão
@@ -23,8 +25,8 @@ import { safePush } from '@/state/nav';
  * montado e pausado, com progresso/tempo/mudo/tela cheia visíveis.
  * Borda quase quadrada, só levemente arredondada.
  */
-export function FeedVideo({ url, poster, postId, autoMount = false }:
-  { url: string; poster?: string; postId?: string; inline?: boolean; autoMount?: boolean }) {
+export function FeedVideo({ url, poster, postId, autoMount = false, active = true }:
+  { url: string; poster?: string; postId?: string; inline?: boolean; autoMount?: boolean; active?: boolean }) {
   const { state } = useAppState();
   const [started, setStarted] = useState(autoMount);
   const [aspect, setAspect] = useState(16 / 10);
@@ -39,7 +41,7 @@ export function FeedVideo({ url, poster, postId, autoMount = false }:
     if (opensShorts) safePush(`/shorts?postId=${encodeURIComponent(postId as string)}`);
     else setStarted(true);
   };
-  const isFeedPreview = opensShorts && !autoMount;
+  const isFeedPreview = opensShorts && !autoMount && active;
   return (
     <View onLayout={(e) => {
         const width = e?.nativeEvent?.layout?.width;
@@ -65,9 +67,10 @@ export function FeedVideo({ url, poster, postId, autoMount = false }:
               <Pressable onPress={onPress} disabled={!hasUrl}
                 accessibilityLabel={opensShorts ? 'Abrir vídeo curto' : 'Tocar vídeo'}
                 style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-                <View style={{ width: 64, height: 64, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, alignItems: 'center', justifyContent: 'center' }}>
-                  <Play size={31} color="#fff" fill="#fff" style={{ marginLeft: 4 }} />
-                </View>
+                {opensShorts ? null
+                  : <View style={{ width: 64, height: 64, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, alignItems: 'center', justifyContent: 'center' }}>
+                      <Play size={31} color="#fff" fill="#fff" style={{ marginLeft: 4 }} />
+                    </View>}
               </Pressable>
               <View pointerEvents="none" style={{ position: 'absolute', left: 10, bottom: 10, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
                 <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{hasUrl ? 'Vídeo curto' : 'Vídeo indisponível'}</Text>

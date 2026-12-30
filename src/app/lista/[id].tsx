@@ -8,12 +8,13 @@ import { EmptyState } from '@/components/ui';
 import { GrayBtn, Notice, Tabs, UserRow } from '@/components/common';
 import { toggleListMember } from '@/api/client';
 import { useAppState } from '@/state/AppState';
+import { useVisiblePosts } from '@/state/useVisiblePosts';
 import { spacing, useTheme } from '@/theme';
 
 export default function ListaDetalhe(){
   const {theme}=useTheme(); const {state,refresh}=useAppState();
   const {id}=useLocalSearchParams<{id:string}>();
-  const [tab,setTab]=useState('Posts'); const [notice,setNotice]=useState<string|null>(null);
+  const [tab,setTab]=useState('Posts'); const [notice,setNotice]=useState<string|null>(null); const vis=useVisiblePosts();
   useEffect(()=>{ refresh(true); },[refresh]);
   const list=state.lists.find(l=>l.id===id);
   if(!list) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
@@ -26,7 +27,8 @@ export default function ListaDetalhe(){
     <Notice text={notice} onClose={()=>setNotice(null)}/>
     {tab==='Posts'
       ?<FlatList data={posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:110}}
-        renderItem={({item})=><PostCard post={item} onActionError={setNotice}/>}
+        onViewableItemsChanged={vis.onViewableItemsChanged} viewabilityConfig={vis.viewabilityConfig}
+        renderItem={({item})=><PostCard post={item} previewActive={vis.visible.has(item.id)}/>}
         ListEmptyComponent={<EmptyState title="Nenhum post nesta lista"
           body="Adicione membros na aba Membros; os posts deles aparecem aqui."/>}/>
       :<FlatList data={state.suggestedUsers} keyExtractor={u=>u.id} contentContainerStyle={{paddingBottom:110}}

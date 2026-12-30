@@ -10,6 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isEmptyPost, reportPost, setProfileSticker, startConversation, toggleBlockUser, toggleFollow, toggleMuteUser, updateProfile, uploadMedia } from '@/api/client';
 import type { Post, User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
+import { useVisiblePosts } from '@/state/useVisiblePosts';
 import { numericText, radius, spacing, useTheme } from '@/theme';
 import { Avatar, ConfirmSheet, Dropdown, EmptyState, Logo, PremiumLogo, SealIcon, Seals, Sheet, SkeletonPosts, sealKind, sealTag } from './ui';
 import { PostCard } from './PostCard';
@@ -55,7 +56,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   const scrollY=useMemo(()=>new Animated.Value(0),[]);
   const [cat,setCat]=useState<Cat>('Posts'); const [sort,setSort]=useState<'recentes'|'populares'>('recentes'); const [sortOpen,setSortOpen]=useState(false); const [msg,setMsg]=useState<string|null>(null);
   const [followOverride,setFollowOverride]=useState<{userId:string;value:boolean}|null>(null);
-  const [busy,setBusy]=useState(false);
+  const [busy,setBusy]=useState(false); const vis=useVisiblePosts();
   const [edit,setEdit]=useState(false);
   const [name,setName]=useState(''); const [bio,setBio]=useState('');
   const [avatar,setAvatar]=useState(''); const [banner,setBanner]=useState('');
@@ -389,7 +390,8 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       scrollEventThrottle={16}
       onScroll={e=>{ const y=e.nativeEvent.contentOffset.y; scrollY.setValue(y);
         setScrolled(prev=>prev?y>210:y>240); }}
-      renderItem={({item})=><PostCard post={item} onActionError={setMsg}/>}
+      onViewableItemsChanged={vis.onViewableItemsChanged} viewabilityConfig={vis.viewabilityConfig}
+      renderItem={({item})=><PostCard post={item} onActionError={setMsg} previewActive={vis.visible.has(item.id)}/>}
       ListFooterComponent={(()=>{ const sug=(state.suggestedUsers??[])
             .filter(u=>u.id!==user.id).slice(0,3);
           return sug.length&&!sugDismissed?<View style={{paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:24}}>

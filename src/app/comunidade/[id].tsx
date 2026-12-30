@@ -10,13 +10,14 @@ import { GrayBtn, Notice, Tabs, UserRow } from '@/components/common';
 import { PostCard } from '@/components/PostCard';
 import { toggleCommunity } from '@/api/client';
 import { useAppState } from '@/state/AppState';
+import { useVisiblePosts } from '@/state/useVisiblePosts';
 import { radius, spacing, useTheme } from '@/theme';
 
 /** Detalhe da comunidade igual ao site: capa, membros, posts e postar nela. */
 export default function ComunidadeDetalhe(){
   const {id}=useLocalSearchParams<{id:string}>();
   const {theme}=useTheme(); const {state,refresh,signedIn}=useAppState();
-  const [tab,setTab]=useState('Posts'); const [notice,setNotice]=useState<string|null>(null);
+  const [tab,setTab]=useState('Posts'); const [notice,setNotice]=useState<string|null>(null); const vis=useVisiblePosts();
   const c=state.communities.find(x=>x.id===id);
   if(!c) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Comunidade"/><EmptyState title="Comunidade não encontrada" body="Ela pode ter sido removida."/></SafeAreaView>;
@@ -50,7 +51,8 @@ export default function ComunidadeDetalhe(){
     <ScreenHeader title={c.name}/>
     {tab==='Posts'
       ? <FlatList data={posts} keyExtractor={p=>p.id} ListHeaderComponent={header} contentContainerStyle={{paddingBottom:110}}
-          renderItem={({item})=><PostCard post={item} onActionError={setNotice}/>}
+          onViewableItemsChanged={vis.onViewableItemsChanged} viewabilityConfig={vis.viewabilityConfig}
+          renderItem={({item})=><PostCard post={item} previewActive={vis.visible.has(item.id)}/>}
           ListEmptyComponent={<EmptyState title="Nenhum post ainda" body="Seja a primeira pessoa a postar nesta comunidade."/>}/>
       : <FlatList data={members} keyExtractor={u=>u.id} ListHeaderComponent={header} contentContainerStyle={{paddingBottom:110}}
           renderItem={({item:u})=><UserRow user={u}/>}

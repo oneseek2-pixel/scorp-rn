@@ -2,11 +2,12 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { safeBack, safePushAfterClose } from '@/state/nav';
-import { ArrowUp, ChevronLeft, Copy, ImagePlus, LogIn, LogOut, Megaphone, Mic, MoreHorizontal, Plus, ShieldCheck, Users } from 'lucide-react-native';
+import { ArrowUp, ChevronLeft, Copy, ImagePlus, LogIn, LogOut, Megaphone, Mic, MoreHorizontal, Pin, PinOff, Plus, ShieldCheck, Trash2, Users } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { absUrl, fetchRoom, joinRoom, leaveRoom, sendRoomMessage, uploadMedia } from '@/api/client';
+import { absUrl, deleteRoomMessage, fetchRoom, joinRoom, leaveRoom, pinRoomMessage, sendRoomMessage, unpinRoomMessage, uploadMedia } from '@/api/client';
+import { showToast } from '@/components/Toast';
 import type { Room, User } from '@/api/types';
 import { Avatar, EmptyState, GlassSheetSurface, LoadingLogo, SealIcon, Seals, Sheet, isEmpresaRoom } from '@/components/ui';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
@@ -31,6 +32,7 @@ function normRoom(r:any):Room{
     avatarUrl:absUrl(r?.avatarUrl??r?.avatar??undefined), ownerId:r?.ownerId?String(r.ownerId):undefined,
     memberIds:members, memberCount:r?.memberCount??members.length,
     isMember:!!(r?.isMember??r?.joined), myRole:r?.myRole??r?.role, verified:r?.verified,
+    pinnedMessageId:r?.pinnedMessageId?String(r.pinnedMessageId):undefined,
     lastMessage:typeof r?.lastMessage==='string'?r.lastMessage:r?.lastMessage?.text,
     updatedAt:r?.updatedAt??r?.lastMessageAt, unread:r?.unread??0, messages:msgs };
 }
@@ -183,6 +185,18 @@ export default function Sala(){
         ListEmptyComponent={<View style={{paddingTop:40}}>
           <EmptyState title={room.kind==='channel'?'Nenhuma publicação ainda':'Nenhuma mensagem ainda'}
             body={canPost?'Mande a primeira mensagem.':room.kind==='channel'?'Quando um admin publicar, aparece aqui.':'Entre no grupo para conversar.'}/></View>}/>}
+    {room?.pinnedMessageId?(()=>{ const pm=(room.messages??[]).find(m=>m.id===room.pinnedMessageId);
+      return pm&&!pm.deleted?<View style={{flexDirection:'row',alignItems:'center',gap:10,
+          paddingHorizontal:spacing.lg,paddingVertical:8}}>
+        <Pin size={16} color={theme.muted}/>
+        <Text numberOfLines={2} style={{flex:1,color:theme.muted,fontSize:13.5,lineHeight:18}}>
+          <Text style={{color:theme.text,fontWeight:'700'}}>Fixada: </Text>{pm.text||(pm.mediaType==='video'?'Vídeo':'Foto')}</Text>
+        {isAdmin?<Pressable hitSlop={8} accessibilityRole="button" accessibilityLabel="Desafixar mensagem"
+          onPress={async()=>{ if(!id) return;
+            try{ await unpinRoomMessage(id); await load(); showToast('Mensagem desafixada.'); }
+            catch(e:any){ showToast(e?.message??'Não foi possível desafixar agora.'); } }}>
+          <PinOff size={17} color={theme.muted}/></Pressable>:null}
+      </View>:null; })():null}
     {notice?<Pressable onPress={()=>setNotice(null)}>
       <Text style={{color:theme.muted,paddingHorizontal:spacing.xl,paddingBottom:8,lineHeight:19}}>{notice}</Text></Pressable>:null}
     {room?<View style={{paddingHorizontal:spacing.md,paddingTop:8,paddingBottom:insets.bottom+10}}>
@@ -249,6 +263,21 @@ export default function Sala(){
       :modal==='message'?<View>
         {selected?.text?row(<Copy size={21} color={theme.text}/>,'Copiar texto',async()=>{
           setModal(null); await Share.share({message:selected.text}).catch(()=>{}); }):null}
+        {selected&&isAdmin&&room?.pinnedMessageId!==selected.id
+          ?row(<Pin size={21} color={theme.text}/>,'Fixar mensagem',async()=>{
+            const m=selected; setModal(null); if(!id||!m) return;
+            try{ await pinRoomMessage(id,m.id); await load(); showToast('Mensagem fixada.'); }
+            catch(e:any){ showToast(e?.message??'Não foi possível fixar agora.'); } }):null}
+        {selected&&isAdmin&&room?.pinnedMessageId===selected.id
+          ?row(<PinOff size={21} color={theme.text}/>,'Desafixar mensagem',async()=>{
+            setModal(null); if(!id) return;
+            try{ await unpinRoomMessage(id); await load(); showToast('Mensagem desafixada.'); }
+            catch(e:any){ showToast(e?.message??'Não foi possível desafixar agora.'); } }):null}
+        {selected&&(selected.mine||(!!me&&selected.senderId===me.id)||isAdmin||room?.myRole==='moderator')
+          ?row(<Trash2 size={21} color={theme.danger}/>,'Apagar mensagem',async()=>{
+            const m=selected; setModal(null); if(!id||!m) return;
+            try{ await deleteRoomMessage(id,m.id); await load(); showToast('Mensagem apagada.'); }
+            catch(e:any){ showToast(e?.message??'Não foi possível apagar agora.'); } },true):null}
       </View>
       :modal==='confirmLeave'&&room?<View style={{gap:12}}>
         <Text style={{color:theme.text,fontWeight:'800',fontSize:18}}>

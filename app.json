@@ -52,7 +52,7 @@
       "backgroundColor": "#000000"
     },
     "userInterfaceStyle": "dark",
-    "version": "6.4.47",
+    "version": "6.4.48",
     "web": {
       "bundler": "metro",
       "favicon": "./assets/favicon.png"

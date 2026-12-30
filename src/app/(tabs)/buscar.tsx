@@ -3,13 +3,15 @@ import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-na
 import { useFocusEffect } from 'expo-router';
 import { AudioLines, Radio, Search, Settings, SlidersHorizontal } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { fetchAds, isEmptyPost, isTestAccount, saveRecentSearch, toggleFollow, type ScorpAd } from '@/api/client';
+import { clearRecentSearches, fetchAds, isEmptyPost, isTestAccount, saveRecentSearch, toggleFollow, type ScorpAd } from '@/api/client';
 import { AdCard, HOUSE_AD } from '@/components/AdCard';
 import { PostCard } from '@/components/PostCard';
 import { Avatar, ConfirmSheet, Seals, Sheet, SkeletonPosts } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 import { safePush } from '@/state/nav';
+import { useVisiblePosts } from '@/state/useVisiblePosts';
+import { showToast } from '@/components/Toast';
 
 const CATS=['Assuntos do momento','Notícias','Esportes','Entretenimento'];
 const QTABS=['Principal','Contas','Assuntos','Posts','Mídia'];
@@ -18,7 +20,7 @@ const norm=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]
 /** Explorar como o site: avatar, busca em pílula com respiro do topo, Spaces, configurações. Sem Curtos/Vídeo aqui (a rota /shorts segue fora do Explorar); categorias em pílula suave, sem linha. */
 export default function Buscar(){
   const {theme}=useTheme(); const {state,loading,error,refresh}=useAppState();
-  const [followOverride,setFollowOverride]=useState<Record<string,boolean>>({}); const [q,setQ]=useState(''); const [cat,setCat]=useState(CATS[0]); const [qtab,setQtab]=useState(QTABS[0]); const [notice,setNotice]=useState<string|null>(null);
+  const [followOverride,setFollowOverride]=useState<Record<string,boolean>>({}); const [q,setQ]=useState(''); const [cat,setCat]=useState(CATS[0]); const [qtab,setQtab]=useState(QTABS[0]); const vis=useVisiblePosts();
   // Busca avancada (folha): de quem, tipo, periodo e ordem — filtros reais
   const [advOpen,setAdvOpen]=useState(false); const [unfollow,setUnfollow]=useState<{id:string;username:string}|null>(null);
   const [fFrom,setFFrom]=useState('Todos'); const [fType,setFType]=useState('Todos');
@@ -104,13 +106,19 @@ export default function Buscar(){
     {!query&&!state.me?.premium?<View style={{paddingHorizontal:spacing.lg,paddingTop:12}}>
       <AdCard ad={ad}/>
     </View>:null}
-    {notice?<Pressable onPress={()=>setNotice(null)} style={{backgroundColor:theme.surface,padding:12}}><Text style={{color:theme.text,textAlign:'center'}}>{notice}</Text></Pressable>:null}
     {(loading||error)&&posts.length===0&&users.length===0?<><SkeletonPosts/>
       {error&&!loading?<Pressable onPress={()=>refresh()} style={{padding:16}}><Text style={{color:theme.muted,textAlign:'center',fontSize:13}}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable>:null}</>
     : <FlatList data={query&&(qtab==='Contas'||qtab==='Assuntos')?[]:posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:168}} windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
         ListHeaderComponent={<View>
           {!query&&state.recentSearches.length?<View style={{paddingHorizontal:spacing.lg,paddingVertical:12,gap:8}}>
-            <Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>Buscas recentes</Text>
+            <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
+              <Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>Buscas recentes</Text>
+              <Pressable hitSlop={8} accessibilityRole="button" accessibilityLabel="Limpar buscas recentes"
+                onPress={async()=>{ try{ await clearRecentSearches(); refresh(true); }
+                  catch(e:any){ showToast(e?.message??'Não foi possível limpar agora.'); } }}>
+                <Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>Limpar</Text>
+              </Pressable>
+            </View>
             <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
               {state.recentSearches.map(r=><Pressable key={r} onPress={()=>setQ(r)}
                 style={{backgroundColor:theme.surfaceMuted,borderRadius:999,paddingHorizontal:16,paddingVertical:8}}>
@@ -171,7 +179,7 @@ export default function Buscar(){
                   try{ const done=await toggleFollow(u.id);
                     setFollowOverride(o=>({...o,[u.id]:done})); refresh(true); }
                   catch(e:any){ setFollowOverride(o=>({...o,[u.id]:following}));
-                    setNotice(e?.message??'Não foi possível seguir agora.'); } }}
+                    showToast(e?.message??'Não foi possível seguir agora.'); } }}
                 style={{flexShrink:0,backgroundColor:following?'transparent':theme.publish,borderRadius:999,
                   borderWidth:following?1:0,borderColor:theme.dark?'#536471':theme.border,
                   paddingHorizontal:16,height:32,alignItems:'center',justifyContent:'center'}}>
@@ -179,7 +187,8 @@ export default function Buscar(){
                   {following?'Seguindo':'Seguir'}</Text></Pressable>; })():null}
           </Pressable>))}</View>:null}
           {posts.length&&!(query&&(qtab==='Contas'||qtab==='Assuntos'))?<Text style={{color:theme.text,fontWeight:'800',fontSize:20,paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:4}}>Posts</Text>:null}</View>}
-        renderItem={({item})=><PostCard post={item} onActionError={setNotice}/>}
+        onViewableItemsChanged={vis.onViewableItemsChanged} viewabilityConfig={vis.viewabilityConfig}
+        renderItem={({item})=><PostCard post={item} previewActive={vis.visible.has(item.id)}/>}
         ListEmptyComponent={(users.length||assuntos.length)&&(!query||qtab!=='Posts'&&qtab!=='Mídia')?<View/>:<View style={{paddingHorizontal:spacing.lg,paddingVertical:16}}><Text style={{color:theme.muted,fontSize:13.5,lineHeight:18}}>{query?'Nada encontrado. Tente outro nome, @ ou assunto.':'Nenhum assunto agora.'}</Text></View>}/>}
     <ConfirmSheet visible={!!unfollow} danger
       title={unfollow?`Deixar de seguir @${unfollow.username}?`:''}
@@ -189,7 +198,7 @@ export default function Buscar(){
         setFollowOverride(o=>({...o,[t.id]:false}));
         try{ await toggleFollow(t.id); refresh(true); }
         catch(e:any){ setFollowOverride(o=>({...o,[t.id]:true}));
-          setNotice(e?.message??'Não foi possível agora.'); } }}
+          showToast(e?.message??'Não foi possível agora.'); } }}
       onClose={()=>setUnfollow(null)}/>
     <Sheet visible={advOpen} onClose={()=>setAdvOpen(false)}>
       <View style={{gap:18}}>

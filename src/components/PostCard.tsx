@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { BarChart3, Bookmark, Copy, EyeOff, Flag, Heart, ImageDown, Link2, MessageCircle, MoreHorizontal, Pin, Play, Quote, Repeat2, Rocket, Share as ShareIcon, ThumbsDown, Trash2, UserMinus, UserPlus, Users, VolumeX } from 'lucide-react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { bookmarkPost, isEmptyPost, boostPost, deletePost, dislikePost, hidePost, likePost, postShareUrl, reportPost, repostPost, toggleBlockUser, toggleFollow, toggleMuteUser, togglePinPost, votePoll } from '@/api/client';
+import { bookmarkPost, isEmptyPost, boostPost, deletePost, dislikePost, hidePost, unhidePost, likePost, postShareUrl, reportPost, repostPost, toggleBlockUser, toggleFollow, toggleMuteUser, togglePinPost, votePoll } from '@/api/client';
 import type { Post } from '@/api/types';
 import { HEART_PINK, numericText, spacing, useTheme } from '@/theme';
 import { parseScorpVideoLink, stripScorpVideoLink } from '@/api/scorpLink';
@@ -19,6 +19,8 @@ import { FeedVideo } from './FeedVideo';
 import { MediaFullscreen } from './MediaFullscreen';
 import { ArticleCard, isArticle } from './ArticleCard';
 import { useAppState } from '@/state/AppState';
+import { showToast } from './Toast';
+import { addToFolder, loadFolders, type Folders } from '@/state/folders';
 
 function timeAgo(iso?:string){
   if(!iso) return ''; const t=Date.parse(iso); if(Number.isNaN(t)) return iso;
@@ -82,13 +84,14 @@ function GlassSheet({visible,onClose,children}:
  * Deslizar p/ curtir (direita) / repostar (esquerda) só no app,
  * configurável em Configurações, com caixinha atrás mostrando o ícone.
  */
-export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post;onActionError?:(m:string)=>void;feed?:boolean;detail?:boolean}){
+export function PostCard({post,onActionError,feed=false,detail=false,previewActive}:{post:Post;onActionError?:(m:string)=>void;feed?:boolean;detail?:boolean;previewActive?:boolean}){
   const {theme,swipeGestures,hideFeedMetrics}=useTheme(); const {state,refresh}=useAppState();
   // Um modal por vez: menu/compartilhar/repostar/confirmação são o
   // mesmo estado; a foto cheia nunca abre junto com uma folha.
-  const [modal,setModal]=useState<null|'menu'|'repost'|'confirm'>(null); const [shareOpen,setShareOpen]=useState(false); const [unfollowOpen,setUnfollowOpen]=useState(false);
+  const [modal,setModal]=useState<null|'menu'|'repost'|'confirm'|'folders'>(null);
+  const [folders,setFolders]=useState<Folders>({}); const [folderName,setFolderName]=useState(''); const [shareOpen,setShareOpen]=useState(false); const [unfollowOpen,setUnfollowOpen]=useState(false);
   const [lightbox,setLightbox]=useState<string|null>(null);
-  const openModal=(m:'menu'|'repost'|'confirm')=>{ setLightbox(null); setShareOpen(false); setModal(m); };
+  const openModal=(m:'menu'|'repost'|'confirm'|'folders')=>{ setLightbox(null); setShareOpen(false); setModal(m); };
   const [voted,setVoted]=useState<string|undefined>(post.poll?.votedOptionId);
   const [confirm,setConfirm]=useState<null|{title:string;body:string;label:string;fn:()=>Promise<string>}>(null); const isMine=!!state.me&&!!post?.author?.id&&post.author.id===state.me.id;
   const followingAuthor=!!state.me&&!!post?.author?.id&&(state.followEdges?.[state.me.id]??[]).includes(post.author.id);
@@ -105,7 +108,8 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
   React.useEffect(()=>{ if(!busyRef.current.has('save')) setSaved(!!post?.bookmarked); },[post?.bookmarked]);
   const x=useSharedValue(0);
   const {style:heartAnim,pop:popHeart,node:likeBurst}=useLikePop(); // pop/spring rosa ao curtir
-  const notify=(m:string)=>{ try{ onActionError?.(m); }catch{} };
+  const notify=(m:string)=>{ try{ if(onActionError) onActionError(m); else showToast(m); }catch{} };
+  const openFolders=()=>{ loadFolders().then(setFolders).catch(()=>{}); openModal('folders'); };
   const safeRefresh=()=>{ try{ refresh(true).catch(()=>{}); }catch{} };
   const once=async(key:string,fn:()=>Promise<void>)=>{
     if(busyRef.current.has(key)) return; busyRef.current.add(key);
@@ -125,7 +129,11 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
   const likeBox=useAnimatedStyle(()=>({opacity:x.value>8?Math.min(1,x.value/56):0}));
   const repostBox=useAnimatedStyle(()=>({opacity:x.value<-8?Math.min(1,-x.value/56):0}));
   const doSave=()=>once('save',async()=>{ if(!post?.id) return; const next=!saved; setSaved(next);
-    try{ await bookmarkPost(post.id); }catch(e:any){ setSaved(!next); notify(typeof e?.message==='string'?e.message:'Não foi possível salvar agora.'); } });
+    try{ await bookmarkPost(post.id);
+      if(next) showToast('Adicionado aos itens salvos',
+        {label:'Adicionar à pasta',onAction:openFolders});
+      else showToast('Removido dos salvos');
+    }catch(e:any){ setSaved(!next); notify(typeof e?.message==='string'?e.message:'Não foi possível salvar agora.'); } });
   const scorpLink=parseScorpVideoLink(post?.text??'');
   const originalId=post?.originalPostId??scorpLink?.id;
   const original=originalId&&originalId!==post?.id
@@ -229,9 +237,9 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
                   <Image source={{uri:m.url}} onError={()=>setBrokenMedia(s=>new Set(s).add(m.url))} style={{width:'100%',aspectRatio:(post.media??[]).filter(x=>x?.type==='image'&&!!x.url).length>1?1:16/10,backgroundColor:theme.surface}} contentFit="cover"/>
                 </Pressable>))}
             </View>:null}
-          {!isArticle(post)&&post.videoUrl?<FeedVideo url={post.videoUrl} poster={post.imageUrl} postId={post.id} autoMount={detail}/>:null}
+          {!isArticle(post)&&post.videoUrl?<FeedVideo url={post.videoUrl} poster={post.imageUrl} postId={post.id} autoMount={detail} active={previewActive}/>:null}
           {!isArticle(post)&&!post.videoUrl&&original?.videoUrl
-            ?<FeedVideo url={original.videoUrl} poster={original.imageUrl} postId={original.id} autoMount={detail}/>:null}
+            ?<FeedVideo url={original.videoUrl} poster={original.imageUrl} postId={original.id} autoMount={detail} active={previewActive}/>:null}
           {!isArticle(post)&&original?<OriginalVideoChip original={original}/>:null}
           {post.poll?<View style={{gap:8,marginTop:12}}>
             {(post.poll.options??[]).map(o=>{ const total=(post.poll!.options??[]).reduce((a,x)=>a+num(x?.votes),0);
@@ -260,7 +268,7 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
                 {q.author?<Seals user={q.author}/>:null}
                 <Text numberOfLines={1} style={{color:theme.muted,fontSize:13,flexShrink:1}}>@{q.author?.username??''}</Text></View>
               {q.text?<Text style={{color:theme.text,fontSize:15,lineHeight:20}} numberOfLines={4}>{q.text}</Text>:null}
-              {q.videoUrl?<FeedVideo url={q.videoUrl} poster={q.imageUrl} postId={q.id}/>
+              {q.videoUrl?<FeedVideo url={q.videoUrl} poster={q.imageUrl} postId={q.id} active={previewActive}/>
                 :q.imageUrl?<Pressable onPress={()=>{ if(!modal) setLightbox(q.imageUrl??null); }}><Image source={{uri:q.imageUrl}} style={{width:'100%',aspectRatio:16/9,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>:null}
             </Pressable>; })():null}
           {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',height:38,marginTop:2}}>
@@ -297,7 +305,8 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
         {opt(<ShareIcon size={21} color={theme.text}/>,'Compartilhar',async()=>{
           if(post?.id) safeShare(postShareUrl(post.id)); return ''; })}
         {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
-        {opt(<Bookmark size={21} color={theme.text}/>,saved?'Remover dos salvos':'Salvar',async()=>{ await doSave(); return saved?'Removido dos salvos.':'Salvo em Salvos.'; })}
+        {opt(<Bookmark size={21} color={theme.text}/>,saved?'Remover dos salvos':'Salvar',async()=>{ await doSave(); return ''; })}
+        {saved?opt(<Bookmark size={21} color={theme.text}/>,'Adicionar à pasta',async()=>{ openFolders(); return ''; }):null}
         {opt(<ImageDown size={21} color={theme.text}/>,'Salvar card com selo',async()=>{
           setShareOpen(true); return ''; })}
         {opt(<Link2 size={21} color={theme.text}/>,'Copiar link do post',async()=>{
@@ -314,7 +323,10 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
         {!isMine&&post.author?.id?opt(<VolumeX size={21} color={theme.text}/>,`Silenciar @${post.author.username??''}`,
           async()=> (await toggleMuteUser(post.author.id))?`@${post.author.username??''} silenciado. Desfaça em Configurações → Privacidade.`:`@${post.author.username??''} dessilenciado.`):null}
         {!isMine?opt(<EyeOff size={21} color={theme.text}/>,'Não tenho interesse neste post',
-          async()=>{ if(post?.id) await hidePost(post.id); return 'Post ocultado do seu feed.'; }):null}
+          async()=>{ if(post?.id){ const id=post.id; await hidePost(id);
+            showToast('Post ocultado neste aparelho.',{label:'Desfazer',onAction:()=>{
+              unhidePost(id).then(()=>safeRefresh()).catch(()=>{}); }}); }
+            return ''; }):null}
         {!isMine?opt(<Flag size={21} color={theme.danger}/>,'Denunciar post',
           async()=>{ if(post?.id) await reportPost(post.id,'Denúncia pelo app'); return 'Denúncia enviada. Obrigado por avisar.'; },true):null}
         {!isMine&&post.author?.id?opt(<Trash2 size={21} color={theme.danger}/>,'Bloquear conta',
@@ -345,6 +357,39 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
           style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:14}}>
           <Quote size={21} color={theme.text}/>
           <Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>Citar post</Text></Pressable>
+      </View>
+      :modal==='folders'?<View style={{gap:4}}>
+        <Text style={{color:theme.text,fontWeight:'800',fontSize:19,paddingBottom:6}}>Adicionar à pasta</Text>
+        {Object.keys(folders).map(name=>(
+          <Pressable key={name} accessibilityRole="button" accessibilityLabel={`Pasta ${name}`}
+            onPress={async()=>{ if(!post?.id) return;
+              setFolders(await addToFolder(name,post.id)); setModal(null);
+              showToast(`Adicionado à pasta ${name}.`); }}
+            style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,minHeight:44,paddingVertical:10,opacity:pressed?0.6:1})}>
+            <Bookmark size={21} color={theme.text}/>
+            <View style={{flex:1}}>
+              <Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>{name}</Text>
+              <Text style={{color:theme.muted,fontSize:13}}>{folders[name].length} item(ns){post?.id&&folders[name].includes(post.id)?' · já está aqui':''}</Text>
+            </View>
+          </Pressable>))}
+        <View style={{flexDirection:'row',gap:8,paddingTop:10}}>
+          <TextInput value={folderName} onChangeText={setFolderName} maxLength={40}
+            placeholder="Nova pasta" placeholderTextColor={theme.faint}
+            accessibilityLabel="Nome da nova pasta"
+            style={{flex:1,height:42,borderRadius:999,backgroundColor:theme.input,
+              color:theme.text,paddingHorizontal:16,fontSize:15}}/>
+          <Pressable accessibilityRole="button" accessibilityLabel="Criar pasta"
+            disabled={!folderName.trim()}
+            onPress={async()=>{ const n=folderName.trim(); if(!n||!post?.id) return;
+              setFolders(await addToFolder(n,post.id)); setFolderName(''); setModal(null);
+              showToast(`Adicionado à pasta ${n}.`); }}
+            style={{height:42,paddingHorizontal:18,borderRadius:999,backgroundColor:theme.publish,
+              alignItems:'center',justifyContent:'center',opacity:folderName.trim()?1:0.45}}>
+            <Text style={{color:theme.publishText,fontWeight:'800',fontSize:14}}>Criar</Text>
+          </Pressable>
+        </View>
+        <Text style={{color:theme.muted,fontSize:13,lineHeight:18,paddingTop:10}}>
+          As pastas ficam neste aparelho; o salvo em si fica na sua conta.</Text>
       </View>
       :modal==='confirm'&&confirm?<View style={{gap:12}}>
         <Text style={{color:theme.text,fontWeight:'700',fontSize:19,lineHeight:25}}>{confirm.title}</Text>

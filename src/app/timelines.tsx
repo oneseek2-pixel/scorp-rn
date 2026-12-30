@@ -10,6 +10,7 @@ import { togglePinList } from '@/api/client';
 import { Tabs } from '@/components/common';
 import { PostCard } from '@/components/PostCard';
 import { useAppState } from '@/state/AppState';
+import { useVisiblePosts } from '@/state/useVisiblePosts';
 import { radius, spacing, useTheme } from '@/theme';
 
 /** Timelines do site: feeds das listas fixadas + seguindo, num lugar só. */
@@ -27,7 +28,7 @@ export default function Timelines(){
     setTopics(next); AsyncStorage.setItem(TOPICS_KEY,JSON.stringify(next)).catch(()=>{});
   };
   const tabs=['Seguindo',...pinned.map(l=>l.name),...topics];
-  const [tab,setTab]=useState('Seguindo'); const [notice,setNotice]=useState<string|null>(null);
+  const [tab,setTab]=useState('Seguindo'); const [notice,setNotice]=useState<string|null>(null); const vis=useVisiblePosts();
   const list=pinned.find(l=>l.name===tab);
   const posts=(list?state.allPosts.filter(p=>list.memberIds.includes(p.author.id))
     :topics.includes(tab)?state.allPosts.filter(p=>p.text.toLowerCase().includes(tab.toLowerCase()))
@@ -37,7 +38,8 @@ export default function Timelines(){
     <Tabs items={tabs} value={tabs.includes(tab)?tab:'Seguindo'} set={setTab}/>
     {notice?<Pressable onPress={()=>setNotice(null)}><Text style={{color:theme.muted,padding:spacing.lg}}>{notice}</Text></Pressable>:null}
     <FlatList data={posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:110}}
-      renderItem={({item})=><PostCard post={item} onActionError={setNotice}/>}
+      onViewableItemsChanged={vis.onViewableItemsChanged} viewabilityConfig={vis.viewabilityConfig}
+      renderItem={({item})=><PostCard post={item} previewActive={vis.visible.has(item.id)}/>}
       ListEmptyComponent={<EmptyState icon={<List size={30} color={theme.muted}/>}
         title="Nada nesta timeline"
         body={pinned.length?'Posts das pessoas desta timeline aparecem aqui.':'Fixe uma lista em Listas para ela virar uma timeline aqui.'}/>}/>

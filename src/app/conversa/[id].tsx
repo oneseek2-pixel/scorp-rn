@@ -6,7 +6,7 @@ import { ArrowUp, Ban, Check, ChevronLeft, Copy, CornerUpLeft, ImagePlus, Mic, M
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { deleteMessage, loadLocalDmBackgrounds, markConversationRead, reactMessage, saveDmBackground, sendMessage, toggleBlockUser, toggleMuteConversation, toggleMuteUser, uploadMedia } from '@/api/client';
+import { deleteMessage, dmRequestAction, loadLocalDmBackgrounds, markConversationRead, reactMessage, saveDmBackground, sendMessage, toggleBlockUser, toggleMuteConversation, toggleMuteUser, uploadMedia } from '@/api/client';
 import type { Message } from '@/api/types';
 import { Avatar, GlassSheetSurface, Seals, Sheet } from '@/components/ui';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
@@ -14,6 +14,7 @@ import { FeedVideo } from '@/components/FeedVideo';
 import { useAppState } from '@/state/AppState';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { radius, spacing, useTheme } from '@/theme';
+import { showToast } from '@/components/Toast';
 import { useKeyboardHeight } from '@/state/keyboard';
 
 const pendingId = () => `pending-${Date.now()}`;
@@ -96,10 +97,17 @@ export default function Conversa(){
     setBgOverride(value);
     setLocalBgs(prev=>{ const next={...prev};
       if(value) next[id]=value; else delete next[id]; return next; });
-    saveDmBackground(id,value).catch(()=>
-      setNotice('Fundo salvo neste aparelho; não sincronizou agora.')); };
+    saveDmBackground(id,value)
+      .then(()=>showToast(value?'Fundo atualizado.':'Fundo padrão de volta.'))
+      .catch(()=>showToast('Fundo salvo neste aparelho; não sincronizou agora.')); };
   const listRef=useRef<FlatList>(null); const nearBottom=useRef(true);
   useEffect(()=>{ refresh(true).catch(()=>{}); if(id) markConversationRead(id).catch(()=>{}); },[id,refresh]);
+  const isRequest=!!conv?.isRequest&&conv.requestForUserId===state.me?.id;
+  const requestAction=async(action:'accept'|'decline')=>{ if(!id) return;
+    try{ await dmRequestAction(id,action); await refresh(true);
+      showToast(action==='accept'?'Solicitação aceita.':'Solicitação recusada.');
+      if(action==='decline') safeBack();
+    }catch(e:any){ showToast(e?.message??'Não foi possível agora.'); } };
   const mutedConv=!!state.me&&!!conv?.mutedByIds.includes(state.me.id);
   const mutedUser=!!conv&&state.mutedUserIds.includes(conv.user.id);
   const blockedUser=!!conv&&state.blockedUserIds.includes(conv.user.id);
@@ -195,6 +203,22 @@ export default function Conversa(){
         <Text style={{color:bg?onBgMuted:theme.muted,lineHeight:20,textAlign:'center'}}>
           {conv?`Mande a primeira mensagem para @${conv.user.username}. Segure uma mensagem para reagir, responder ou apagar.`:'Volte e abra a conversa de novo.'}</Text>
       </View>}/>
+    {isRequest&&conv?<View style={{flexDirection:'row',alignItems:'center',gap:10,
+        paddingHorizontal:spacing.lg,paddingVertical:10}}>
+      <View style={{flex:1}}>
+        <Text style={{color:bg?onBg:theme.text,fontWeight:'800'}}>Solicitação de mensagem</Text>
+        <Text style={{color:bg?onBgMuted:theme.muted,fontSize:13.5}}>Aceite para conversar com @{conv.user.username}.</Text>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Aceitar solicitação"
+        onPress={()=>requestAction('accept')}
+        style={{height:36,paddingHorizontal:16,borderRadius:999,backgroundColor:theme.publish,alignItems:'center',justifyContent:'center'}}>
+        <Text style={{color:theme.publishText,fontWeight:'800',fontSize:14}}>Aceitar</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Recusar solicitação"
+        onPress={()=>requestAction('decline')}
+        style={{height:36,paddingHorizontal:16,borderRadius:999,borderWidth:1,
+          borderColor:bg?onBgMuted:theme.border,alignItems:'center',justifyContent:'center'}}>
+        <Text style={{color:bg?onBg:theme.text,fontWeight:'700',fontSize:14}}>Recusar</Text></Pressable>
+    </View>:null}
     {notice?<Pressable onPress={()=>setNotice(null)}>
       <Text style={{color:bg?onBgMuted:theme.muted,paddingHorizontal:spacing.xl,paddingBottom:8,lineHeight:19}}>{notice}</Text></Pressable>:null}
     {replyTo?<View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingTop:4}}>
@@ -357,7 +381,7 @@ export default function Conversa(){
         <Pressable disabled={busy} onPress={async()=>{ const m=selected; setModal(null);
             if(!id||!m) return;
             setHiddenIds(prev=>new Set(prev).add(m.id));
-            try{ await deleteMessage(id,m.id); setNotice('Mensagem apagada.'); await refresh(true); }
+            try{ await deleteMessage(id,m.id); showToast('Mensagem apagada.'); await refresh(true); }
             catch(e:any){ setHiddenIds(prev=>{ const next=new Set(prev); next.delete(m.id); return next; });
               setNotice(e?.message??'Não foi possível apagar agora.'); } }}
           style={{backgroundColor:theme.danger,borderRadius:radius.pill,height:50,

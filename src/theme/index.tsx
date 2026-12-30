@@ -12,7 +12,6 @@
  * Ícones: Lucide como família ÚNICA (lucide-react-native).
  */
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type ThemeName = 'cinza' | 'preto' | 'branco' | 'escuro';
@@ -59,12 +58,11 @@ export const radius = { sm:10, button:12, md:16, card:16, lg:24, modal:28, pill:
 /** Tipografia no padrão do site: corpo ~14 (texto menor), secundário 12-13. Uma família só (sistema). */
 export const font = { display:26, title:20, subtitle:17, body:15, small:13, tiny:12 } as const;
 export const lineHeight = { display:32, title:28, subtitle:22, body:20, small:17, tiny:16 } as const;
-/** Números em fonte DIFERENTE do texto (regra 29/12): família mono do
- * sistema (Menlo no iOS, monospace no Android) + tabular-nums, p/
- * contadores de ações, perfil, curtos e visualizações não dançarem. */
-export const numericFontFamily = Platform.OS==='ios' ? 'Menlo' : 'monospace';
-export const numericText: { fontFamily:string; fontVariant:'tabular-nums'[] } =
-  { fontFamily:numericFontFamily, fontVariant:['tabular-nums'] };
+/** Números na MESMA fonte do texto (Ítalo 29/12 noite: voltar a fonte
+ * dos números p/ a mesma do site/app — nada de mono). Só tabular-nums,
+ * que não troca a família, p/ contadores não dançarem de largura. */
+export const numericText: { fontVariant:'tabular-nums'[] } =
+  { fontVariant:['tabular-nums'] };
 
 interface Ctx { theme: Theme; themeName: ThemeName; setThemeName:(n:ThemeName)=>void;
   accent: string; accentName: AccentName; setAccentName:(n:AccentName)=>void;

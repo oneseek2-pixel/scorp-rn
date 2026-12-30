@@ -4,7 +4,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { Megaphone, Search, Settings, SquarePen, Users, VolumeX } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import { absUrl, createRoom, fetchRooms } from '@/api/client';
+import { absUrl, createRoom, dmRequestAction, fetchRooms } from '@/api/client';
+import { showToast } from '@/components/Toast';
 import { safePushAfterClose } from '@/state/nav';
 import type { Room } from '@/api/types';
 import { Avatar, EmptyState, SealIcon, Seals, Sheet, isEmpresaRoom } from '@/components/ui';
@@ -65,6 +66,11 @@ export default function Mensagens(){
     }catch(e:any){ setNotice(e?.message??'Não foi possível criar agora.'); }
     finally{ setBusy(false); }
   };
+  const requestAction=async(convId:string,action:'accept'|'decline')=>{
+    try{ await dmRequestAction(convId,action); await refresh(true);
+      showToast(action==='accept'?'Solicitação aceita.':'Solicitação recusada.');
+      if(action==='accept') router.push(`/conversa/${convId}` as any);
+    }catch(e:any){ showToast(e?.message??'Não foi possível agora.'); } };
   const seg=(key:'tudo'|'solicitacoes',label:string)=>(
     <Pressable key={key} onPress={()=>setTab(key)} accessibilityLabel={label}
       style={{flex:1,height:38,borderRadius:radius.pill,alignItems:'center',justifyContent:'center',
@@ -128,7 +134,17 @@ export default function Mensagens(){
             </View>
             <Text numberOfLines={1} style={{color:c.unread?theme.text:theme.muted}}>{c.lastMessage??`@${c.user.username}`}</Text>
           </View>
-          {c.unread?<View style={{backgroundColor:theme.text,borderRadius:999,minWidth:22,height:22,alignItems:'center',justifyContent:'center',paddingHorizontal:8}}>
+          {isRequest(c)?<View style={{flexDirection:'row',gap:8}}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Aceitar solicitação de @${c.user.username}`}
+              onPress={()=>requestAction(c.id,'accept')}
+              style={{height:34,paddingHorizontal:14,borderRadius:999,backgroundColor:theme.publish,alignItems:'center',justifyContent:'center'}}>
+              <Text style={{color:theme.publishText,fontWeight:'800',fontSize:13.5}}>Aceitar</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Recusar solicitação de @${c.user.username}`}
+              onPress={()=>requestAction(c.id,'decline')}
+              style={{height:34,paddingHorizontal:14,borderRadius:999,borderWidth:1,borderColor:theme.border,alignItems:'center',justifyContent:'center'}}>
+              <Text style={{color:theme.text,fontWeight:'700',fontSize:13.5}}>Recusar</Text></Pressable>
+          </View>
+          :c.unread?<View style={{backgroundColor:theme.text,borderRadius:999,minWidth:22,height:22,alignItems:'center',justifyContent:'center',paddingHorizontal:8}}>
             <Text style={{color:theme.bg,fontWeight:'800',fontSize:13}}>{c.unread}</Text></View>:null}
         </Pressable>; }}
       ListEmptyComponent={<View>

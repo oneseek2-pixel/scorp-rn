@@ -33,7 +33,7 @@ export interface Conversation { id:string; user:User; participantIds:string[]; m
   mutedByIds:string[]; }
 export interface Room { id:string; kind:'group'|'channel'; name:string; handle?:string; description?:string;
   avatarUrl?:string; ownerId?:string; memberIds:string[]; memberCount?:number; isMember?:boolean;
-  myRole?:string; verified?:string; lastMessage?:string; updatedAt?:string; unread?:number;
+  myRole?:string; verified?:string; pinnedMessageId?:string; lastMessage?:string; updatedAt?:string; unread?:number;
   messages?:{id:string;text:string;senderId?:string;mine?:boolean;createdAt?:string;deleted?:boolean;
     mediaUrl?:string;mediaType?:string;reactions?:{userId:string;emoji:string}[]}[]; }
 export interface Community { id:string; name:string; description?:string; ownerId?:string; memberIds:string[]; createdAt?:string; bannerUrl?:string; avatarUrl?:string; rules?:string; privacy?:string; category?:string; }

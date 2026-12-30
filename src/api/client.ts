@@ -617,6 +617,27 @@ export async function togglePinPost(id:string):Promise<boolean>{
   return next;
 }
 export async function hidePost(id:string){ await syncCollections({hiddenPostIds:[id]}); }
+/** Desfazer o ocultar (toast com Desfazer, igual ao site): servidor une
+ * listas no sync, entao tirar vai pelo PUT completo, como silenciar. */
+export async function unhidePost(id:string){
+  const cur=ids(lastRawState?.hiddenPostIds);
+  await putStatePatch({hiddenPostIds:cur.filter(i=>i!==id)});
+}
+/** Solicitacao de DM: aceitar/recusar (site: /api/dm/request-action). */
+export async function dmRequestAction(conversationId:string,action:'accept'|'decline'){
+  await apiFetch('/api/dm/request-action',{method:'POST',
+    body:JSON.stringify({conversationId,action})});
+}
+/** Sala: apagar mensagem (minha ou admin/mod, igual ao site). */
+export const deleteRoomMessage=(roomId:string,messageId:string)=>
+  apiFetch(`/api/rooms/${encodeURIComponent(roomId)}/messages/${encodeURIComponent(messageId)}`,
+    {method:'DELETE'});
+/** Sala: fixar/desafixar mensagem (dono/admin, igual ao site). */
+export const pinRoomMessage=(roomId:string,messageId:string)=>
+  apiFetch(`/api/rooms/${encodeURIComponent(roomId)}/pin`,
+    {method:'POST',body:JSON.stringify({messageId})});
+export const unpinRoomMessage=(roomId:string)=>
+  apiFetch(`/api/rooms/${encodeURIComponent(roomId)}/pin`,{method:'DELETE'});
 export async function reportPost(id:string,reason:string){
   await syncCollections({reports:[{id:uid('rep'),postId:id,reporterId:myId(),reason,createdAt:new Date().toISOString()}]});
 }
@@ -815,6 +836,11 @@ export async function requestPayout(amount:number){
 export async function openAppeal(subject:string,message:string){
   await syncCollections({supportTickets:[{id:uid('appeal'),userId:myId(),kind:'apelacao',
     subject,message,status:'aberto',createdAt:new Date().toISOString()}]});
+}
+/** Limpar buscas recentes (site: history-clear). PUT completo porque
+ * o sync une listas e nao tiraria nada. */
+export async function clearRecentSearches(){
+  await putStatePatch({recentSearches:[]});
 }
 export async function saveRecentSearch(q:string){
   // nunca rejeita: salvar busca recente é fundo, não pode fechar o app

@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '@/theme';
 import { AppStateProvider } from '@/state/AppState';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { ToastHost } from '@/components/Toast';
 
 function Nav(){
   const {theme}=useTheme();
@@ -45,7 +46,7 @@ function Root(){
   const {theme}=useTheme();
   return <GestureHandlerRootView style={{flex:1,backgroundColor:theme.bg}}>
     <ErrorBoundary><SafeAreaProvider><AppStateProvider>
-      <View style={{flex:1,backgroundColor:theme.bg}}><Nav/></View>
+      <View style={{flex:1,backgroundColor:theme.bg}}><Nav/><ToastHost/></View>
     </AppStateProvider></SafeAreaProvider></ErrorBoundary>
   </GestureHandlerRootView>;
 }

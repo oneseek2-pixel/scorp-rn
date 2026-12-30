@@ -13,6 +13,7 @@ import {
 import { Avatar, EmptyState, LoadingLogo, Logo, SkeletonPosts, mixColor } from '@/components/ui';
 import { InviteModal } from '@/components/InviteModal';
 import { usePullRefresh } from '@/state/pullRefresh';
+import { useVisiblePosts } from '@/state/useVisiblePosts';
 import { useAppState } from '@/state/AppState';
 import { reportFeedScroll, resetChrome } from '@/state/scrollChrome';
 import { safePush, safePushAfterClose } from '@/state/nav';
@@ -36,7 +37,7 @@ export default function Home() {
   const [picker, setPicker] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [extraTabs, setExtraTabs] = useState<ExtraTabId[]>([]);
-  const [notice, setNotice] = useState<string | null>(null);
+  const vis = useVisiblePosts();
   const [spaceId, setSpaceId] = useState<string | null>(null);
   const listRef = useRef<FlatList>(null);
   // Pull-refresh: logo fixa na topbar, sem descer/spin/deslocar —
@@ -209,8 +210,6 @@ export default function Home() {
           </Pressable>);
       })}
     </ScrollView> : null}
-    {notice ? <Pressable onPress={() => setNotice(null)} style={{ backgroundColor: theme.surface, padding: 12 }}>
-      <Text style={{ color: theme.text, textAlign: 'center' }}>{notice}</Text></Pressable> : null}
     {fromCache ? <Text style={{ color: theme.faint, textAlign: 'center', padding: 8, fontSize: 12 }}>Mostrando a última leitura salva — a Scorp não respondeu agora.</Text> : null}
     {(loading || error) && posts.length === 0 ? <><SkeletonPosts />
       {error && !loading ? <Pressable onPress={() => refresh()} style={{ padding: 16 }}><Text style={{ color: theme.muted, textAlign: 'center', fontSize: 13 }}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable> : null}</>
@@ -222,7 +221,8 @@ export default function Home() {
           pullRefresh.onScrollY(y);
           reportFeedScroll(y); setAtTop(y < 80); }}
         onScrollEndDrag={pullRefresh.onScrollEndDrag}
-        renderItem={({ item }) => <PostCard post={item} onActionError={setNotice} feed />}
+        onViewableItemsChanged={vis.onViewableItemsChanged} viewabilityConfig={vis.viewabilityConfig}
+        renderItem={({ item }) => <PostCard post={item} feed previewActive={vis.visible.has(item.id)} />}
         ListEmptyComponent={<EmptyState title={emptyTitle} body={emptyBody} />} />}
     {newCount > 0 && !atTop ? <View pointerEvents="box-none"
       style={{ position: 'absolute', top: 118, left: 0, right: 0, alignItems: 'center', zIndex: 20 }}>
