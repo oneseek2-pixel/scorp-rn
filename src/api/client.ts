@@ -96,10 +96,10 @@ export function normalizeUser(raw:any,edges?:Record<string,string[]>):User{
     verifiedSince:str(raw.verifiedSince)??str(raw.verifiedAt)??str(raw.premiumSince), createdAt:str(raw.createdAt),
     followers, following, postsCount:num(raw.postsCount),
     // Selos (fonte única SEAL_CATALOG): dourado empresas, branco
-    // políticos, roxo Premium. Servidor ainda manda gold/gray/blue —
-    // traduz aqui p/ empresa/politico/premium. Premium ativo = roxo
+    // políticos, azul Premium. Servidor ainda manda gold/gray/blue —
+    // traduz aqui p/ empresa/politico/premium. Premium ativo = azul
     // mesmo se verified vier "none"; empresa/político explícitos
-    // vencem o Premium; hideVerifiedBadge esconde só o roxo.
+    // vencem o Premium; hideVerifiedBadge esconde só o azul.
     verified:(()=>{ const v=String(raw.verifiedOverride??raw.verified??'').toLowerCase();
       const uname=(str(raw.username)??str(raw.handle)??'').replace(/^@/,'').toLowerCase();
       // oficiais da Scorp = empresa; @italoo = político (legado cinza)

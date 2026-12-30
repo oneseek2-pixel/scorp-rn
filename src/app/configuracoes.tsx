@@ -22,7 +22,7 @@ const A = { bg: '#111214', field: '#1E2024', chip: '#2A2D33', text: '#FFFFFF',
 
 const MORE:{label:string;sub:string;href:string;Icon:any}[]=[
   {label:'Ads',sub:'Anuncie na Scorp',href:'/ads',Icon:Megaphone},
-  {label:'Premium',sub:'Selo roxo por código ou fila gratuita',href:'/premium',Icon:PremiumLogo},
+  {label:'Premium',sub:'Selo azul por código ou fila gratuita',href:'/premium',Icon:PremiumLogo},
   {label:'Empresas',sub:'Selo dourado e afiliados',href:'/empresas',Icon:Building2},
   {label:'Spaces',sub:'Salas de áudio ao vivo',href:'/spaces',Icon:AudioLines},
   {label:'Ao vivo',sub:'Lives e estúdio ao vivo',href:'/ao-vivo',Icon:Radio},

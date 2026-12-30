@@ -9,7 +9,7 @@
       },
       "package": "com.delta.social",
       "predictiveBackGestureEnabled": false,
-      "versionCode": 688
+      "versionCode": 689
     },
     "icon": "./assets/icon.png",
     "ios": {
@@ -52,7 +52,7 @@
       "backgroundColor": "#111214"
     },
     "userInterfaceStyle": "dark",
-    "version": "6.4.49",
+    "version": "6.4.50",
     "web": {
       "bundler": "metro",
       "favicon": "./assets/favicon.png"

@@ -10,11 +10,11 @@ import { useAppState } from '@/state/AppState';
 import { spacing, useTheme } from '@/theme';
 
 const FAQ=[
- ['Como ativo o Premium?','Premium não se compra com dinheiro: entre na fila gratuita ou resgate um código de uso único na página Premium. São 30 dias com selo roxo de Premium.'],
+ ['Como ativo o Premium?','Premium não se compra com dinheiro: entre na fila gratuita ou resgate um código de uso único na página Premium. São 30 dias com selo azul de Premium.'],
  ['Por que minha conta antiga não entra?','Neste ambiente de teste as contas são novas e separadas das de produção. Crie uma conta aqui com o mesmo @ se ele estiver livre.'],
  ['Como publico vídeo curto?','Toque no +, anexe um vídeo e publique. Ele aparece no feed e em Vídeos curtos, em tela cheia.'],
  ['Como troco minha foto de perfil?','Perfil → Editar perfil → toque na foto (ou no banner) e escolha da galeria. A foto sobe para o servidor e aparece no app e no site.'],
- ['O que significam os selos?','Roxo é Premium, dourado é empresa verificada e branco é político verificado. Um selo por conta.'],
+ ['O que significam os selos?','Azul é Premium, dourado é empresa verificada e branco é político verificado. Um selo por conta.'],
  ['Como silencio ou bloqueio alguém?','Nos três pontinhos de qualquer post da pessoa, ou no perfil dela. Dá para desfazer em Configurações → Privacidade.'],
 ];
 export default function Ajuda(){

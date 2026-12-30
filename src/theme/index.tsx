@@ -2,7 +2,7 @@
  * Design system centralizado da Scorp (regras do Italo 27-28/12, site atual).
  * Dois temas (00:13): só Preto e Branco; Cinza/Escuro antigos migram p/ Preto. Botão primário
  * BRANCO texto escuro nos escuros, PRETO texto branco no Branco — sem azul
- * no chrome (selos: dourado empresas, branco políticos, roxo Premium,
+ * no chrome (selos: dourado empresas, branco políticos, azul Premium,
  * fonte única SEAL_CATALOG em components/ui; azul só na cor de destaque).
  * Modal/sheet na cor do tema (theme.modal), fundo só escurecido de leve
  * (theme.overlay). Abas com traço branco de 4px na largura do texto (X preto).

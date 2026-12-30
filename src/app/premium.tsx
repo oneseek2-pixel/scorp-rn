@@ -18,7 +18,7 @@ import { radius, spacing, useTheme } from '@/theme';
  * usuário digitar o dele e confirmar: com Premium já ativo, o resgate
  * fica bloqueado para não gastar um código à toa.
  */
-// Selos vêm da fonte única (SEAL_CATALOG): roxo Premium, dourado
+// Selos vêm da fonte única (SEAL_CATALOG): azul Premium, dourado
 // empresas, branco políticos. Aqui só o ícone de cada um.
 const SEAL_ICONS:Record<SealKind,any> = { premium:User, empresa:Building2, politico:Landmark };
 const SEALS = SEAL_ORDER.map(kind=>({ kind, Icon:SEAL_ICONS[kind], ...SEAL_CATALOG[kind] }));
@@ -161,7 +161,7 @@ export default function Premium() {
           () => router.push('/creator-studio' as any))}
       </View> : null}
       {seg === 'beneficios' ? <View style={card}>
-        {['Selo roxo de verificação ao lado do nome','Posts de até 1000 caracteres',
+        {['Selo azul de verificação ao lado do nome','Posts de até 1000 caracteres',
           'Sem anúncio na Pesquisa','Respostas Premium primeiro nos comentários',
           'Figurinha ao lado do nome e arco na foto de perfil',
           'Convite mútuo: +30 dias para os dois, por par novo'].map(b => (

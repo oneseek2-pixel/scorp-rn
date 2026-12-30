@@ -18,7 +18,7 @@ const PHASES=[
   {Icon:Clapperboard,title:'Só vídeos curtos',
    body:'Em vez de tentar ser tudo, a Scorp escolheu um formato de vídeo: o curto. Post, vídeo curto, mensagem e Space ao vivo — cada coisa no seu lugar, com o mesmo design limpo em preto e branco.'},
   {Icon:ShieldCheck,title:'Humano real, sem porcentagem',
-   body:'Nada de robô fingindo ser gente: humano real aparece como tag no perfil. Os selos são três, um por conta — roxo Premium, dourado empresas e branco políticos.'},
+   body:'Nada de robô fingindo ser gente: humano real aparece como tag no perfil. Os selos são três, um por conta — azul Premium, dourado empresas e branco políticos.'},
   {Icon:BadgeCheck,title:'Criador pequeno no centro',
    body:'Premium que não se compra (fila gratuita ou código único), Ads e Empresas para marcas e o Creator Studio com os números reais de cada conta. A meta sempre foi a mesma: cerca de 20 pequenos criadores postando conteúdo de verdade todos os dias — e crescer a partir daí.'},
 ];

@@ -70,7 +70,7 @@ export function PremiumLogo({size=30,color}:{size?:number;color?:string;strokeWi
  *   empresa  = DOURADO (empresas e contas oficiais da Scorp)
  *   politico = BRANCO  (políticos; check/contorno escuros p/ ler no
  *                       tema Branco sem deixar de ser branco)
- *   premium  = ROXO    (Premium ativo; roxo não é mais humano real —
+ *   premium  = AZUL    (Premium ativo; azul não é mais humano real —
  *                       humano real virou só a tag de texto no perfil)
  * Cor, check, título e texto moram SÓ aqui: SealIcon recebe `kind`,
  * nunca cor solta, e nenhuma tela redefine cor de selo.
@@ -86,8 +86,8 @@ export const SEAL_CATALOG:Record<SealKind,{
   politico:{ color:'#FFFFFF', check:'#0F1419', outline:'#0F1419',
     title:'Branco · políticos', tag:'Político',
     body:'Políticos verificados pela equipe da Scorp.' },
-  premium:{ color:'#A855F7', check:'#FFFFFF',
-    title:'Roxo · Premium', tag:null,
+  premium:{ color:'#1D9BF0', check:'#FFFFFF',
+    title:'Azul · Premium', tag:null,
     body:'Conta com Premium ativo. É o selo que o Premium ativa na sua conta.' },
 };
 export const SEAL_ORDER:SealKind[]=['premium','empresa','politico'];
@@ -144,8 +144,8 @@ export function SealIcon({kind,size=16}:{kind:SealKind;size?:number}){
 /**
  * Selo da conta: UM modelo só em todo o app (mesmo desenho, tamanho 16),
  * sempre ao lado do nome, na mesma linha, cor do SEAL_CATALOG:
- * dourado empresas, branco políticos, roxo Premium. Nunca dois selos.
- * Humano real não tem selo (roxo é do Premium): fica a tag de texto
+ * dourado empresas, branco políticos, azul Premium. Nunca dois selos.
+ * Humano real não tem selo (azul é do Premium): fica a tag de texto
  * no perfil.
  */
 export function Seals({user,size=16}:{user:User;size?:number}){
