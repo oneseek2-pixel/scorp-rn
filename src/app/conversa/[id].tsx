@@ -1,14 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
+import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, Share, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { safeBack, safePushAfterClose } from '@/state/nav';
-import { ArrowUp, Ban, Check, ChevronLeft, Copy, CornerUpLeft, ImagePlus, Mic, MoreHorizontal, Palette, Phone, Plus, Smile, Trash2, UserRound, Video, Volume2, VolumeX, X } from 'lucide-react-native';
+import { Ban, Check, ChevronLeft, Copy, CornerUpLeft, ImagePlus, MoreHorizontal, Palette, Phone, Smile, Trash2, UserRound, Video, Volume2, VolumeX, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { deleteMessage, dmRequestAction, loadLocalDmBackgrounds, markConversationRead, reactMessage, saveDmBackground, sendMessage, toggleBlockUser, toggleMuteConversation, toggleMuteUser, uploadMedia } from '@/api/client';
 import type { GifItem, Message } from '@/api/types';
-import { Avatar, GlassSheetSurface, Seals, Sheet } from '@/components/ui';
+import { Avatar, Seals, Sheet } from '@/components/ui';
+import { DmCircle, DmComposer, DmDayPill, DmGlass, DmPinnedBar, DmTopBar, dmBubble, dmDayKey, dmDayLabel, dmGlassBg, dmHairline, dmOn, dmOnMuted } from '@/components/DmChrome';
 import { DmEmojiPanel, DmGifPanel } from '@/components/DmComposerPanels';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
 import { FeedVideo } from '@/components/FeedVideo';
@@ -22,7 +23,7 @@ import { useKeyboardHeight } from '@/state/keyboard';
 const pendingId = () => `pending-${Date.now()}`;
 const mediaName = (ext:string) => `dm-${Date.now()}.${ext}`;
 const REACTIONS=['❤️','😂','😮','😢','👍','🔥'];
-type ModalKind=null|'message'|'options'|'details'|'plus'|'call'|'confirmBlock'|'background'|'confirmDelete';
+type ModalKind=null|'message'|'options'|'details'|'plus'|'call'|'confirmBlock'|'background'|'confirmDelete'|'pinned';
 /** Painel acima do composer (menu +): um por vez, fora do modal. */
 type ComposerPanel=null|'emoji'|'gif';
 /** Rótulo curto de mídia p/ citação/resposta/prévia. */
@@ -63,20 +64,13 @@ function DmBackground({value}:{value:string}){
   </View>;
 }
 
-/** Pílula de vidro flutuante: transparente, SEM contorno. Android sem
- * BlurView nativo (só translúcido); iOS desfoque leve. */
-function Glass({children,style}:{children:React.ReactNode;style?:any}){
-  const {theme}=useTheme();
-  return <GlassSheetSurface intensity={22}
-    style={[{borderRadius:radius.pill,overflow:'hidden',
-      backgroundColor:theme.dark?'rgba(36,39,44,0.92)':'rgba(255,255,255,0.94)'},style]}>
-    {children}</GlassSheetSurface>;
-}
 
 /**
- * DM flutuante sem barra preta: fundo contínuo, topo e composer em pílulas
- * de vidro sobre as mensagens. Sem gesto de deslizar, sem figurinha,
- * um modal por vez (estado único `modal`).
+ * DM igual ao vídeo de referência: sem barra sólida — foto de perfil no
+ * centro com o nome em pílula translúcida, voltar/ações em círculos de
+ * vidro, fixada em pílula larga translúcida, bolhas translúcidas raio
+ * 22, composer pílula raio 26 separado do + (DmChrome). Fundo contínuo
+ * atrás de tudo; um modal por vez (estado único `modal`).
  */
 export default function Conversa(){
   const {id}=useLocalSearchParams<{id:string}>(); const {theme}=useTheme();
@@ -174,6 +168,15 @@ export default function Conversa(){
   const backspace=()=>setText(v=>Array.from(v).slice(0,-1).join(''));
   const openCall=(k:'video'|'audio')=>{ setCallKind(k); setModal('call'); };
   const quoted=(m:Message)=>m.replyToId?conv?.messages.find(x=>x.id===m.replyToId):undefined;
+  const pinnedMsgs=(conv?.pinnedMessageIds??[])
+    .map(pid=>conv?.messages.find(m=>m.id===pid)).filter(Boolean) as Message[];
+  const allMsgs=[...(conv?.messages??[]).filter(m=>!hiddenIds.has(m.id)),...pending];
+  type Row={key:string;day?:string;msg?:Message};
+  const rows:Row[]=[]; let lastDay='';
+  for(const m of allMsgs){ const dk=dmDayKey(m.createdAt);
+    if(dk&&dk!==lastDay){ lastDay=dk; const label=dmDayLabel(m.createdAt);
+      if(label) rows.push({key:`day-${dk}`,day:label}); }
+    rows.push({key:m.id,msg:m}); }
   const row=(icon:React.ReactNode,label:string,fn:()=>void|Promise<void>,danger=false,sub?:string)=>(
     <Pressable key={label} onPress={fn}
       style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:12,opacity:pressed?0.6:1})}>
@@ -181,19 +184,20 @@ export default function Conversa(){
         <Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text>
         {sub?<Text style={{color:theme.muted,fontSize:13,paddingTop:2}}>{sub}</Text>:null}</View></Pressable>);
   const circleBtn=(label:string,icon:React.ReactNode,fn:()=>void)=>(
-    <Glass><Pressable onPress={fn} accessibilityLabel={label}
-      style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}>{icon}</Pressable></Glass>);
+    <DmCircle label={label} dark={darkBg} onPress={fn}>{icon}</DmCircle>);
   return <View style={{flex:1,backgroundColor:theme.bg}}>
     {bg?<DmBackground value={bg}/>:null}
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} keyboardVerticalOffset={0} style={{flex:1,paddingBottom:Platform.OS==='android'?kb:0}}>
-    <FlatList ref={listRef} data={[...(conv?.messages??[]).filter(m=>!hiddenIds.has(m.id)),...pending]} keyExtractor={m=>m.id}
+    <FlatList ref={listRef} data={rows} keyExtractor={r=>r.key}
       windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
       onScroll={e=>{ const {contentOffset,contentSize,layoutMeasurement}=e.nativeEvent;
         nearBottom.current=contentSize.height-contentOffset.y-layoutMeasurement.height<160; }}
       scrollEventThrottle={64}
       onContentSizeChange={()=>{ if(nearBottom.current) listRef.current?.scrollToEnd({animated:true}); }}
-      contentContainerStyle={{paddingHorizontal:spacing.lg,paddingTop:insets.top+72,paddingBottom:16,gap:12,flexGrow:1}}
-      renderItem={({item})=>{ const q=quoted(item);
+      contentContainerStyle={{paddingHorizontal:spacing.md,paddingTop:insets.top+(pinnedMsgs.length?138:84),paddingBottom:16,gap:8,flexGrow:1}}
+      renderItem={({item:rowItem})=>{ if(rowItem.day) return <DmDayPill dark={darkBg} label={rowItem.day}/>;
+        const item=rowItem.msg!; const q=quoted(item);
+        const bubble=dmBubble(darkBg,item.mine,item.deleted);
         const grouped:Record<string,number>={};
         for(const r of item.reactions) grouped[r.emoji]=(grouped[r.emoji]??0)+1;
         const isPending=item.id.startsWith('pending-');
@@ -201,41 +205,40 @@ export default function Conversa(){
           entering={isPending?FadeInDown.duration(280).springify().damping(20):undefined}
           style={{alignSelf:item.mine?'flex-end':'flex-start',maxWidth:'82%'}}>
           <Pressable onLongPress={()=>{ if(!item.deleted&&!isPending){ setSelected(item); setModal('message'); } }} delayLongPress={280}
-            style={{backgroundColor:item.deleted?(bg?(darkBg?'rgba(255,255,255,0.10)':'rgba(15,20,25,0.06)'):theme.surface)
-                :item.mine?(bg?(darkBg?'#FFFFFF':'#0F1419'):theme.text)
-                :(bg?(darkBg?'rgba(255,255,255,0.14)':'rgba(15,20,25,0.08)'):theme.surface),
-              borderRadius:20,paddingVertical:12,paddingHorizontal:16,gap:8}}>
+            style={{backgroundColor:bubble.bg,borderWidth:1,borderColor:bubble.border,
+              borderRadius:22,paddingVertical:item.text&&!item.mediaUrl&&item.kind!=='gif'?9:10,
+              paddingHorizontal:14,gap:8}}>
             {q?<View style={{paddingLeft:2,opacity:0.85}}>
-              <Text numberOfLines={2} style={{color:bg?(item.mine?(darkBg?'rgba(0,0,0,0.55)':'rgba(255,255,255,0.65)'):onBgMuted):(item.mine?theme.bg:theme.muted),fontSize:13,lineHeight:17}}>
+              <Text numberOfLines={2} style={{color:bubble.muted,fontSize:13,lineHeight:17}}>
                 {q.deleted?'Mensagem apagada':q.text||mediaLabel(q)}</Text></View>:null}
             {item.deleted
-              ?<Text style={{color:bg?onBgMuted:theme.muted,fontStyle:'italic',lineHeight:20}}>Mensagem apagada</Text>
+              ?<Text style={{color:bubble.muted,fontStyle:'italic',lineHeight:20}}>Mensagem apagada</Text>
               :<>
                 {(item.kind==='gif'||item.mediaType==='gif')&&(item.imageUrl||item.mediaUrl)
                   ?<Pressable onPress={()=>setFull((item.imageUrl??item.mediaUrl)!)}
                       accessibilityLabel="GIF em tela cheia">
                     {/* expo-image anima o GIF; altura pela proporção real */}
                     <Image source={{uri:(item.imageUrl??item.mediaUrl)!}}
-                      style={{width:220,borderRadius:14,backgroundColor:theme.surfaceMuted,
+                      style={{width:228,borderRadius:16,backgroundColor:theme.surfaceMuted,
                         height:item.width&&item.height
-                          ?Math.max(140,Math.min(300,220*item.height/item.width)):220}}
+                          ?Math.max(140,Math.min(300,228*item.height/item.width)):228}}
                       contentFit="cover" cachePolicy="memory-disk"/></Pressable>
                 :item.mediaUrl&&item.mediaType==='image'
                   ?<Pressable onPress={()=>setFull(item.mediaUrl!)}>
-                    <Image source={{uri:item.mediaUrl}} style={{width:220,height:220,borderRadius:14,backgroundColor:theme.surfaceMuted}} contentFit="cover"/></Pressable>:null}
+                    <Image source={{uri:item.mediaUrl}} style={{width:228,height:228,borderRadius:16,backgroundColor:theme.surfaceMuted}} contentFit="cover"/></Pressable>:null}
                 {item.mediaUrl&&item.mediaType==='video'
-                  ?<View style={{width:220}}><FeedVideo url={item.mediaUrl} inline/></View>:null}
+                  ?<View style={{width:228}}><FeedVideo url={item.mediaUrl} inline/></View>:null}
                 {item.mediaUrl&&(item.mediaType==='audio')
-                  ?<VoiceMessage url={item.mediaUrl} durationSec={item.durationSec} waveform={item.waveform} mine={item.mine&&!bg}/>:null}
-                {item.text?<Text style={{color:bg?(item.mine?(darkBg?'#000000':'#FFFFFF'):onBg):(item.mine?theme.bg:theme.text),lineHeight:20}}>{item.text}</Text>:null}
+                  ?<VoiceMessage url={item.mediaUrl} durationSec={item.durationSec} waveform={item.waveform} fg={bubble.text}/>:null}
+                {item.text?<Text style={{color:bubble.text,fontSize:15,lineHeight:20}}>{item.text}</Text>:null}
               </>}
           </Pressable>
           {isPending?<Text style={{color:bg?onBgMuted:theme.faint,fontSize:12.5,paddingTop:4,alignSelf:'flex-end'}}>Enviando</Text>:null}
           {Object.keys(grouped).length?<View style={{flexDirection:'row',gap:4,paddingTop:4,
               alignSelf:item.mine?'flex-end':'flex-start'}}>
             {Object.entries(grouped).map(([emoji,n])=>(
-              <View key={emoji} style={{backgroundColor:bg?(darkBg?'rgba(255,255,255,0.16)':'rgba(15,20,25,0.08)'):theme.surface,borderRadius:999,paddingHorizontal:8,paddingVertical:4}}>
-                <Text style={{fontSize:13,color:bg?onBg:theme.text}}>{emoji}{n>1?` ${n}`:''}</Text></View>))}
+              <View key={emoji} style={{backgroundColor:dmGlassBg(darkBg),borderWidth:1,borderColor:dmHairline(darkBg),borderRadius:999,paddingHorizontal:8,paddingVertical:3,marginTop:-6}}>
+                <Text style={{fontSize:13,color:dmOn(darkBg)}}>{emoji}{n>1?` ${n}`:''}</Text></View>))}
           </View>:null}
         </Animated.View>; }}
       ListEmptyComponent={<View style={{paddingTop:40,alignItems:'center',gap:8,paddingHorizontal:24}}>
@@ -244,11 +247,13 @@ export default function Conversa(){
         <Text style={{color:bg?onBgMuted:theme.muted,lineHeight:20,textAlign:'center'}}>
           {conv?`Mande a primeira mensagem para @${conv.user.username}. Segure uma mensagem para reagir, responder ou apagar.`:'Volte e abra a conversa de novo.'}</Text>
       </View>}/>
-    {isRequest&&conv?<View style={{flexDirection:'row',alignItems:'center',gap:10,
-        paddingHorizontal:spacing.lg,paddingVertical:10}}>
+    {isRequest&&conv?<DmGlass dark={darkBg} corner={24}
+        style={{marginHorizontal:spacing.md,marginBottom:8}}>
+      <View style={{flexDirection:'row',alignItems:'center',gap:10,
+        paddingHorizontal:14,paddingVertical:10}}>
       <View style={{flex:1}}>
-        <Text style={{color:bg?onBg:theme.text,fontWeight:'800'}}>Solicitação de mensagem</Text>
-        <Text style={{color:bg?onBgMuted:theme.muted,fontSize:13.5}}>Aceite para conversar com @{conv.user.username}.</Text>
+        <Text style={{color:dmOn(darkBg),fontWeight:'800'}}>Solicitação de mensagem</Text>
+        <Text style={{color:dmOnMuted(darkBg),fontSize:13.5}}>Aceite para conversar com @{conv.user.username}.</Text>
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Aceitar solicitação"
         onPress={()=>requestAction('accept')}
@@ -257,73 +262,53 @@ export default function Conversa(){
       <Pressable accessibilityRole="button" accessibilityLabel="Recusar solicitação"
         onPress={()=>requestAction('decline')}
         style={{height:36,paddingHorizontal:16,borderRadius:999,borderWidth:1,
-          borderColor:bg?onBgMuted:theme.border,alignItems:'center',justifyContent:'center'}}>
-        <Text style={{color:bg?onBg:theme.text,fontWeight:'700',fontSize:14}}>Recusar</Text></Pressable>
-    </View>:null}
-    {notice?<Pressable onPress={()=>setNotice(null)}>
-      <Text style={{color:bg?onBgMuted:theme.muted,paddingHorizontal:spacing.xl,paddingBottom:8,lineHeight:19}}>{notice}</Text></Pressable>:null}
-    {replyTo?<View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingTop:4}}>
-      <CornerUpLeft size={17} color={bg?onBgMuted:theme.muted}/>
-      <Text numberOfLines={1} style={{flex:1,color:bg?onBgMuted:theme.muted,fontSize:13.5}}>
-        Respondendo: {replyTo.text||mediaLabel(replyTo)}</Text>
-      <Pressable onPress={()=>setReplyTo(null)} hitSlop={8} accessibilityLabel="Cancelar resposta">
-        <X size={18} color={bg?onBgMuted:theme.muted}/></Pressable>
-    </View>:null}
+          borderColor:dmHairline(darkBg),alignItems:'center',justifyContent:'center'}}>
+        <Text style={{color:dmOn(darkBg),fontWeight:'700',fontSize:14}}>Recusar</Text></Pressable>
+      </View></DmGlass>:null}
+    {notice?<DmGlass dark={darkBg} corner={20}
+        style={{marginHorizontal:spacing.md,marginBottom:8}}>
+      <Pressable onPress={()=>setNotice(null)} accessibilityLabel="Fechar aviso">
+        <Text style={{color:dmOnMuted(darkBg),paddingHorizontal:14,paddingVertical:9,lineHeight:19,fontSize:13.5}}>{notice}</Text>
+      </Pressable></DmGlass>:null}
+    {replyTo?<DmGlass dark={darkBg} corner={20}
+        style={{marginHorizontal:spacing.md,marginBottom:8}}>
+      <View style={{flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:14,paddingVertical:9}}>
+        <CornerUpLeft size={16} color={dmOnMuted(darkBg)}/>
+        <Text numberOfLines={1} style={{flex:1,color:dmOnMuted(darkBg),fontSize:13.5}}>
+          Respondendo: {replyTo.text||mediaLabel(replyTo)}</Text>
+        <Pressable onPress={()=>setReplyTo(null)} hitSlop={8} accessibilityLabel="Cancelar resposta">
+          <X size={17} color={dmOnMuted(darkBg)}/></Pressable>
+      </View></DmGlass>:null}
     {panel==='gif'?<DmGifPanel onPick={sendGif} onClose={()=>setPanel(null)}/>
     :panel==='emoji'?<DmEmojiPanel onEmoji={insertEmoji} onBackspace={backspace}
       onClose={()=>setPanel(null)}/>:null}
-    <View style={{paddingHorizontal:spacing.md,paddingTop:8,paddingBottom:(kb>0?10:insets.bottom+10)}}>
-      <Glass>
-        <View style={{flexDirection:'row',alignItems:'center',gap:2,paddingHorizontal:6,paddingVertical:5}}>
-          <Pressable onPress={()=>setModal('plus')} disabled={!conv} hitSlop={6} accessibilityLabel="Mais opções de envio"
-            style={{width:40,height:40,borderRadius:999,alignItems:'center',justifyContent:'center',opacity:!conv?0.45:1}}>
-            <Plus size={22} color={theme.text}/></Pressable>
-          <TextInput value={text} onChangeText={setText} placeholder="Mensagem" placeholderTextColor={theme.faint}
-            onFocus={()=>setPanel(null)}
-            onSubmitEditing={send} returnKeyType="send" multiline
-            style={{flex:1,color:theme.text,paddingHorizontal:6,paddingVertical:8,fontSize:15,maxHeight:110}}/>
-          {text.trim()
-            ?<Pressable onPress={send} hitSlop={6} accessibilityLabel="Enviar"
-              style={{width:40,height:40,borderRadius:999,backgroundColor:theme.publish,alignItems:'center',justifyContent:'center'}}>
-              <ArrowUp size={19} color={theme.publishText}/></Pressable>
-            :<Pressable onPress={()=>setNotice('Gravar mensagem de voz ainda não está disponível neste app (falta o módulo de áudio). Vozes recebidas tocam aqui.')} hitSlop={6}
-              accessibilityLabel="Mensagem de voz"
-              style={{width:40,height:40,borderRadius:999,alignItems:'center',justifyContent:'center'}}>
-              <Mic size={20} color={theme.text}/></Pressable>}
-        </View>
-      </Glass>
+    <View style={{paddingHorizontal:spacing.md,paddingTop:4,paddingBottom:(kb>0?10:insets.bottom+10)}}>
+      <DmComposer dark={darkBg} value={text} onChangeText={setText}
+        onPlus={()=>setModal('plus')} plusDisabled={!conv}
+        onFocus={()=>setPanel(null)} onSend={send}
+        onMic={()=>setNotice('Gravar mensagem de voz ainda não está disponível neste app (falta o módulo de áudio). Vozes recebidas tocam aqui.')}/>
     </View>
     </KeyboardAvoidingView>
-    {/* topo flutuante sobre o fundo contínuo — sem barra */}
-    <View pointerEvents="box-none" style={{position:'absolute',top:insets.top+8,left:spacing.md,right:spacing.md,
-      flexDirection:'row',alignItems:'center',gap:8}}>
-      {circleBtn('Voltar',<ChevronLeft size={22} color={theme.text}/>,()=>safeBack())}
-      <Glass style={{flex:1}}>
-        <Pressable onPress={()=>conv&&setModal('details')} accessibilityLabel="Detalhes da conversa"
-          style={{flexDirection:'row',alignItems:'center',gap:10,paddingLeft:6,paddingRight:14,height:44}}>
-          <Avatar user={conv?.user} size={32}/>
-          <View style={{flex:1}}>
-            <View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
-              <Text numberOfLines={1} style={{color:theme.text,fontWeight:'800',fontSize:15}}>{conv?.user.name??'Conversa'}</Text>
-              {conv?<Seals user={conv.user}/>:null}</View>
-            {conv?<Text numberOfLines={1} style={{color:theme.muted,fontSize:13}}>@{conv.user.username}</Text>:null}
-          </View>
-        </Pressable>
-      </Glass>
-      <Glass>
-        <View style={{flexDirection:'row',alignItems:'center',height:44,paddingHorizontal:6}}>
-          <Pressable onPress={()=>openCall('video')} hitSlop={6} accessibilityLabel="Reunião por vídeo"
-            style={{width:40,height:44,alignItems:'center',justifyContent:'center'}}>
-            <Video size={21} color={theme.text}/></Pressable>
-          <Pressable onPress={()=>openCall('audio')} hitSlop={6} accessibilityLabel="Reunião por voz"
-            style={{width:40,height:44,alignItems:'center',justifyContent:'center'}}>
-            <Phone size={20} color={theme.text}/></Pressable>
-        </View>
-      </Glass>
-      {circleBtn('Opções da conversa',<MoreHorizontal size={22} color={theme.text}/>,()=>conv&&setModal('options'))}
-    </View>
+    {/* topo do vídeo: foto no centro + nome em pílula translúcida */}
+    <DmTopBar dark={darkBg} top={insets.top+8}
+      avatar={<Avatar user={conv?.user} size={40}/>}
+      name={conv?.user.name??'Conversa'}
+      seal={conv?<Seals user={conv.user}/>:null}
+      onCenter={()=>conv&&setModal('details')}
+      left={circleBtn('Voltar',<ChevronLeft size={22} color={dmOn(darkBg)}/>,()=>safeBack())}
+      right={<>
+        {circleBtn('Reunião por vídeo',<Video size={20} color={dmOn(darkBg)}/>,()=>openCall('video'))}
+        {circleBtn('Opções da conversa',<MoreHorizontal size={22} color={dmOn(darkBg)}/>,()=>conv&&setModal('options'))}
+      </>}/>
+    {pinnedMsgs.length?<View pointerEvents="box-none"
+        style={{position:'absolute',top:insets.top+74,left:0,right:0}}>
+      <DmPinnedBar dark={darkBg}
+        title={`Mensagem fixada nº 1${pinnedMsgs.length>1?` de ${pinnedMsgs.length}`:''}`}
+        preview={pinnedMsgs[0].deleted?'Mensagem apagada':pinnedMsgs[0].text||mediaLabel(pinnedMsgs[0])}
+        onPress={()=>setModal('pinned')}/>
+    </View>:null}
     {/* UM modal por vez */}
-    <Sheet visible={!!modal} onClose={()=>setModal(null)}>
+    <Sheet visible={!!modal&&modal!=='plus'} onClose={()=>setModal(null)}>
       {modal==='message'?<View style={{gap:4}}>
         <View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:12,paddingHorizontal:4}}>
           {REACTIONS.map(emoji=>(
@@ -340,17 +325,20 @@ export default function Conversa(){
         {selected?.mine?row(<Trash2 size={21} color={theme.danger}/>,'Apagar mensagem',
           ()=>setModal('confirmDelete'),true,'Apaga para você e para a outra pessoa'):null}
       </View>
-      :modal==='plus'?<View>
-        <Text style={{color:theme.text,fontWeight:'800',fontSize:18,paddingBottom:6}}>Enviar</Text>
-        {row(<View style={{width:28,alignItems:'center'}}><Smile size={21} color={theme.text}/></View>,
-          'Emoji',()=>openPanel('emoji'))}
-        {row(<View style={{width:28,alignItems:'center'}}>
-            <View style={{borderWidth:1.5,borderColor:theme.text,borderRadius:6,
-              paddingHorizontal:4,paddingVertical:2}}>
-              <Text style={{color:theme.text,fontWeight:'900',fontSize:10,letterSpacing:0.5}}>GIF</Text></View></View>,
-          'GIF',()=>openPanel('gif'))}
-        {row(<View style={{width:28,alignItems:'center'}}><ImagePlus size={21} color={theme.text}/></View>,
-          'Carregar',async()=>{ setModal(null); setPanel(null); await pickMedia(); },false,'Foto ou vídeo da galeria')}
+      :modal==='pinned'?<View style={{gap:4}}>
+        <Text style={{color:theme.text,fontWeight:'800',fontSize:18,paddingBottom:6}}>
+          {pinnedMsgs.length} {pinnedMsgs.length===1?'mensagem fixada':'mensagens fixadas'}</Text>
+        {pinnedMsgs.map((m,i)=>(
+          <View key={m.id} style={{flexDirection:'row',gap:12,alignItems:'center',paddingVertical:10}}>
+            <Avatar user={m.mine?state.me:conv?.user} size={38}/>
+            <View style={{flex:1,minWidth:0}}>
+              <Text style={{color:theme.muted,fontSize:12.5,fontWeight:'700'}}>
+                Mensagem fixada nº {i+1}{m.mine?' · você':conv?` · ${conv.user.name}`:''}</Text>
+              <Text numberOfLines={2} style={{color:theme.text,lineHeight:19}}>
+                {m.deleted?'Mensagem apagada':m.text||mediaLabel(m)}</Text>
+            </View>
+          </View>))}
+        {!pinnedMsgs.length?<Text style={{color:theme.muted}}>Nenhuma mensagem fixada.</Text>:null}
       </View>
       :modal==='call'?<View style={{alignItems:'center',gap:10,paddingVertical:8}}>
         <Avatar user={conv?.user} size={76}/>
@@ -446,6 +434,7 @@ export default function Conversa(){
         <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>
           Conversa com @{conv.user.username}</Text>
         {row(<UserRound size={21} color={theme.text}/>,'Ver perfil',()=>{ setModal(null); safePushAfterClose(`/perfil/${conv.user.username}`); })}
+        {row(<Phone size={21} color={theme.text}/>,'Reunião por voz',()=>openCall('audio'))}
         {row(<Palette size={21} color={theme.text}/>,'Fundo da conversa',()=>setModal('background'),
           false,'Só você vê, nesta conversa')}
         {row(mutedConv?<Volume2 size={21} color={theme.text}/>:<VolumeX size={21} color={theme.text}/>,
@@ -461,6 +450,31 @@ export default function Conversa(){
             else setModal('confirmBlock'); },true)}
       </View>:null}
     </Sheet>
+    {modal==='plus'?<>
+      <Pressable onPress={()=>setModal(null)} accessibilityLabel="Fechar menu de envio"
+        style={{position:'absolute',top:0,left:0,right:0,bottom:0}}/>
+      <DmGlass dark={darkBg} corner={22}
+        style={{position:'absolute',left:spacing.md,width:196,
+          bottom:(kb>0?kb:insets.bottom)+72}}>
+        <View style={{paddingVertical:6}}>
+          {([
+            [<Smile key="i" size={20} color={dmOn(darkBg)}/>,'Emoji',()=>openPanel('emoji')],
+            [<View key="i" style={{borderWidth:1.5,borderColor:dmOn(darkBg),borderRadius:6,
+                paddingHorizontal:4,paddingVertical:2}}>
+              <Text style={{color:dmOn(darkBg),fontWeight:'900',fontSize:10,letterSpacing:0.5}}>GIF</Text></View>,
+              'GIF',()=>openPanel('gif')],
+            [<ImagePlus key="i" size={20} color={dmOn(darkBg)}/>,'Carregar',
+              async()=>{ setModal(null); setPanel(null); await pickMedia(); }],
+          ] as [React.ReactNode,string,()=>void|Promise<void>][]).map(([icon,label,fn])=>(
+            <Pressable key={label} onPress={fn} accessibilityRole="button" accessibilityLabel={label}
+              style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,
+                paddingHorizontal:16,paddingVertical:12,opacity:pressed?0.6:1})}>
+              <View style={{width:28,alignItems:'center'}}>{icon}</View>
+              <Text style={{color:dmOn(darkBg),fontWeight:'600',fontSize:15.5}}>{label}</Text>
+            </Pressable>))}
+        </View>
+      </DmGlass>
+    </>:null}
     <MediaFullscreen uri={modal?null:full} user={conv?.user} onClose={()=>setFull(null)}/>
   </View>;
 }

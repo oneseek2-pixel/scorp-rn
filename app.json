@@ -9,13 +9,13 @@
       },
       "package": "com.delta.social",
       "predictiveBackGestureEnabled": false,
-      "versionCode": 692
+      "versionCode": 693
     },
     "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "com.delta.social",
       "supportsTablet": true,
-      "buildNumber": "669"
+      "buildNumber": "670"
     },
     "name": "Scorp",
     "orientation": "portrait",
@@ -52,7 +52,7 @@
       "backgroundColor": "#111214"
     },
     "userInterfaceStyle": "dark",
-    "version": "6.4.53",
+    "version": "6.4.54",
     "web": {
       "bundler": "metro",
       "favicon": "./assets/favicon.png"

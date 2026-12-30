@@ -5,6 +5,7 @@ import { Delete, Search, X } from 'lucide-react-native';
 import { fetchGifs } from '@/api/client';
 import type { GifItem } from '@/api/types';
 import { radius, spacing, useTheme } from '@/theme';
+import { DmGlass, dmHairline } from '@/components/DmChrome';
 import { useKeyboardHeight } from '@/state/keyboard';
 
 /**
@@ -17,11 +18,13 @@ import { useKeyboardHeight } from '@/state/keyboard';
  */
 function PanelShell({children}:{children:React.ReactNode}){
   const {theme}=useTheme();
-  return <View style={{marginHorizontal:spacing.md,marginBottom:8,
-    backgroundColor:theme.modal,borderRadius:24,padding:12,
-    shadowColor:'#000',shadowOpacity:theme.dark?0.35:0.12,shadowRadius:16,
-    shadowOffset:{width:0,height:6},elevation:6}}>
-    {children}</View>;
+  // painel do vídeo: cartão translúcido bem arredondado sobre a conversa
+  return <DmGlass dark={theme.dark} corner={28}
+    style={{marginHorizontal:spacing.md,marginBottom:8,
+      backgroundColor:theme.dark?'rgba(28,30,34,0.86)':'rgba(255,255,255,0.88)',
+      shadowColor:'#000',shadowOpacity:theme.dark?0.35:0.12,shadowRadius:16,
+      shadowOffset:{width:0,height:6},elevation:6}}>
+    <View style={{padding:12}}>{children}</View></DmGlass>;
 }
 function PanelHeader({title,onClose}:{title:string;onClose:()=>void}){
   const {theme}=useTheme();
@@ -46,7 +49,7 @@ function GifSkeleton(){
   },[pulse]);
   return <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
     {Array.from({length:9},(_,i)=>
-      <Animated.View key={i} style={{width:'31.8%',aspectRatio:1,borderRadius:12,
+      <Animated.View key={i} style={{width:'31.8%',aspectRatio:1,borderRadius:14,
         backgroundColor:theme.skeleton,opacity:pulse}}/>)}
   </View>;
 }
@@ -92,7 +95,9 @@ export function DmGifPanel({onPick,onClose}:
   return <PanelShell>
     <View style={{flexDirection:'row',alignItems:'center',gap:8,paddingBottom:10}}>
       <View style={{flex:1,flexDirection:'row',alignItems:'center',gap:8,
-        backgroundColor:theme.input,borderRadius:radius.pill,paddingHorizontal:14}}>
+        backgroundColor:theme.dark?'rgba(255,255,255,0.08)':'rgba(15,20,25,0.06)',
+        borderWidth:1,borderColor:dmHairline(theme.dark),
+        borderRadius:radius.pill,paddingHorizontal:14}}>
         <Search size={17} color={theme.muted}/>
         <TextInput value={query} onChangeText={setQuery}
           placeholder="Buscar GIFs..." placeholderTextColor={theme.faint}
@@ -127,7 +132,7 @@ export function DmGifPanel({onPick,onClose}:
           <Pressable onPress={()=>pick(item)} disabled={!!sendingId}
             accessibilityRole="button"
             accessibilityLabel={item.title?`Enviar GIF: ${item.title}`:'Enviar GIF'}
-            style={({pressed})=>({width:'31.8%',aspectRatio:1,borderRadius:12,overflow:'hidden',
+            style={({pressed})=>({width:'31.8%',aspectRatio:1,borderRadius:14,overflow:'hidden',
               backgroundColor:theme.skeleton,opacity:pressed?0.75:1})}>
             <Image source={{uri:item.preview||item.url}}
               style={{width:'100%',height:'100%'}} contentFit="cover"

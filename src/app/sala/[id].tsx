@@ -3,14 +3,15 @@ import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable,
 import { useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { safeBack, safePushAfterClose } from '@/state/nav';
-import { Archive, ArrowUp, Bell, BellOff, CameraOff, Check, ChevronLeft, ChevronRight, Copy, FileText, ImagePlus, Link2, LogIn, LogOut, Megaphone, Mic, MoreHorizontal, Palette, Pin, PinOff, Plus, Search, ShieldCheck, Timer, Trash2, UserPlus, Users } from 'lucide-react-native';
+import { Archive, ArrowUp, Bell, BellOff, CameraOff, Check, ChevronLeft, ChevronRight, Copy, FileText, ImagePlus, Link2, LogIn, LogOut, Megaphone, MoreHorizontal, Palette, Pin, PinOff, Search, ShieldCheck, Timer, Trash2, UserPlus, Users } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { addRoomMember, deleteRoomMessage, fetchRoom, joinRoom, leaveRoom, normalizeRoom, pinRoomMessage, startConversation, unpinRoomMessage, updateRoom, uploadMedia, sendRoomMessage } from '@/api/client';
 import { showToast } from '@/components/Toast';
 import type { Room, RoomMessage, User } from '@/api/types';
-import { Avatar, EmptyState, GlassSheetSurface, LoadingLogo, SealIcon, Seals, Sheet, isEmpresaRoom } from '@/components/ui';
+import { Avatar, EmptyState, LoadingLogo, SealIcon, Seals, Sheet, isEmpresaRoom } from '@/components/ui';
+import { DmCircle, DmComposer, DmDayPill, DmGlass, DmPinnedBar, DmTopBar, dmBubble, dmDayKey, dmDayLabel, dmGlassBg, dmHairline, dmOn, dmOnMuted } from '@/components/DmChrome';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
 import { FeedVideo } from '@/components/FeedVideo';
 import { VoiceMessage } from '@/components/VoiceMessage';
@@ -45,13 +46,6 @@ function ThemeBackground({ roomTheme }: { roomTheme: RoomTheme }) {
     {Array.from({ length: 16 }, (_, i) => <View key={i}
       style={{ flex: 1, backgroundColor: roomTheme.colors[0], opacity: 1 - i / 16 }} />)}
   </View>;
-}
-function Glass({ children, style }: { children: React.ReactNode; style?: any }) {
-  const { theme } = useTheme();
-  return <GlassSheetSurface intensity={22}
-    style={[{ borderRadius: radius.pill, overflow: 'hidden',
-      backgroundColor: theme.dark ? 'rgba(36,39,44,0.92)' : 'rgba(255,255,255,0.94)' }, style]}>
-    {children}</GlassSheetSurface>;
 }
 interface LocalRoomPrefs { theme?: string; nicknames?: Record<string, string>;
   disappearing?: string; screenshotBlock?: boolean; muted?: boolean }
@@ -123,7 +117,6 @@ export default function Sala() {
   const roomTheme = themeById(room?.theme ?? prefs.theme);
   const themed = roomTheme.id !== 'padrao';
   const lightBg = themed ? isLightTheme(roomTheme) : !theme.dark;
-  const onBg = themed ? (lightBg ? '#0F1419' : '#E7E9EA') : theme.text;
   const onBgMuted = themed ? (lightBg ? 'rgba(15,20,25,0.6)' : 'rgba(231,233,234,0.65)') : theme.muted;
   const nicknames = { ...(prefs.nicknames ?? {}), ...(room?.nicknames ?? {}) };
   const disappearing = room?.disappearing ?? prefs.disappearing ?? 'off';
@@ -134,6 +127,14 @@ export default function Sala() {
   const pinnedMsgs = pinnedIds
     .map(pid => (room?.messages ?? []).find(m => m.id === pid))
     .filter(Boolean) as RoomMessage[];
+  const darkBg = !lightBg;
+  const allMsgs = [...(room?.messages ?? []), ...pending];
+  type Row = { key: string; day?: string; msg?: RoomMessage };
+  const rows: Row[] = []; let lastDay = '';
+  for (const m of allMsgs) { const dk = dmDayKey(m.createdAt);
+    if (dk && dk !== lastDay) { lastDay = dk; const label = dmDayLabel(m.createdAt);
+      if (label) rows.push({ key: `day-${dk}`, day: label }); }
+    rows.push({ key: m.id, msg: m }); }
   const memberUser = (mid: string): User | undefined =>
     (me && mid === me.id ? me : undefined) ?? state.users.find(u => u.id === mid) ??
     state.suggestedUsers.find(u => u.id === mid);
@@ -364,76 +365,75 @@ export default function Sala() {
               <Pressable onPress={() => { setLoading(true); load(); }}
                 style={{ backgroundColor: theme.publish, borderRadius: radius.pill, height: 42, paddingHorizontal: 24, justifyContent: 'center' }}>
                 <Text style={{ color: theme.publishText, fontWeight: '700' }}>Tentar de novo</Text></Pressable></View></View>
-          : <FlatList ref={listRef} data={[...(room.messages ?? []), ...pending]} keyExtractor={m => m.id}
+          : <FlatList ref={listRef} data={rows} keyExtractor={r => r.key}
             windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
             onScroll={e => { const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
               nearBottom.current = contentSize.height - contentOffset.y - layoutMeasurement.height < 160; }}
             scrollEventThrottle={64}
             onContentSizeChange={() => { if (nearBottom.current) listRef.current?.scrollToEnd({ animated: true }); }}
-            contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingTop: insets.top + 72, paddingBottom: 16, gap: 12, flexGrow: 1 }}
-            renderItem={({ item }) => {
+            contentContainerStyle={{ paddingHorizontal: spacing.md, paddingTop: insets.top + (pinnedMsgs.length ? 138 : 84), paddingBottom: 16, gap: 8, flexGrow: 1 }}
+            renderItem={({ item: rowItem }) => {
+              if (rowItem.day) return <DmDayPill dark={darkBg} label={rowItem.day} />;
+              const item = rowItem.msg!;
               const sender = senderOf(item); const mine = !!item.mine || (!!me && item.senderId === me.id);
+              const bubble = dmBubble(darkBg, mine, item.deleted);
               const grouped: Record<string, number> = {};
               for (const r of item.reactions ?? []) grouped[r.emoji] = (grouped[r.emoji] ?? 0) + 1;
               const isVoice = !!item.mediaUrl && (item.mediaType === 'audio' || item.mediaType === 'voice');
-              return <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '85%', gap: 4 }}>
+              return <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '88%',
+                  flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+                {!mine && room.kind === 'group' ? <Avatar user={sender} size={28} /> : null}
+                <View style={{ flexShrink: 1, gap: 3 }}>
                 {!mine && room.kind === 'group'
-                  ? <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', paddingLeft: 4 }}>
-                    <Avatar user={sender} size={20} />
-                    <Text style={{ color: onBgMuted, fontWeight: '700', fontSize: 12.5 }}>{displayName(item.senderId)}</Text>
+                  ? <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center', paddingLeft: 6 }}>
+                    <Text style={{ color: onBgMuted, fontWeight: '600', fontSize: 12 }}>{displayName(item.senderId)}</Text>
                     {sender ? <Seals user={sender} /> : null}
                     {item.senderId && isAdminMember(item.senderId)
-                      ? <Text style={{ color: onBgMuted, fontSize: 11.5, fontWeight: '800' }}>Admin</Text> : null}
+                      ? <Text style={{ color: onBgMuted, fontSize: 11, fontWeight: '800' }}>Admin</Text> : null}
                   </View> : null}
                 <Pressable onLongPress={() => { if (!item.deleted) { setSelected(item); setModal('message'); } }} delayLongPress={280}
-                  style={{ backgroundColor: item.deleted ? theme.surface
-                      : mine ? (themed ? roomTheme.mine : theme.text)
-                      : (themed ? roomTheme.other : theme.surface),
-                    borderRadius: 20, paddingVertical: 12, paddingHorizontal: 16, gap: 8 }}>
+                  style={{ backgroundColor: item.deleted ? bubble.bg
+                      : mine && themed ? roomTheme.mine
+                      : !mine && themed ? roomTheme.other
+                      : bubble.bg,
+                    borderWidth: 1, borderColor: bubble.border,
+                    borderRadius: 22, paddingVertical: item.text && !item.mediaUrl ? 9 : 10,
+                    paddingHorizontal: 14, gap: 8 }}>
                   {item.deleted
-                    ? <Text style={{ color: theme.muted, fontStyle: 'italic', lineHeight: 20 }}>Mensagem apagada</Text>
+                    ? <Text style={{ color: bubble.muted, fontStyle: 'italic', lineHeight: 20 }}>Mensagem apagada</Text>
                     : <>
                       {item.mediaUrl && item.mediaType === 'image'
                         ? <Pressable onPress={() => setFull(item.mediaUrl!)}>
-                          <Image source={{ uri: item.mediaUrl }} style={{ width: 220, height: 220, borderRadius: 14, backgroundColor: theme.surfaceMuted }} contentFit="cover" /></Pressable> : null}
+                          <Image source={{ uri: item.mediaUrl }} style={{ width: 228, height: 228, borderRadius: 16, backgroundColor: theme.surfaceMuted }} contentFit="cover" /></Pressable> : null}
                       {item.mediaUrl && item.mediaType === 'video'
-                        ? <View style={{ width: 220 }}><FeedVideo url={item.mediaUrl} inline /></View> : null}
+                        ? <View style={{ width: 228 }}><FeedVideo url={item.mediaUrl} inline /></View> : null}
                       {isVoice ? <VoiceMessage url={item.mediaUrl!} durationSec={item.durationSec}
-                        waveform={item.waveform} mine={mine && !themed} /> : null}
-                      {item.text ? <Text style={{ color: mine
-                          ? (themed ? (roomTheme.id === 'grafite' ? '#0F1419' : '#FFFFFF') : theme.bg)
-                          : (themed ? onBg : theme.text), lineHeight: 20 }}>{item.text}</Text> : null}
+                        waveform={item.waveform}
+                        fg={mine && themed ? (roomTheme.id === 'grafite' ? '#0F1419' : '#FFFFFF') : bubble.text} /> : null}
+                      {item.text ? <Text style={{ color: mine && themed
+                          ? (roomTheme.id === 'grafite' ? '#0F1419' : '#FFFFFF')
+                          : bubble.text, fontSize: 15, lineHeight: 20 }}>{item.text}</Text> : null}
                     </>}
                 </Pressable>
                 {item.id.startsWith('pending-')
                   ? <Text style={{ color: onBgMuted, fontSize: 12.5, alignSelf: 'flex-end' }}>Enviando</Text> : null}
                 {Object.keys(grouped).length ? <View style={{ flexDirection: 'row', gap: 4, alignSelf: mine ? 'flex-end' : 'flex-start' }}>
                   {Object.entries(grouped).map(([emoji, n]) => (
-                    <View key={emoji} style={{ backgroundColor: theme.surface, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 }}>
-                      <Text style={{ fontSize: 13 }}>{emoji}{n > 1 ? ` ${n}` : ''}</Text></View>))}
+                    <View key={emoji} style={{ backgroundColor: dmGlassBg(darkBg), borderWidth: 1, borderColor: dmHairline(darkBg), borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, marginTop: -6 }}>
+                      <Text style={{ fontSize: 13, color: dmOn(darkBg) }}>{emoji}{n > 1 ? ` ${n}` : ''}</Text></View>))}
                 </View> : null}
+                </View>
               </View>;
             }}
             ListEmptyComponent={<View style={{ paddingTop: 40 }}>
               <EmptyState title={room.kind === 'channel' ? 'Nenhuma publicação ainda' : 'Nenhuma mensagem ainda'}
                 body={canPost ? 'Mande a primeira mensagem.' : room.kind === 'channel' ? 'Quando um admin publicar, aparece aqui.' : 'Entre no grupo para conversar.'} /></View>} />}
-      {pinnedMsgs.length ? <Pressable onPress={() => setModal('pinned')}
-        accessibilityRole="button" accessibilityLabel="Ver mensagens fixadas"
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10,
-          paddingHorizontal: spacing.lg, paddingVertical: 9,
-          backgroundColor: themed ? 'rgba(0,0,0,0.25)' : theme.surface }}>
-        <Pin size={16} color={themed ? '#FFFFFF' : theme.muted} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ color: themed ? '#FFFFFF' : theme.text, fontWeight: '800', fontSize: 13 }}>
-            Mensagem fixada nº 1{pinnedMsgs.length > 1 ? ` de ${pinnedMsgs.length}` : ''}</Text>
-          <Text numberOfLines={1} style={{ color: themed ? 'rgba(255,255,255,0.8)' : theme.muted, fontSize: 13 }}>
-            {pinnedMsgs[0].text || (pinnedMsgs[0].mediaType === 'video' ? 'Vídeo' : pinnedMsgs[0].mediaType === 'audio' ? 'Mensagem de voz' : 'Foto')}</Text>
-        </View>
-        <ChevronRight size={17} color={themed ? '#FFFFFF' : theme.muted} />
-      </Pressable> : null}
-      {notice ? <Pressable onPress={() => setNotice(null)}>
-        <Text style={{ color: onBgMuted, paddingHorizontal: spacing.xl, paddingBottom: 8, lineHeight: 19 }}>{notice}</Text></Pressable> : null}
-      {room ? <View style={{ paddingHorizontal: spacing.md, paddingTop: 8, paddingBottom: insets.bottom + 10 }}>
+      {notice ? <DmGlass dark={darkBg} corner={20}
+          style={{ marginHorizontal: spacing.md, marginBottom: 8 }}>
+        <Pressable onPress={() => setNotice(null)} accessibilityLabel="Fechar aviso">
+          <Text style={{ color: dmOnMuted(darkBg), paddingHorizontal: 14, paddingVertical: 9, lineHeight: 19, fontSize: 13.5 }}>{notice}</Text>
+        </Pressable></DmGlass> : null}
+      {room ? <View style={{ paddingHorizontal: spacing.md, paddingTop: 4, paddingBottom: insets.bottom + 10 }}>
         {!isMember
           ? <Pressable onPress={join} disabled={busy}
             style={{ backgroundColor: theme.publish, borderRadius: radius.pill, height: 52, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.6 : 1 }}>
@@ -441,61 +441,39 @@ export default function Sala() {
               : <Text style={{ color: theme.publishText, fontWeight: '700', fontSize: 15 }}>
                 {room.kind === 'channel' ? 'Entrar no canal' : 'Entrar no grupo'}</Text>}</Pressable>
           : !canPost
-            ? <Glass><View style={{ height: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 }}>
-              <Text style={{ color: theme.muted, fontSize: 13.5, textAlign: 'center' }}>Só admins publicam neste canal.</Text>
-            </View></Glass>
-            : <Glass>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 6, paddingVertical: 5 }}>
-                <Pressable onPress={() => setModal('plus')} hitSlop={6} accessibilityLabel="Mais opções de envio"
-                  style={{ width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center' }}>
-                  <Plus size={22} color={theme.text} /></Pressable>
-                <TextInput value={text} onChangeText={setText} placeholder="Mensagem" placeholderTextColor={theme.faint}
-                  onSubmitEditing={send} returnKeyType="send" multiline
-                  style={{ flex: 1, color: theme.text, paddingHorizontal: 6, paddingVertical: 8, fontSize: 15, maxHeight: 110 }} />
-                {text.trim()
-                  ? <Pressable onPress={send} hitSlop={6} accessibilityLabel="Enviar"
-                    style={{ width: 40, height: 40, borderRadius: 999, backgroundColor: theme.publish, alignItems: 'center', justifyContent: 'center' }}>
-                    <ArrowUp size={19} color={theme.publishText} /></Pressable>
-                  : <Pressable onPress={() => setNotice('Gravar mensagem de voz ainda não está disponível neste app (falta o módulo de áudio). Vozes recebidas tocam aqui.')}
-                    hitSlop={6} accessibilityLabel="Mensagem de voz"
-                    style={{ width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center' }}>
-                    <Mic size={20} color={theme.text} /></Pressable>}
-              </View>
-            </Glass>}
+            ? <DmGlass dark={darkBg} corner={26}><View style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 10 }}>
+              <Text style={{ color: dmOnMuted(darkBg), fontSize: 13.5, textAlign: 'center' }}>Só admins publicam neste canal.</Text>
+            </View></DmGlass>
+            : <DmComposer dark={darkBg} value={text} onChangeText={setText}
+                onPlus={() => setModal('plus')} onSend={send}
+                onMic={() => setNotice('Gravar mensagem de voz ainda não está disponível neste app (falta o módulo de áudio). Vozes recebidas tocam aqui.')} />}
       </View> : null}
     </KeyboardAvoidingView>
-    <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 8, left: spacing.md, right: spacing.md,
-      flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Glass><Pressable onPress={() => safeBack()} accessibilityLabel="Voltar"
-        style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-        <ChevronLeft size={22} color={theme.text} /></Pressable></Glass>
-      <Glass style={{ flex: 1 }}>
-        <Pressable onPress={() => room && setModal('details')} accessibilityLabel="Informações do grupo"
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 6, paddingRight: 14, height: 44 }}>
-          {roomAvatar(32)}
-          <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-              <Text numberOfLines={1} style={{ color: theme.text, fontWeight: '800', fontSize: 15, flexShrink: 1 }}>{room?.name ?? 'Sala'}</Text>
-              {official ? <SealIcon size={16} kind="empresa" /> : null}
-              {mutedRoom ? <BellOff size={14} color={theme.muted} /> : null}</View>
-            {room ? <Text numberOfLines={1} style={{ color: typingFresh ? '#7856FF' : theme.muted, fontSize: 13, fontWeight: typingFresh ? '700' : '400' }}>
-              {typingFresh
-                ? `${typingNames.map(displayName).join(', ')} está digitando…`
-                : `${room.kind === 'channel' ? 'Canal' : 'Grupo'} · ${room.memberCount ?? members.length} membros`}</Text> : null}
-          </View>
-        </Pressable>
-      </Glass>
-      <Glass><Pressable onPress={() => room && setModal('options')} accessibilityLabel="Opções da sala"
-        style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-        <MoreHorizontal size={22} color={theme.text} /></Pressable></Glass>
-    </View>
-    <Sheet visible={!!modal} onClose={() => setModal(null)}>
-      {modal === 'plus' ? <View>
-        <Text style={{ color: theme.text, fontWeight: '800', fontSize: 18, paddingBottom: 6 }}>Enviar</Text>
-        {row(<ImagePlus size={21} color={theme.text} />, 'Carregar',
-          async () => { setModal(null); await pickMedia(); }, false, 'Foto ou vídeo da galeria')}
-      </View>
-      : modal === 'message' ? <View>
+    {/* topo do vídeo: foto do grupo no centro + nome em pílula translúcida */}
+    <DmTopBar dark={darkBg} top={insets.top + 8}
+      avatar={roomAvatar(40)}
+      name={room?.name ?? 'Sala'}
+      seal={<>{official ? <SealIcon size={15} kind="empresa" /> : null}
+        {mutedRoom ? <BellOff size={13} color={dmOnMuted(darkBg)} /> : null}</>}
+      subtitle={typingFresh
+        ? `${typingNames.map(displayName).join(', ')} está digitando…` : undefined}
+      onCenter={() => room && setModal('details')}
+      left={<DmCircle label="Voltar" dark={darkBg} onPress={() => safeBack()}>
+        <ChevronLeft size={22} color={dmOn(darkBg)} /></DmCircle>}
+      right={<DmCircle label="Opções da sala" dark={darkBg}
+          onPress={() => room && setModal('options')}>
+        <MoreHorizontal size={22} color={dmOn(darkBg)} /></DmCircle>} />
+    {pinnedMsgs.length ? <View pointerEvents="box-none"
+        style={{ position: 'absolute', top: insets.top + 74, left: 0, right: 0 }}>
+      <DmPinnedBar dark={darkBg}
+        title={`Mensagem fixada nº 1${pinnedMsgs.length > 1 ? ` de ${pinnedMsgs.length}` : ''}`}
+        preview={pinnedMsgs[0].deleted ? 'Mensagem apagada'
+          : pinnedMsgs[0].text || (pinnedMsgs[0].mediaType === 'video' ? 'Vídeo'
+            : pinnedMsgs[0].mediaType === 'audio' ? 'Mensagem de voz' : 'Foto')}
+        onPress={() => setModal('pinned')} />
+    </View> : null}
+    <Sheet visible={!!modal && modal !== 'plus'} onClose={() => setModal(null)}>
+      {modal === 'message' ? <View>
         {selected?.text ? row(<Copy size={21} color={theme.text} />, 'Copiar texto', async () => {
           setModal(null); await Share.share({ message: selected.text }).catch(() => {}); }) : null}
         {selected && isAdmin && !pinnedIds.includes(selected.id)
@@ -683,6 +661,21 @@ export default function Sala() {
       </View>
       : room ? infoView() : null}
     </Sheet>
+    {modal === 'plus' ? <>
+      <Pressable onPress={() => setModal(null)} accessibilityLabel="Fechar menu de envio"
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+      <DmGlass dark={darkBg} corner={22}
+        style={{ position: 'absolute', left: spacing.md, width: 196,
+          bottom: insets.bottom + 72 }}>
+        <Pressable onPress={async () => { setModal(null); await pickMedia(); }}
+          accessibilityRole="button" accessibilityLabel="Carregar foto ou vídeo"
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14,
+            paddingHorizontal: 16, paddingVertical: 13, opacity: pressed ? 0.6 : 1 })}>
+          <ImagePlus size={20} color={dmOn(darkBg)} />
+          <Text style={{ color: dmOn(darkBg), fontWeight: '600', fontSize: 15.5 }}>Carregar</Text>
+        </Pressable>
+      </DmGlass>
+    </> : null}
     <MediaFullscreen uri={modal ? null : full} onClose={() => setFull(null)} />
   </View>;
 }

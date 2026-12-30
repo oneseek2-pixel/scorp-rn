@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { Pause, Play } from 'lucide-react-native';
-import { numericText, useTheme } from '@/theme';
+import { numericText } from '@/theme';
 
 const fmt = (s: number) => {
   const v = Math.max(0, Math.round(s || 0));
@@ -12,9 +12,10 @@ const fmt = (s: number) => {
 /** Mensagem de voz recebida: waveform (real se o servidor mandar,
  * senão barras de progresso) + duração, tocando pelo expo-video já
  * instalado. Gravar voz precisa de lib de áudio (não instalada). */
-export function VoiceMessage({ url, durationSec, waveform, mine }:
-  { url: string; durationSec?: number; waveform?: number[]; mine?: boolean }) {
-  const { theme } = useTheme();
+export function VoiceMessage({ url, durationSec, waveform, fg = '#E7E9EA' }:
+  { url: string; durationSec?: number; waveform?: number[];
+    /** Cor do texto/onda sobre a bolha translúcida (vem do DmChrome). */
+    fg?: string }) {
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(durationSec ?? 0);
@@ -56,7 +57,7 @@ export function VoiceMessage({ url, durationSec, waveform, mine }:
     ? waveform.slice(0, 28).map((n) => Math.max(0.15, Math.min(1, Math.abs(n) > 1 ? Math.abs(n) / 100 : Math.abs(n))))
     : Array.from({ length: 24 }, () => 0.45);
   const ratio = duration > 0 ? Math.min(1, current / duration) : 0;
-  const fg = mine ? theme.bg : theme.text;
+  const icon = fg === '#FFFFFF' || fg === '#E7E9EA' ? '#111214' : '#FFFFFF';
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 210 }}>
       <VideoView player={player} style={{ width: 1, height: 1, opacity: 0, position: 'absolute' }}
@@ -64,10 +65,10 @@ export function VoiceMessage({ url, durationSec, waveform, mine }:
       <Pressable onPress={toggle} hitSlop={6}
         accessibilityRole="button" accessibilityLabel={playing ? 'Pausar mensagem de voz' : 'Ouvir mensagem de voz'}
         style={{ width: 38, height: 38, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
-          backgroundColor: mine ? theme.bg : theme.surfaceMuted }}>
+          backgroundColor: fg }}>
         {playing
-          ? <Pause size={17} color={mine ? theme.text : theme.text} fill={theme.text} />
-          : <Play size={17} color={theme.text} fill={theme.text} style={{ marginLeft: 2 }} />}
+          ? <Pause size={17} color={icon} fill={icon} />
+          : <Play size={17} color={icon} fill={icon} style={{ marginLeft: 2 }} />}
       </Pressable>
       <View style={{ flex: 1, gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2.5, height: 26 }}>

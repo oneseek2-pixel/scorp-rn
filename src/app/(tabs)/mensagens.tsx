@@ -14,6 +14,14 @@ import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 
 type Item={key:string;at:number;conv?:any;room?:Room};
+/** Hora curta da lista (vídeo: Agora / 2h / 6d / 1 semana). */
+const shortTime=(iso?:string)=>{
+  if(!iso) return ''; const t=Date.parse(iso); if(Number.isNaN(t)) return '';
+  const min=Math.max(0,Math.floor((Date.now()-t)/60000));
+  if(min<2) return 'Agora'; if(min<60) return `${min}min`;
+  const h=Math.floor(min/60); if(h<24) return `${h}h`;
+  const d=Math.floor(h/24); if(d<7) return `${d}d`;
+  const w=Math.floor(d/7); return w===1?'1 semana':`${w} semanas`; };
 
 /** Bate-papo único: DMs + grupos/canais misturados por atualização, sem linhas. */
 export default function Mensagens(){
@@ -82,20 +90,27 @@ export default function Mensagens(){
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,height:56}}>
       <Avatar user={state.me} size={32} onPress={()=>router.push('/menu' as any)}/>
-      <Text style={{flex:1,color:theme.text,fontWeight:'800',fontSize:19}}>Bate-papo</Text>
+      <Text pointerEvents="none" style={{position:'absolute',left:0,right:0,textAlign:'center',
+        color:theme.text,fontWeight:'800',fontSize:17}}>Bate-papo</Text>
+      <View style={{flex:1}}/>
       <Pressable onPress={()=>router.push('/configuracoes' as any)} hitSlop={8} accessibilityLabel="Configurações"><Settings size={23} color={theme.text}/></Pressable>
       <Pressable onPress={()=>setSheet('menu')} hitSlop={8} accessibilityLabel="Novo bate-papo"><SquarePen size={23} color={theme.text}/></Pressable>
     </View>
     <View style={{paddingHorizontal:spacing.lg,gap:12}}>
-      <View style={{flexDirection:'row',alignItems:'center',gap:8,backgroundColor:theme.input,borderRadius:radius.pill,paddingHorizontal:16}}>
+      <View style={{flexDirection:'row',alignItems:'center',gap:8,height:44,
+        backgroundColor:theme.dark?'rgba(255,255,255,0.08)':'rgba(15,20,25,0.06)',
+        borderWidth:1,borderColor:theme.dark?'rgba(255,255,255,0.14)':'rgba(15,20,25,0.08)',
+        borderRadius:radius.pill,paddingHorizontal:16}}>
         <Search size={17} color={theme.muted}/>
-        <TextInput value={q} onChangeText={setQ} placeholder="Buscar bate-papo" placeholderTextColor={theme.faint}
-          style={{flex:1,color:theme.text,paddingVertical:12,fontSize:14.5}}/>
+        <TextInput value={q} onChangeText={setQ} placeholder="Buscar" placeholderTextColor={theme.faint}
+          style={{flex:1,color:theme.text,paddingVertical:10,fontSize:14.5}}/>
       </View>
       <Pressable onPress={()=>setFilterOpen(true)} accessibilityRole="button"
         accessibilityLabel="Filtrar bate-papo"
-        style={{alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:5,
-          backgroundColor:theme.surface,borderRadius:radius.pill,height:38,paddingHorizontal:16}}>
+        style={{alignSelf:'flex-end',flexDirection:'row',alignItems:'center',gap:5,
+          backgroundColor:theme.dark?'rgba(255,255,255,0.08)':'rgba(15,20,25,0.06)',
+          borderWidth:1,borderColor:theme.dark?'rgba(255,255,255,0.14)':'rgba(15,20,25,0.08)',
+          borderRadius:radius.pill,height:36,paddingHorizontal:14}}>
         <Text style={{color:theme.text,fontWeight:'800',fontSize:14.5}}>
           {FILTERS.find(f=>f.key===tab)?.label??'Tudo'}</Text>
         <ChevronDown size={16} color={theme.text}/>
@@ -138,8 +153,14 @@ export default function Mensagens(){
                 :<Text numberOfLines={1} style={{color:r.unread?theme.text:theme.muted}}>
                   {r.lastMessage??`${r.kind==='channel'?'Canal':'Grupo'} · ${r.memberCount??r.memberIds.length} membros`}</Text>}
             </View>
-            {r.unread?<View style={{backgroundColor:theme.text,borderRadius:999,minWidth:22,height:22,alignItems:'center',justifyContent:'center',paddingHorizontal:8}}>
-              <Text style={{color:theme.bg,fontWeight:'800',fontSize:13}}>{r.unread}</Text></View>:null}
+            <View style={{alignItems:'flex-end',gap:6,minWidth:44}}>
+              <Text style={{color:theme.muted,fontSize:12.5}}>{shortTime(r.updatedAt)}</Text>
+              {r.unread?<View style={{backgroundColor:'#7856FF',borderRadius:999,
+                minWidth:r.unread>1?20:9,height:r.unread>1?20:9,alignItems:'center',
+                justifyContent:'center',paddingHorizontal:6}}>
+                {r.unread>1?<Text style={{color:'#FFFFFF',fontWeight:'800',fontSize:12}}>{r.unread}</Text>:null}
+              </View>:null}
+            </View>
           </Pressable>; }
         const c=item.conv;
         return <Pressable onPress={()=>router.push(`/conversa/${c.id}` as any)}
@@ -166,8 +187,14 @@ export default function Mensagens(){
               style={{height:34,paddingHorizontal:14,borderRadius:999,borderWidth:1,borderColor:theme.border,alignItems:'center',justifyContent:'center'}}>
               <Text style={{color:theme.text,fontWeight:'700',fontSize:13.5}}>Recusar</Text></Pressable>
           </View>
-          :c.unread?<View style={{backgroundColor:theme.text,borderRadius:999,minWidth:22,height:22,alignItems:'center',justifyContent:'center',paddingHorizontal:8}}>
-            <Text style={{color:theme.bg,fontWeight:'800',fontSize:13}}>{c.unread}</Text></View>:null}
+          :<View style={{alignItems:'flex-end',gap:6,minWidth:44}}>
+            <Text style={{color:theme.muted,fontSize:12.5}}>{shortTime(c.updatedAt)}</Text>
+            {c.unread?<View style={{backgroundColor:'#7856FF',borderRadius:999,
+              minWidth:c.unread>1?20:9,height:c.unread>1?20:9,alignItems:'center',
+              justifyContent:'center',paddingHorizontal:6}}>
+              {c.unread>1?<Text style={{color:'#FFFFFF',fontWeight:'800',fontSize:12}}>{c.unread}</Text>:null}
+            </View>:null}
+          </View>}
         </Pressable>; }}
       ListEmptyComponent={loading&&!items.length?<View style={{paddingHorizontal:spacing.lg,gap:18,paddingTop:14}}>
         {[0,1,2,3,4].map(i=><View key={i} style={{flexDirection:'row',gap:12,alignItems:'center'}}>
