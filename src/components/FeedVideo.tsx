@@ -12,9 +12,9 @@ import { safePush } from '@/state/nav';
  * central, progresso fino, tempo, mudo, tela cheia própria — sem
  * controle nativo do celular em nenhuma superfície).
  *
- * No feed (post com `postId`, sem `autoMount`) o toque abre direto
- * a versão de vídeos curtos (/shorts) já nesse vídeo, em tela
- * cheia — não toca pequeno dentro do post. Se o post não está na
+ * No feed (post com `postId`, sem `autoMount`) a prévia toca muda
+ * em loop dentro do post (player próprio, sem controles) e o toque
+ * abre direto a versão de vídeos curtos (/shorts) já nesse vídeo. Se o post não está na
  * lista de curtos (resposta, oculto), cai para tocar ali dentro.
  * No chat nenhum player nasce antes do toque (player por post da
  * lista derrubava o app): a prévia é a miniatura com o botão
@@ -39,6 +39,7 @@ export function FeedVideo({ url, poster, postId, autoMount = false }:
     if (opensShorts) safePush(`/shorts?postId=${encodeURIComponent(postId as string)}`);
     else setStarted(true);
   };
+  const isFeedPreview = opensShorts && !autoMount;
   return (
     <View onLayout={(e) => {
         const width = e?.nativeEvent?.layout?.width;
@@ -46,9 +47,17 @@ export function FeedVideo({ url, poster, postId, autoMount = false }:
       }}
       style={{ width: '100%', marginTop: 10, alignItems: 'center' }}>
       <View style={{ width: w ?? '100%', aspectRatio: safeAspect, borderRadius: 6, backgroundColor: '#000', overflow: 'hidden' }}>
-        {started && hasUrl
-          ? <ScorpVideoPlayer url={url} poster={poster} autoPlay={!autoMount}
-              onAspect={setAspect} />
+        {(started || isFeedPreview) && hasUrl
+          ? <>
+              <ScorpVideoPlayer url={url} poster={poster}
+                autoPlay={isFeedPreview || !autoMount} startMuted={isFeedPreview}
+                preview={isFeedPreview} contentFit={isFeedPreview ? 'cover' : 'contain'}
+                onAspect={setAspect} />
+              {isFeedPreview
+                ? <Pressable onPress={onPress} accessibilityLabel="Abrir vídeo curto"
+                    style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+                : null}
+            </>
           : <>
               {poster
                 ? <Image source={{ uri: poster }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />

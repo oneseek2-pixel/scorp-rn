@@ -1,6 +1,6 @@
 {
   "name": "scorp",
-  "version": "6.4.46",
+  "version": "6.4.47",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",

@@ -50,6 +50,8 @@ export type ScorpVideoPlayerProps = {
   /** Dois toques (curtos: coração + curtir). Com isto, o toque único
    *  espera ~280ms para não pausar no meio do toque duplo. */
   onDoubleTap?: (x: number, y: number) => void;
+  /** Prévia muda do feed: sem controles/botão central (toque é do pai). */
+  preview?: boolean;
 };
 
 export function ScorpVideoPlayer(props: ScorpVideoPlayerProps) {
@@ -96,7 +98,7 @@ export function ScorpVideoPlayer(props: ScorpVideoPlayerProps) {
 
 function ScorpVideoPlayerReady({
   src, poster, autoPlay = false, startMuted = false, loop = true,
-  contentFit = 'contain', active = true, controlsBottom = 0, onAspect, onDoubleTap,
+  contentFit = 'contain', active = true, controlsBottom = 0, onAspect, onDoubleTap, preview = false,
 }: ScorpVideoPlayerProps & { src: string }) {
   const insets = useSafeAreaInsets();
   const [playing, setPlaying] = useState(autoPlay && active);
@@ -206,6 +208,7 @@ function ScorpVideoPlayerReady({
   };
 
   const onTapSurface = (e: any) => {
+    if (preview) return;
     if (failed) { try { player.replay(); } catch {} return; }
     if (!onDoubleTap) { toggle(); return; }
     const now = Date.now();
@@ -264,8 +267,8 @@ function ScorpVideoPlayerReady({
         accessibilityLabel={playing ? 'Pausar vídeo' : 'Tocar vídeo'}
         style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
           alignItems: 'center', justifyContent: 'center' }}>
-        {loading && !failed ? <ActivityIndicator color="#fff" size="large" /> : null}
-        {!playing && !loading && !failed
+        {loading && !failed && !preview ? <ActivityIndicator color="#fff" size="large" /> : null}
+        {!playing && !loading && !failed && !preview
           ? <View style={{ width: 64, height: 64, backgroundColor: 'rgba(0,0,0,0.55)',
               borderRadius: 999, alignItems: 'center', justifyContent: 'center' }}>
               <Play size={31} color="#fff" fill="#fff" style={{ marginLeft: 4 }} />
@@ -288,7 +291,8 @@ function ScorpVideoPlayerReady({
             <Minimize2 size={20} color="#fff" />
           </Pressable>
         : null}
-      {/* Controles próprios: progresso fino tocável + tempo/mudo/tela cheia */}
+      {/* Controles próprios: progresso fino tocável + tempo/mudo/tela cheia (fora na prévia do feed) */}
+      {!preview ? <>
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0,
         bottom: inFullscreen ? insets.bottom : controlsBottom }}>
         <Pressable
@@ -352,8 +356,8 @@ function ScorpVideoPlayerReady({
               : <Maximize2 size={16} color="#fff" />}
           </Pressable>
         </View>
-      </View>
-      {settingsOpen ? <View style={{ position: 'absolute', right: 8,
+      </View></> : null}
+      {settingsOpen && !preview ? <View style={{ position: 'absolute', right: 8,
           bottom: (inFullscreen ? insets.bottom : controlsBottom) + 64,
           width: '92%', maxWidth: 340, backgroundColor: '#16181C', borderRadius: 24,
           borderWidth: 0, elevation: 0, shadowOpacity: 0, paddingVertical: 8 }}>
