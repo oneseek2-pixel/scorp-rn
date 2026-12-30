@@ -30,7 +30,7 @@ export const articleDate = (p: Post) => p.createdAt
  * (sem capa, sem bloco cinza), "Artigo · X min de leitura", título
  * grande, resumo e autor embaixo. Preto/branco, sem contorno.
  */
-export function ArticleCard({ post, onDelete }: { post: Post; onDelete?: () => void }) {
+export function ArticleCard({ post, onDelete, hideAuthor }: { post: Post; onDelete?: () => void; hideAuthor?: boolean }) {
   const {theme}=useTheme(); const cover = articleCover(post);
   const excerpt = articleExcerpt(post);
   return (
@@ -61,14 +61,14 @@ export function ArticleCard({ post, onDelete }: { post: Post; onDelete?: () => v
               {excerpt}
             </Text>
           : null}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+        {!hideAuthor ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
           <Avatar user={post.author} size={24} />
           <Text numberOfLines={1} style={{ color: theme.text, fontSize: 13.5, fontWeight: '700', flexShrink: 1 }}>{post.author.name}</Text>
           <Seals user={post.author} />
           <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 13.5, flexShrink: 1 }}>
             @{post.author.username}{articleDate(post) ? ` · ${articleDate(post)}` : ''}
           </Text>
-        </View>
+        </View> : null}
         {onDelete
           ? <Pressable onPress={onDelete} accessibilityRole="button" accessibilityLabel="Excluir artigo"
               style={({ pressed }) => ({

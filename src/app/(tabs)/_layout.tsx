@@ -14,14 +14,15 @@ import { Avatar, ModalBackdrop } from '@/components/ui';
 const LABELS:Record<string,string>={index:'Início',buscar:'Explorar',amigos:'Amigos',mensagens:'Mensagens',perfil:'Perfil'};
 
 /**
- * Barra inferior pill de vidro (58px, translúcida, blur no iOS):
- * SÓ ÍCONES, sem texto e SEM destaque de ativo — todos os ícones
- * iguais. Sempre visível e clicável, alvo de toque cheio por aba,
- * feedback só enquanto o dedo está apertando. Liquid Glass só muda a
- * superfície, nunca a geometria nem o toque. Amigos no centro.
+ * Barra de navegação em dois estilos (Configurações/Aparência):
+ * Novo (padrão): pill flutuante de vidro (62px, translúcida, blur no
+ * iOS). Clássico: compacta e menor (48px), colada embaixo em largura
+ * cheia, fundo sólido e fio no topo — estilo topbar. Nos dois: SÓ
+ * ÍCONES, sem texto e SEM destaque de ativo, alvo de toque cheio.
  */
 export default function TabsLayout(){
-  const {theme}=useTheme(); const insets=useSafeAreaInsets(); const {state,signedIn}=useAppState(); const pathname=usePathname(); const showFab=signedIn&&!/(perfil|mensagens)/.test(pathname??'');
+  const {theme,navStyle}=useTheme(); const insets=useSafeAreaInsets();
+  const classic=navStyle==='classico'; const barH=classic?48:62; const {state,signedIn}=useAppState(); const pathname=usePathname(); const showFab=signedIn&&!/(perfil|mensagens)/.test(pathname??'');
   // FAB publicar: toque abre o compositor; APERTAR E SEGURAR abre o
   // menu de mais coisas (foto, GIF, vídeo curto, rascunhos) nascendo
   // do próprio FAB, para cima. Toque no fundo ou no X fecha sem sair.
@@ -39,19 +40,24 @@ export default function TabsLayout(){
     {label:'Novo post',Icon:Feather,path:'/compor'},
   ];
   const icon=(Icon:any)=>function TabIcon({focused}:{focused:boolean}){
-    return <Icon size={24} color={theme.text} strokeWidth={2}/>;
+    return <Icon size={classic?21:24} color={theme.text} strokeWidth={2}/>;
   };
   const tabBar=({state:nav,descriptors}:any)=>(
-    <View style={{position:'absolute',left:10,right:10,
-        bottom:Math.max(insets.bottom,8)+6,height:62,
-        borderRadius:31,overflow:'hidden',
-        borderWidth:0,
-        backgroundColor:theme.dark?'rgba(17,18,20,0.78)':'rgba(255,255,255,0.78)',
-        shadowColor:'#000',shadowOpacity:0.18,shadowRadius:10,
-        shadowOffset:{width:0,height:4},elevation:4}}>
-      {Platform.OS==='ios'?<BlurView intensity={36} tint={theme.dark?'dark':'light'}
+    <View style={classic
+      ? {position:'absolute',left:0,right:0,bottom:0,
+          height:barH+insets.bottom,paddingBottom:insets.bottom,
+          borderTopWidth:1,borderTopColor:theme.border,
+          backgroundColor:theme.bg}
+      : {position:'absolute',left:10,right:10,
+          bottom:Math.max(insets.bottom,8)+6,height:barH,
+          borderRadius:31,overflow:'hidden',
+          borderWidth:0,
+          backgroundColor:theme.dark?'rgba(17,18,20,0.78)':'rgba(255,255,255,0.78)',
+          shadowColor:'#000',shadowOpacity:0.18,shadowRadius:10,
+          shadowOffset:{width:0,height:4},elevation:4}}>
+      {!classic&&Platform.OS==='ios'?<BlurView intensity={36} tint={theme.dark?'dark':'light'}
         style={{position:'absolute',top:0,left:0,right:0,bottom:0}}/>:null}
-      <View style={{flex:1,flexDirection:'row',alignItems:'stretch',paddingHorizontal:10}}>
+      <View style={{flex:1,flexDirection:'row',alignItems:'stretch',paddingHorizontal:classic?4:10}}>
         {nav.routes.map((route:any,index:number)=>{
           const focused=nav.index===index;
           const options=descriptors[route.key]?.options??{};
@@ -67,7 +73,7 @@ export default function TabsLayout(){
             try{ router.navigate(href as any); }
             catch{ try{ router.replace(href as any); }catch{} }
           };
-          const content=options.tabBarIcon?.({focused:false,color:theme.text,size:24});
+          const content=options.tabBarIcon?.({focused:false,color:theme.text,size:classic?21:24});
           return <Pressable key={route.key} onPress={onPress}
             accessibilityRole="tab" accessibilityState={{selected:focused}}
             accessibilityLabel={options.title??label} hitSlop={4}
@@ -87,15 +93,15 @@ export default function TabsLayout(){
       <Tabs.Screen name="amigos" options={{title:'Amigos',tabBarIcon:icon(Users)}}/>
       <Tabs.Screen name="mensagens" options={{title:'Mensagens',tabBarIcon:icon(Mail)}}/>
       <Tabs.Screen name="perfil" options={{title:'Perfil',tabBarIcon:()=>state.me
-        ? <Avatar user={state.me} size={26}/>
-        : <CircleUserRound size={24} color={theme.text}/>}}/>
+        ? <Avatar user={state.me} size={classic?22:26}/>
+        : <CircleUserRound size={classic?21:24} color={theme.text}/>}}/>
     </Tabs>
     {showFab&&fabMenu?<><ModalBackdrop/><Pressable onPress={()=>setFabMenu(false)}
       accessibilityLabel="Fechar menu de publicar"
       style={{position:'absolute',top:0,left:0,right:0,bottom:0,
         backgroundColor:theme.overlay}}/></>:null}
     {showFab?<View style={{position:'absolute',right:16,alignItems:'flex-end',gap:12,
-        bottom:Math.max(insets.bottom,8)+6+62+12}}>
+        bottom:classic?insets.bottom+barH+12:Math.max(insets.bottom,8)+6+barH+12}}>
       {fabMenu?fabItems.map((item,i)=>(
         <Animated.View key={item.path}
           entering={FadeInDown.delay((fabItems.length-1-i)*35).duration(180)}

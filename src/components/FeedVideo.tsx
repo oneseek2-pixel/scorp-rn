@@ -23,13 +23,18 @@ import { safePush } from '@/state/nav';
  * central e o toque monta o player já tocando ali dentro. No detalhe
  * do post e na prévia do compositor (`autoMount`) o player já nasce
  * montado e pausado, com progresso/tempo/mudo/tela cheia visíveis.
- * Borda quase quadrada, só levemente arredondada.
+ * Borda quase quadrada, só levemente arredondada. Horizontal nunca
+ * estica: caixa na proporção natural + contentFit contain sempre.
  */
-export function FeedVideo({ url, poster, postId, autoMount = false, active = true }:
-  { url: string; poster?: string; postId?: string; inline?: boolean; autoMount?: boolean; active?: boolean }) {
+export function FeedVideo({ url, poster, postId, autoMount = false, active = true, naturalAspect }:
+  { url: string; poster?: string; postId?: string; inline?: boolean; autoMount?: boolean; active?: boolean;
+    /** Proporção natural conhecida (media.width/height): a caixa já
+     *  nasce no formato certo, horizontal sem esticar nem cortar. */
+    naturalAspect?: number }) {
   const { state } = useAppState();
   const [started, setStarted] = useState(autoMount);
-  const [aspect, setAspect] = useState(16 / 10);
+  const [aspect, setAspect] = useState(
+    naturalAspect && Number.isFinite(naturalAspect) && naturalAspect > 0 ? naturalAspect : 16 / 10);
   const [boxW, setBoxW] = useState(0);
   const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 16 / 10;
   const w = boxW ? Math.min(boxW, 560 * safeAspect) : undefined;
@@ -53,7 +58,7 @@ export function FeedVideo({ url, poster, postId, autoMount = false, active = tru
           ? <>
               <ScorpVideoPlayer url={url} poster={poster}
                 autoPlay={isFeedPreview || !autoMount} startMuted={isFeedPreview}
-                preview={isFeedPreview} contentFit={isFeedPreview ? 'cover' : 'contain'}
+                preview={isFeedPreview} contentFit="contain"
                 onAspect={setAspect} />
               {isFeedPreview
                 ? <Pressable onPress={onPress} accessibilityLabel="Abrir vídeo curto"
@@ -62,7 +67,7 @@ export function FeedVideo({ url, poster, postId, autoMount = false, active = tru
             </>
           : <>
               {poster
-                ? <Image source={{ uri: poster }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
+                ? <Image source={{ uri: poster }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="contain" />
                 : null}
               <Pressable onPress={onPress} disabled={!hasUrl}
                 accessibilityLabel={opensShorts ? 'Abrir vídeo curto' : 'Tocar vídeo'}
@@ -73,7 +78,7 @@ export function FeedVideo({ url, poster, postId, autoMount = false, active = tru
                     </View>}
               </Pressable>
               <View pointerEvents="none" style={{ position: 'absolute', left: 10, bottom: 10, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
-                <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{hasUrl ? 'Vídeo curto' : 'Vídeo indisponível'}</Text>
+                <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{hasUrl ? (safeAspect < 1 ? 'Vídeo curto' : 'Vídeo') : 'Vídeo indisponível'}</Text>
               </View>
             </>}
       </View>

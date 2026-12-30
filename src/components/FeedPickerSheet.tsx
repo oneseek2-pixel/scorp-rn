@@ -43,10 +43,24 @@ const CAT_RE: Record<string, RegExp> = {
   noticias: /not[ií]cia|urgente|agora:|acaba de|morreu|preso|acidente|chuva|enchente/i,
   esportes: /futebol|gol|jogo|campeonato|flamengo|corinthians|palmeiras|s[ãa]o paulo|sele[çc][ãa]o|copa|f[óo]rmula|ufc|luta/i,
 };
+const normCat = (v?: string) => (v ?? '').toLowerCase()
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+/** Categoria declarada do post (categoryFeed) -> aba, se houver. */
+export function categoryTabOf(post: Post): FeedCat | null {
+  const c = normCat(post?.category);
+  if (!c) return null;
+  if (/politic|governo|eleic/.test(c)) return 'politica';
+  if (/noticia|jornal|urgente|mundo|brasil/.test(c)) return 'noticias';
+  if (/esporte|futebol|jogo|campeonato/.test(c)) return 'esportes';
+  return null;
+}
 export function postInFeed(post: Post, cat: FeedCat): boolean {
   if (cat === 'feed' || cat === 'seguindo') return true;
   if (!post) return false;
-  const text = `${post.text ?? ''} ${post.author?.name ?? ''}`;
+  // conteudo de categoria entra na aba da categoria declarada dele
+  const declared = categoryTabOf(post);
+  if (declared) return declared === cat;
+  const text = `${post.text ?? ''} ${post.categoryFeed ? '' : post.author?.name ?? ''}`;
   for (const k of Object.keys(CAT_RE)) {
     if (CAT_RE[k].test(text)) return k === cat;
   }

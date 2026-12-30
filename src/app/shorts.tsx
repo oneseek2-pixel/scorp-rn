@@ -164,7 +164,8 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
         paddingLeft: spacing.lg, paddingRight: spacing.lg,
         paddingBottom: insets.bottom + 152, gap: 10,
       }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        {/* Pais/tema oficial: sem foto/@/nome/seguir — so video+descricao */}
+        {!item?.categoryFeed ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ borderWidth: 2, borderColor: '#fff', borderRadius: 999 }}>
             <Avatar user={author} size={40} onPress={username ? openProfile : undefined} />
           </View>
@@ -203,7 +204,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
                 </Text>
               </Pressable>
             : null}
-        </View>
+        </View> : null}
         {(item?.originalPostId ? stripScorpVideoLink(item.caption ?? '') : item?.caption)
           ? <View style={{ gap: 2 }}>
               <Text style={{ color: '#fff', fontSize: 15, lineHeight: 20,
@@ -388,7 +389,7 @@ export default function Shorts() {
           </View>
           {commentsFor ? <View style={{ borderWidth: 1, borderColor: theme.border,
               borderRadius: 16, padding: 12, gap: 6 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {!commentsFor.categoryFeed ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Avatar user={commentsFor.author ?? null} size={24} />
               <Text numberOfLines={1} style={{ color: theme.text, fontWeight: '700', fontSize: 14, flexShrink: 1 }}>
                 {commentsFor.author?.name ?? 'Scorp'}</Text>
@@ -396,7 +397,7 @@ export default function Shorts() {
               {commentsFor.author?.username
                 ? <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 13, flexShrink: 1 }}>
                     @{commentsFor.author.username}</Text> : null}
-            </View>
+            </View> : null}
             {commentsFor.caption
               ? <Text style={{ color: theme.text, fontSize: 15, lineHeight: 20 }} numberOfLines={4}>
                   {commentsFor.caption}</Text> : null}
@@ -479,7 +480,7 @@ export default function Shorts() {
       </Pressable> : null}
       <GlassSheet visible={!!optionsFor} onClose={() => setOptionsFor(null)}>
         <View style={{ gap: 4 }}>
-          {optionsFor?.author?.username ? <Pressable
+          {optionsFor?.author?.username && !optionsFor.categoryFeed ? <Pressable
             onPress={() => { const u = optionsFor.author.username; setOptionsFor(null);
               safePushAfterClose(`/perfil/${encodeURIComponent(u)}`); }}
             style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>

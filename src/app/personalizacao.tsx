@@ -1,12 +1,13 @@
 import React from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Check, ChevronLeft, Heart } from 'lucide-react-native';
+import { Check, ChevronLeft, Heart, Home, Mail, Search, UserRound } from 'lucide-react-native';
 import { useAppState } from '@/state/AppState';
 import { SealIcon } from '@/components/ui';
 import { safeBack } from '@/state/nav';
 import { ACCENTS, HEART_PINK, radius, spacing, themes, useTheme,
-  type TextSizeName, type ThemeName } from '@/theme';
+  type NavStyle, type TextSizeName, type ThemeName } from '@/theme';
+import { saveMePreferences } from '@/api/client';
 
 /**
  * Personalização no Design A (28/12): Preto de verdade com botão branco,
@@ -31,7 +32,11 @@ const THEME_OPTIONS: { key: ThemeName; label: string }[] = [
 export default function Personalizacao() {
   const { themeName, setThemeName, accent, accentName, setAccentName,
     textSize, textScale, setTextSize,
-    reduceAnimations, setReduceAnimations } = useTheme();
+    reduceAnimations, setReduceAnimations, navStyle, setNavStyle } = useTheme();
+  const pickNavStyle = (v: NavStyle) => {
+    setNavStyle(v);
+    saveMePreferences({ navStyle: v }).catch(() => {});
+  };
   const { state } = useAppState();
   const premium = !!state.me?.premium;
   const fs = (n: number) => Math.round(n * textScale * 2) / 2;
@@ -118,6 +123,27 @@ export default function Personalizacao() {
           {label('TEMA')}
           <View style={{ flexDirection: 'row', gap: 12 }}>
             {THEME_OPTIONS.map(t => themeCard(t.key, t.label))}
+          </View>
+        </View>
+
+        <View style={{ gap: 12 }}>
+          {label('BARRA DE NAVEGAÇÃO')}
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {pill(navStyle === 'novo', 'Novo', () => pickNavStyle('novo'))}
+            {pill(navStyle === 'classico', 'Clássico', () => pickNavStyle('classico'))}
+          </View>
+          <Text style={{ color: A.muted, fontSize: 13, lineHeight: 18 }}>
+            Novo: barra arredondada flutuante (padrão). Clássico: barra compacta
+            e menor, colada embaixo, no estilo da barra do topo.</Text>
+          <View style={navStyle === 'novo'
+            ? { backgroundColor: A.field, borderRadius: 999, height: 58, marginHorizontal: 10,
+                flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' }
+            : { backgroundColor: A.field, borderRadius: 0, height: 44, marginHorizontal: -16,
+                flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' }}>
+            <Home size={navStyle === 'novo' ? 25 : 21} color={A.text} />
+            <Search size={navStyle === 'novo' ? 25 : 21} color={A.muted} />
+            <Mail size={navStyle === 'novo' ? 25 : 21} color={A.muted} />
+            <UserRound size={navStyle === 'novo' ? 25 : 21} color={A.muted} />
           </View>
         </View>
 

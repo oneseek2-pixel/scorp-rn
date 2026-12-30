@@ -8,8 +8,14 @@ export interface User { id:string; name:string; username:string; avatarUrl?:stri
   verified?:SealKind|boolean; verifiedHidden?:boolean; verifiedSince?:string; createdAt?:string; humanReal?:boolean; premium?:boolean; premiumExpiresAt?:string|null;
   profileSticker?:{type:'logo'|'star'|'affiliate';handle?:string}|null; fanTeam?:{name:string;color:string}|null;
   /** Afiliacao oficial (ex.: 's'); servidor v38+ manda affiliatedTo/affiliateHandle. */
-  affiliatedTo?:string|null; }
-export interface PostMedia { type:'image'|'video'|'file'; url:string; }
+  affiliatedTo?:string|null;
+  /** Conta oficial da Scorp (servidor: official/officialScorp). */
+  official?:boolean;
+  /** Banner desativado pelo dono: perfil sem banner (Editar perfil). */
+  bannerDisabled?:boolean;
+  /** Receber conteúdos de categorias no feed (cadastro/configurações). */
+  receiveCategoryContent?:boolean; }
+export interface PostMedia { type:'image'|'video'|'file'; url:string; width?:number; height?:number; }
 export interface PollOption { id:string; text:string; votes:number; voterIds:string[]; }
 export interface PostPoll { options:PollOption[]; votedOptionId?:string; endsAt?:string; }
 export interface Post { id:string; author:User; text:string; createdAt?:string;
@@ -21,9 +27,15 @@ export interface Post { id:string; author:User; text:string; createdAt?:string;
   poll?:PostPoll; quotePostId?:string; boosted?:boolean; isArticle?:boolean;
   /** Vídeo original anexado pelo servidor ao postar link da Scorp. */
   originalPostId?:string; originalAuthorId?:string;
-  articleTitle?:string; articleSubtitle?:string; articleBody?:string; articleCover?:string; location?:string; visibility?:string; }
+  articleTitle?:string; articleSubtitle?:string; articleBody?:string; articleCover?:string; location?:string; visibility?:string;
+  /** Conteúdo de categoria: no feed só o conteúdo, sem foto/@/nome.
+   *  Conta real continua normal; crédito da fonte só no detalhe. */
+  categoryFeed?:boolean; category?:string;
+  sourceCredit?:string; sourceName?:string; sourceUrl?:string; }
 export interface ShortVideo { id:string; author:User; caption?:string; videoUrl?:string; posterUrl?:string; likes:number; comments:number; reposts:number; views?:number; liked?:boolean; reposted?:boolean; bookmarked?:boolean;
-  originalPostId?:string; originalAuthorId?:string; }
+  originalPostId?:string; originalAuthorId?:string;
+  /** Pais/tema oficial: nos Curtos so video+descricao, sem @/foto/nome. */
+  categoryFeed?:boolean; category?:string; }
 export interface AppNotification { id:string; text:string; createdAt?:string; actor?:User; read?:boolean; postId?:string; collabPostId?:string; }
 export interface Message { id:string; text:string; mine:boolean; senderId?:string; createdAt?:string; read?:boolean;
   /** kind='gif' + imageUrl = GIF da DM (contrato com o site); mediaUrl/
@@ -70,7 +82,7 @@ export interface ScorpState { me?:User|null; users:User[]; posts:Post[]; allPost
   settings:Record<string,any>; creatorSubscriptions:any[]; creatorTips:any[]; creatorPayouts:any[]; bookmarkFolders:any[];
   recentSearches:string[]; liveStudio:Record<string,any>;
   /** Preferências do usuário no servidor (sync): fundo da DM por conversa. */
-  userPreferences:{ dmBackgrounds?:Record<string,string>; [k:string]:any }; }
+  userPreferences:{ dmBackgrounds?:Record<string,string>; receiveCategoryContent?:boolean; navStyle?:'classico'|'novo'; bannerDisabled?:boolean; [k:string]:any }; }
 export const emptyState: ScorpState = { me:null, users:[], posts:[], allPosts:[], followingPosts:[],
   followEdges:{}, shorts:[], notifications:[], conversations:[], suggestedUsers:[], trends:[],
   mutedUserIds:[], blockedUserIds:[], closeFriendIds:[], hiddenPostIds:[], communities:[], spaces:[], lists:[], drafts:[], scheduledPosts:[], settings:{}, creatorSubscriptions:[], creatorTips:[], creatorPayouts:[], bookmarkFolders:[], recentSearches:[], liveStudio:{}, userPreferences:{} };

@@ -52,7 +52,7 @@ export default function ComunidadeDetalhe(){
     {tab==='Posts'
       ? <FlatList data={posts} keyExtractor={p=>p.id} ListHeaderComponent={header} contentContainerStyle={{paddingBottom:110}}
           onViewableItemsChanged={vis.onViewableItemsChanged} viewabilityConfig={vis.viewabilityConfig}
-          renderItem={({item})=><PostCard post={item} previewActive={vis.visible.has(item.id)}/>}
+          renderItem={({item})=><PostCard post={item} hideCategoryAuthor previewActive={vis.visible.has(item.id)}/>}
           ListEmptyComponent={<EmptyState title="Nenhum post ainda" body="Seja a primeira pessoa a postar nesta comunidade."/>}/>
       : <FlatList data={members} keyExtractor={u=>u.id} ListHeaderComponent={header} contentContainerStyle={{paddingBottom:110}}
           renderItem={({item:u})=><UserRow user={u}/>}

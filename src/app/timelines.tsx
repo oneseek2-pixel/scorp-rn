@@ -39,7 +39,7 @@ export default function Timelines(){
     {notice?<Pressable onPress={()=>setNotice(null)}><Text style={{color:theme.muted,padding:spacing.lg}}>{notice}</Text></Pressable>:null}
     <FlatList data={posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:110}}
       onViewableItemsChanged={vis.onViewableItemsChanged} viewabilityConfig={vis.viewabilityConfig}
-      renderItem={({item})=><PostCard post={item} previewActive={vis.visible.has(item.id)}/>}
+      renderItem={({item})=><PostCard post={item} hideCategoryAuthor previewActive={vis.visible.has(item.id)}/>}
       ListEmptyComponent={<EmptyState icon={<List size={30} color={theme.muted}/>}
         title="Nada nesta timeline"
         body={pinned.length?'Posts das pessoas desta timeline aparecem aqui.':'Fixe uma lista em Listas para ela virar uma timeline aqui.'}/>}/>

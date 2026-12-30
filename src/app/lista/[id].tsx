@@ -28,7 +28,7 @@ export default function ListaDetalhe(){
     {tab==='Posts'
       ?<FlatList data={posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:110}}
         onViewableItemsChanged={vis.onViewableItemsChanged} viewabilityConfig={vis.viewabilityConfig}
-        renderItem={({item})=><PostCard post={item} previewActive={vis.visible.has(item.id)}/>}
+        renderItem={({item})=><PostCard post={item} hideCategoryAuthor previewActive={vis.visible.has(item.id)}/>}
         ListEmptyComponent={<EmptyState title="Nenhum post nesta lista"
           body="Adicione membros na aba Membros; os posts deles aparecem aqui."/>}/>
       :<FlatList data={state.suggestedUsers} keyExtractor={u=>u.id} contentContainerStyle={{paddingBottom:110}}

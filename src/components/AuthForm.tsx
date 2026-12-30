@@ -9,6 +9,7 @@ import { ArrowLeft, Check, Eye, EyeOff } from 'lucide-react-native';
 import { login, register } from '@/api/client';
 import { Logo } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
+import { useTheme } from '@/theme';
 
 /**
  * Design A (escolha do Ítalo 28/12, mantido): preto de verdade #000,
@@ -65,10 +66,14 @@ function Field({ label, hint, error, busy, eye, showPass, onToggleEye, inputRef,
 
 export function AuthForm({ mode }: { mode: 'login' | 'cadastro' }) {
   const { refresh, setSignedIn } = useAppState();
+  const { setReceiveCategoryContent } = useTheme();
   const [step, setStep] = useState(0); // cadastro: 0 boas-vindas, 1..4 passos
   const [name, setName] = useState(''); const [username, setUsername] = useState('');
   const [identifier, setIdentifier] = useState(''); const [password, setPassword] = useState('');
   const [birth, setBirth] = useState(''); const [terms, setTerms] = useState(false);
+  // Conteudos de categorias no feed: padrao LIGADO, da p/ desligar
+  // aqui no cadastro e depois em Configuracoes.
+  const [receiveCategory, setReceiveCategory] = useState(true);
   const [showPass, setShowPass] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
@@ -135,7 +140,11 @@ export function AuthForm({ mode }: { mode: 'login' | 'cadastro' }) {
     setFormError(null); setBusy(true);
     try {
       if (mode === 'login') await login(identifier.trim(), password);
-      else await register(name.trim(), cleanUser, identifier.trim(), password, birthResult() as string);
+      else {
+        setReceiveCategoryContent(receiveCategory);
+        await register(name.trim(), cleanUser, identifier.trim(), password,
+          birthResult() as string, receiveCategory);
+      }
       setSignedIn(true); await refresh(); router.replace('/(tabs)' as any);
     } catch (err: any) {
       // erro do servidor legível, sem sair do passo nem apagar o que digitou
@@ -287,6 +296,26 @@ export function AuthForm({ mode }: { mode: 'login' | 'cadastro' }) {
                 {errors.terms
                   ? <Text accessibilityLiveRegion="polite" style={{ color: C.danger, fontSize: 13.5, lineHeight: 18 }}>{errors.terms}</Text>
                   : null}
+                <Pressable onPress={() => setReceiveCategory(!receiveCategory)}
+                  disabled={busy} accessibilityRole="switch"
+                  accessibilityState={{ checked: receiveCategory }}
+                  accessibilityLabel="Receber conteúdos de categorias no feed"
+                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14,
+                    backgroundColor: C.field, borderRadius: 16, padding: 18, opacity: pressed ? 0.8 : 1 })}>
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Text style={{ color: C.text, fontSize: 15, lineHeight: 21, fontWeight: '600' }}>
+                      Receber conteúdos de categorias</Text>
+                    <Text style={{ color: C.muted, fontSize: 13.5, lineHeight: 18 }}>
+                      Posts de temas como notícias, esportes e política misturados no seu feed,
+                      no máximo 1 a cada 3 posts de pessoas. Dá para mudar depois em Configurações.</Text>
+                  </View>
+                  <View style={{ width: 52, height: 32, borderRadius: 999, padding: 3,
+                    backgroundColor: receiveCategory ? '#FFFFFF' : '#2A2A2A',
+                    alignItems: receiveCategory ? 'flex-end' : 'flex-start', justifyContent: 'center' }}>
+                    <View style={{ width: 26, height: 26, borderRadius: 999,
+                      backgroundColor: receiveCategory ? '#000000' : '#FFFFFF' }} />
+                  </View>
+                </Pressable>
                 <Pressable onPress={() => router.push('/informacoes' as any)} hitSlop={6}
                   accessibilityRole="button" accessibilityLabel="Ler os Termos e a Privacidade"
                   style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>

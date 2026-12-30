@@ -23,6 +23,7 @@ export const ENDPOINTS = {
   premiumRedeem: '/api/premium/redeem', premiumWaitlist: '/api/premium/waitlist',
   premiumInvite: '/api/premium/invite', premiumInviteActivate: '/api/premium/invite/activate',
   upload: '/api/upload', closeFriends: '/api/close-friends', gifs: '/api/gifs',
+  mePreferences: '/api/me/preferences',
 } as const;
 
 const TOKEN_KEY='scorp.token'; const CACHE_KEY='scorp.cache.state.v2';
@@ -91,6 +92,11 @@ export function normalizeUser(raw:any,edges?:Record<string,string[]>):User{
     username:(str(raw.username)??str(raw.handle)??'').replace(/^@/,''),
     avatarUrl:absUrl(str(raw.avatarUrl)??str(raw.avatar)??str(raw.profileImage)),
     bannerUrl:absUrl(str(raw.bannerUrl)??str(raw.banner)),
+    bannerDisabled:!!(raw.bannerDisabled??raw.banner_disabled??
+      raw.preferences?.bannerDisabled??raw.userPreferences?.bannerDisabled),
+    receiveCategoryContent:(()=>{ const v=raw.receiveCategoryContent??
+        raw.preferences?.receiveCategoryContent??raw.userPreferences?.receiveCategoryContent;
+      return typeof v==='boolean'?v:undefined; })(),
     bio:str(raw.bio), location:str(raw.location), website:str(raw.website),
     joinedDate:str(raw.joinedDate)??str(raw.createdAt), email:str(raw.email), birthDate:str(raw.birthDate),
     verifiedSince:str(raw.verifiedSince)??str(raw.verifiedAt)??str(raw.premiumSince), createdAt:str(raw.createdAt),
@@ -125,26 +131,52 @@ export function normalizeUser(raw:any,edges?:Record<string,string[]>):User{
       const v=r&&typeof r==='object'?(r.username??r.handle):r;
       const h=String(v??'').replace(/^@/,'').trim().toLowerCase();
       const own=(str(raw.username)??str(raw.handle)??'').replace(/^@/,'').toLowerCase();
-      return /^[a-z0-9_.-]{1,30}$/.test(h)&&h!==own?h:null; })() };
+      return /^[a-z0-9_.-]{1,30}$/.test(h)&&h!==own?h:null; })(),
+    official:!!(raw.official??raw.officialScorp??raw.isOfficial) };
 }
 function mediaOf(raw:any):PostMedia[]{
   const out:PostMedia[]=[];
-  const push=(type:string,url?:string)=>{ const u=absUrl(url); if(u&&!out.some(m=>m.url===u))
-    out.push({type:type==='video'?'video':type==='image'?'image':'file',url:u}); };
+  const push=(type:string,url?:string,w?:any,h?:any)=>{ const u=absUrl(url); if(u&&!out.some(m=>m.url===u))
+    out.push({type:type==='video'?'video':type==='image'?'image':'file',url:u,
+      ...(typeof w==='number'&&w>0&&typeof h==='number'&&h>0?{width:w,height:h}:{})}); };
   for(const m of arr(raw.media)){
     if(typeof m==='string'){ push(/\.(mp4|mov|webm)(\?|$)/i.test(m)?'video':'image',m); continue; }
     if(!m) continue;
     const url=str(m.url)??str(m.src)??str(m.uri);
     const kind=String(m.type??m.kind??m.mimeType??'').toLowerCase();
-    push(kind.includes('video')||/\.(mp4|mov|webm)(\?|$)/i.test(url??'')?'video':'image',url);
+    push(kind.includes('video')||/\.(mp4|mov|webm)(\?|$)/i.test(url??'')?'video':'image',url,m.width,m.height);
   }
   push('image',str(raw.imageUrl)??str(raw.image));
-  push('video',str(raw.videoUrl)??str(raw.video));
+  push('video',str(raw.videoUrl)??str(raw.video),
+    raw.videoWidth??raw.mediaWidth,raw.videoHeight??raw.mediaHeight);
   if(!out.length&&str(raw.mediaUrl)) push(/\.(mp4|mov|webm)(\?|$)/i.test(raw.mediaUrl)?'video':'image',raw.mediaUrl);
   return out;
 }
+// Conta oficial de pais/tema ja criada (@scorpbrasil, @scorpchina,
+// @scorpesportes...): afiliada ao @s. Post dela e categoria sem
+// identidade no feed/Curtos mesmo sem category no payload
+// (category derivada do @: scorpbrasil -> brasil, p/ peso Brasil).
+// @s/@empresas/@italo e conta real seguem normais.
+export function countryThemeCategory(authorRaw:any):string|undefined{
+  if(!authorRaw) return undefined;
+  const uname=String(authorRaw.username??authorRaw.handle??'')
+    .replace(/^@/,'').toLowerCase();
+  if(!/^scorp[a-z0-9]+$/.test(uname)) return undefined;
+  const affRaw=authorRaw.affiliatedTo??authorRaw.affiliateHandle??
+    authorRaw.affiliatedHandle??authorRaw.affiliation??null;
+  const aff=String(affRaw&&typeof affRaw==='object'
+    ?(affRaw.username??affRaw.handle??''):affRaw??'')
+    .replace(/^@/,'').toLowerCase();
+  const official=!!(authorRaw.official??authorRaw.officialScorp??
+    authorRaw.isOfficial);
+  if(aff!=='s'&&!official) return undefined;
+  return uname.slice('scorp'.length)||undefined;
+}
 export function normalizePost(raw:any,usersById?:Map<string,any>,meId='',edges?:Record<string,string[]>):Post{
   raw=raw??{};
+  const authorRaw=raw.author??raw.user??
+    usersById?.get(String(raw.authorId??''));
+  const derivedCat=raw.replyToId?undefined:countryThemeCategory(authorRaw);
   const media=mediaOf(raw);
   const likedIds=ids(raw.likedByUserIds??raw.likedBy);
   const repostedIds=ids(raw.repostedByUserIds??raw.repostedBy);
@@ -185,7 +217,16 @@ export function normalizePost(raw:any,usersById?:Map<string,any>,meId='',edges?:
     articleCover:absUrl(str(raw.article?.cover)),
     location:str(raw.location),
     visibility:str(raw.visibility),
-    originalPostId:str(raw.originalPostId), originalAuthorId:str(raw.originalAuthorId) };
+    originalPostId:str(raw.originalPostId), originalAuthorId:str(raw.originalAuthorId),
+    // Conteudo de categoria (site): categoryFeed/category; credito da
+    // fonte pode vir em varios nomes — todos tolerados, detalhe mostra.
+    categoryFeed:!!derivedCat ||
+      !!(raw.categoryFeed??raw.category_feed??raw.isCategoryFeed) ||
+      String(raw.feedType??raw.kind??'').toLowerCase()==='category',
+    category:str(raw.category)??str(raw.categoryName)??str(raw.categoryLabel)??derivedCat,
+    sourceCredit:str(raw.sourceCredit)??str(raw.credit)??str(raw.source_credit),
+    sourceName:str(raw.sourceName)??str(raw.source?.name)??str(raw.source),
+    sourceUrl:str(raw.sourceUrl)??str(raw.source?.url)??str(raw.originalUrl) };
 }
 const isObj=(v:any)=>!!v&&typeof v==='object';
 const objs=(v:any)=>arr(v).filter(isObj);
@@ -290,14 +331,47 @@ export function normalizeState(raw:any):ScorpState{
         derived.push({id:`n-follow-${uid}`,text:`${userById.get(uid)!.name} começou a seguir você`,actor:userById.get(uid),read:false});
     notifications=derived.sort(byDateDesc);
   }
-  return { me: meRaw?normalizeUser({...byId.get(meId),...meRaw},edges):null,
+  const meNorm=meRaw?normalizeUser({...byId.get(meId),...meRaw},edges):null;
+  // preferencias do servidor completam o me (banner/categorias)
+  if(meNorm&&raw.userPreferences&&typeof raw.userPreferences==='object'){
+    if(typeof raw.userPreferences.bannerDisabled==='boolean')
+      meNorm.bannerDisabled=raw.userPreferences.bannerDisabled;
+    if(typeof raw.userPreferences.receiveCategoryContent==='boolean')
+      meNorm.receiveCategoryContent=raw.userPreferences.receiveCategoryContent;
+  }
+  return { me: meNorm,
     users, posts, allPosts,
     followingPosts:posts.filter(p=>followIds.has(p.author.id)||p.author.id===meId),
     followEdges:edges,
-    shorts:allPosts.filter(p=>p.videoUrl&&!p.replyToId&&!hidden.has(p.id)&&!(p.author.id!==meId&&isTestAccount(p.author))).map(p=>({id:p.id,author:p.author,caption:p.text,
-      videoUrl:p.videoUrl,posterUrl:p.imageUrl,likes:p.likes,comments:p.comments,reposts:p.reposts,views:p.views,
-      liked:p.liked,reposted:p.reposted,bookmarked:p.bookmarked,
-      originalPostId:p.originalPostId,originalAuthorId:p.originalAuthorId})),
+    // Curtos: video de pais/tema ENTRA (sem @/foto/nome, so
+    // video+descricao); opt-out nao recebe; ordem real,real,
+    // categoria com Brasil 2:1 dentro da categoria (deslogado:
+    // real,categoria — mais posts). Nada some, so ordena.
+    shorts:(()=>{ const receive=!meNorm||meNorm.receiveCategoryContent!==false;
+      const vids=allPosts.filter(p=>p.videoUrl&&!p.replyToId&&!hidden.has(p.id)
+        &&!(p.author.id!==meId&&isTestAccount(p.author))
+        &&(receive||!p.categoryFeed||p.author.id===meId));
+      const real=vids.filter(p=>!p.categoryFeed);
+      const cats=vids.filter(p=>p.categoryFeed);
+      const br=cats.filter(p=>(p.category??'').toLowerCase()==='brasil'
+        ||p.author.username.toLowerCase()==='scorpbrasil');
+      const other=cats.filter(p=>!br.includes(p));
+      const weighted:typeof cats=[]; let bi=0,oi=0;
+      while(bi<br.length||oi<other.length){
+        for(let k=0;k<2&&bi<br.length;k++) weighted.push(br[bi++]);
+        if(oi<other.length) weighted.push(other[oi++]);
+        if(bi>=br.length) while(oi<other.length) weighted.push(other[oi++]);
+      }
+      const every=meId?2:1; const ordered:typeof vids=[]; let ci=0;
+      if(!real.length) ordered.push(...weighted);
+      else { real.forEach((p,i)=>{ ordered.push(p);
+          if((i+1)%every===0&&ci<weighted.length) ordered.push(weighted[ci++]); });
+        while(ci<weighted.length) ordered.push(weighted[ci++]); }
+      return ordered.map(p=>({id:p.id,author:p.author,caption:p.text,
+        videoUrl:p.videoUrl,posterUrl:p.imageUrl,likes:p.likes,comments:p.comments,reposts:p.reposts,views:p.views,
+        liked:p.liked,reposted:p.reposted,bookmarked:p.bookmarked,
+        originalPostId:p.originalPostId,originalAuthorId:p.originalAuthorId,
+        categoryFeed:p.categoryFeed,category:p.category})); })(),
     notifications, conversations,
     suggestedUsers:users.filter(u=>u.id!==meId&&!isTestAccount(u)&&!(edges[meId]??[]).includes(u.id)),
     trends:(()=>{ const fromServer=arr(raw.trends).map((t:any)=>typeof t==='string'?t:String(t?.name??t?.title??t?.tag??'')).filter(Boolean);
@@ -417,9 +491,37 @@ export async function login(identifier:string,password:string){
   const data:any=await apiFetch(ENDPOINTS.login,{method:'POST',body:JSON.stringify({identifier,email:identifier,username:identifier,password})});
   const token=data?.token??data?.sessionToken; if(token) await setToken(String(token)); return data;
 }
-export async function register(name:string,username:string,email:string,password:string,birthDate:string){
-  const data:any=await apiFetch(ENDPOINTS.register,{method:'POST',body:JSON.stringify({name,username,email,password,birthDate,avatar:'./assets/default_avatar.svg'})});
-  const token=data?.token??data?.sessionToken; if(token) await setToken(String(token)); return data;
+export async function register(name:string,username:string,email:string,password:string,birthDate:string,receiveCategoryContent=true){
+  const data:any=await apiFetch(ENDPOINTS.register,{method:'POST',body:JSON.stringify({name,username,email,password,birthDate,receiveCategoryContent,avatar:'./assets/default_avatar.svg'})});
+  const token=data?.token??data?.sessionToken; if(token) await setToken(String(token)); if(token) await saveMePreferences({receiveCategoryContent}); return data;
+}
+/** Preferencias da conta (receiveCategoryContent, bannerDisabled,
+ *  navStyle...): persiste local e envia /api/me/preferences de forma
+ *  TOLERANTE — rota ausente/erro nao quebra cadastro nem config, a
+ *  escolha local continua valendo neste aparelho. */
+export async function saveMePreferences(patch:Record<string,any>):Promise<boolean>{
+  try{
+    if(typeof patch.receiveCategoryContent==='boolean')
+      await AsyncStorage.setItem('scorp.receiveCategoryContent',patch.receiveCategoryContent?'1':'0');
+    if(patch.navStyle==='classico'||patch.navStyle==='novo')
+      await AsyncStorage.setItem('scorp.navStyle',patch.navStyle);
+  }catch{}
+  if(lastRawState){
+    lastRawState={...lastRawState,
+      userPreferences:{...(lastRawState.userPreferences??{}),...patch},
+      me:lastRawState.me?{...lastRawState.me,...patch}:lastRawState.me};
+    bumpMutation();
+  }
+  try{
+    await apiFetch(ENDPOINTS.mePreferences,{method:'PATCH',body:JSON.stringify(patch)});
+    return true;
+  }catch(e:any){
+    if(e?.status===404||e?.status===405){
+      try{ await apiFetch(ENDPOINTS.mePreferences,{method:'POST',body:JSON.stringify(patch)});
+        return true; }catch{ return false; }
+    }
+    return false;
+  }
 }
 export async function logout(all=false){
   try{ await apiFetch(all?ENDPOINTS.logoutAll:ENDPOINTS.logout,{method:'POST',body:'{}'}); }catch{}
@@ -465,9 +567,23 @@ export async function toggleFollow(userId:string):Promise<boolean>{
     bumpMutation(); throw e; }
 }
 export const isFollowing=(userId:string)=>ids(lastRawState?.followEdges?.[myId()]).includes(userId);
-export async function updateProfile(patch:{name?:string;bio?:string;avatar?:string;banner?:string;location?:string;website?:string;birthDate?:string}){
-  const r:any=await apiFetch(ENDPOINTS.profile,{method:'PATCH',body:JSON.stringify(patch)});
-  return r?.user?normalizeUser(r.user):null;
+export async function updateProfile(patch:{name?:string;bio?:string;avatar?:string;banner?:string;bannerDisabled?:boolean;location?:string;website?:string;birthDate?:string}){
+  try{
+    const r:any=await apiFetch(ENDPOINTS.profile,{method:'PATCH',body:JSON.stringify(patch)});
+    if(typeof patch.bannerDisabled==='boolean')
+      await saveMePreferences({bannerDisabled:patch.bannerDisabled});
+    return r?.user?normalizeUser(r.user):null;
+  }catch(e){
+    // servidor antigo pode recusar bannerDisabled: salva o resto do
+    // perfil e guarda a escolha nas preferencias/local (tolerante)
+    if(typeof patch.bannerDisabled!=='boolean') throw e;
+    const {bannerDisabled,...rest}=patch;
+    const r:any=Object.keys(rest).length
+      ?await apiFetch(ENDPOINTS.profile,{method:'PATCH',body:JSON.stringify(rest)}):null;
+    await saveMePreferences({bannerDisabled});
+    const u=r?.user?normalizeUser(r.user):null;
+    return u?{...u,bannerDisabled}:null;
+  }
 }
 export const changeUsername=(username:string)=>apiFetch(ENDPOINTS.username,{method:'PATCH',body:JSON.stringify({username})});
 export const changePassword=(currentPassword:string,newPassword:string)=>

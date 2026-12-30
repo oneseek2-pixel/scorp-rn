@@ -86,7 +86,7 @@ export function ScorpVideoPlayer(props: ScorpVideoPlayerProps) {
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
         alignItems: 'center', justifyContent: 'center', backgroundColor: '#111214' }}>
         {props.poster
-          ? <Image source={{ uri: props.poster }} contentFit="cover"
+          ? <Image source={{ uri: props.poster }} contentFit={props.contentFit ?? 'contain'}
               style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
           : null}
         <ActivityIndicator color="#fff" size="large" />
@@ -137,7 +137,7 @@ function ScorpVideoPlayerReady({
   useEffect(() => {
     const applySize = (w?: number, h?: number) => {
       if (w && h && Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
-        try { onAspect?.(Math.min(2.4, Math.max(0.4, w / h))); } catch {}
+        try { onAspect?.(Math.min(3.6, Math.max(0.35, w / h))); } catch {}
       }
     };
     try {
@@ -254,7 +254,7 @@ function ScorpVideoPlayerReady({
   const surface = (inFullscreen: boolean) => (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#111214' }}>
       {poster && !inFullscreen
-        ? <Image source={{ uri: poster }} contentFit="cover"
+        ? <Image source={{ uri: poster }} contentFit={contentFit}
             style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
         : null}
       <VideoView player={player}
@@ -380,7 +380,7 @@ function ScorpVideoPlayerReady({
       {fullscreen
         ? <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#111214' }}>
             {poster
-              ? <Image source={{ uri: poster }} contentFit="cover"
+              ? <Image source={{ uri: poster }} contentFit="contain"
                   style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
               : null}
           </View>

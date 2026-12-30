@@ -22,6 +22,7 @@ import { ArticleCard, isArticle } from './ArticleCard';
 import { useAppState } from '@/state/AppState';
 import { showToast } from './Toast';
 import { addToFolder, loadFolders, type Folders } from '@/state/folders';
+import { recordInterest } from '@/state/interests';
 
 function timeAgo(iso?:string){
   if(!iso) return ''; const t=Date.parse(iso); if(Number.isNaN(t)) return iso;
@@ -85,7 +86,7 @@ function GlassSheet({visible,onClose,children}:
  * Deslizar p/ curtir (direita) / repostar (esquerda) só no app,
  * configurável em Configurações, com caixinha atrás mostrando o ícone.
  */
-export function PostCard({post,onActionError,feed=false,detail=false,previewActive}:{post:Post;onActionError?:(m:string)=>void;feed?:boolean;detail?:boolean;previewActive?:boolean}){
+export function PostCard({post,onActionError,feed=false,detail=false,previewActive,hideCategoryAuthor=false}:{post:Post;onActionError?:(m:string)=>void;feed?:boolean;detail?:boolean;previewActive?:boolean;hideCategoryAuthor?:boolean}){
   const {theme,swipeGestures,hideFeedMetrics}=useTheme(); const {state,refresh}=useAppState();
   // Um modal por vez: menu/compartilhar/repostar/confirmação são o
   // mesmo estado; a foto cheia nunca abre junto com uma folha.
@@ -97,6 +98,10 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
   const [confirm,setConfirm]=useState<null|{title:string;body:string;label:string;fn:()=>Promise<string>}>(null); const isMine=!!state.me&&!!post?.author?.id&&post.author.id===state.me.id;
   const followingAuthor=!!state.me&&!!post?.author?.id&&(state.followEdges?.[state.me.id]??[]).includes(post.author.id);
   const showMetrics=!(feed&&hideFeedMetrics); // so o feed esconde; post aberto/perfil/busca mostram tudo
+  // Conteudo de categoria no feed: SO o conteudo, sem foto/@/nome
+  // (conta real normal; no detalhe o credito da fonte aparece).
+  const isCategory=!!post?.categoryFeed;
+  const hideAuthor=isCategory&&(feed||hideCategoryAuthor||detail); // detalhe igual ao site: sem identidade, credito da fonte abaixo
   const [liked,setLiked]=useState(!!post?.liked); const [likes,setLikes]=useState(num(post?.likes));
   const [reposted,setReposted]=useState(!!post?.reposted); const [reposts,setReposts]=useState(num(post?.reposts));
   const [saved,setSaved]=useState(!!post?.bookmarked);
@@ -116,11 +121,12 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
     if(busyRef.current.has(key)) return; busyRef.current.add(key);
     try{ await fn(); }catch{}finally{ busyRef.current.delete(key); } };
   const doLike=()=>once('like',async()=>{ if(!post?.id) return; const next=!liked;
+    recordInterest(post,next?1:-1);
     popHeart(next);
     setLiked(next); setLikes(v=>Math.max(0,v+(next?1:-1)));
     try{ await likePost(post.id); }catch(e:any){ setLiked(!next); setLikes(v=>Math.max(0,v+(next?-1:1))); notify(typeof e?.message==='string'?e.message:'Não foi possível curtir agora.'); } });
   const doRepost=()=>once('repost',async()=>{ if(!post?.id) return;
-    const next=!reposted; setReposted(next); setReposts(v=>Math.max(0,v+(next?1:-1)));
+    const next=!reposted; recordInterest(post,next?2:-1); setReposted(next); setReposts(v=>Math.max(0,v+(next?1:-1)));
     try{ await repostPost(post.id); }catch(e:any){ setReposted(!next); setReposts(v=>Math.max(0,v+(next?-1:1))); notify(typeof e?.message==='string'?e.message:'Não foi possível repostar agora.'); } });
   const pan=Gesture.Pan().enabled(swipeGestures).activeOffsetX([-64,64]).failOffsetY([-16,16])
     .onUpdate(e=>{ x.value=Math.max(-96,Math.min(96,e.translationX)); })
@@ -129,18 +135,20 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
   const cardAnim=useAnimatedStyle(()=>({transform:[{translateX:x.value}]}));
   const likeBox=useAnimatedStyle(()=>({opacity:x.value>8?Math.min(1,x.value/56):0}));
   const repostBox=useAnimatedStyle(()=>({opacity:x.value<-8?Math.min(1,-x.value/56):0}));
-  const doSave=()=>once('save',async()=>{ if(!post?.id) return; const next=!saved; setSaved(next);
+  const doSave=()=>once('save',async()=>{ if(!post?.id) return; const next=!saved; recordInterest(post,next?2:-1); setSaved(next);
     try{ await bookmarkPost(post.id);
       if(next) showToast('Adicionado aos itens salvos',
         {label:'Adicionar à pasta',onAction:openFolders});
       else showToast('Removido dos salvos');
     }catch(e:any){ setSaved(!next); notify(typeof e?.message==='string'?e.message:'Não foi possível salvar agora.'); } });
+  const videoAspect=(pp?:Post|null)=>{ const m=(pp?.media??[]).find(x=>x?.type==='video'&&x.width&&x.height);
+    return m?.width&&m?.height?m.width/m.height:undefined; };
   const scorpLink=parseScorpVideoLink(post?.text??'');
   const originalId=post?.originalPostId??scorpLink?.id;
   const original=originalId&&originalId!==post?.id
     ?(state.allPosts??[]).find(x=>x?.id===originalId&&x?.videoUrl):undefined;
-  const openPost=()=>{ if(post?.id) safePush(`/post/${encodeURIComponent(post.id)}`); };
-  const openProfile=()=>{ if(post?.author?.username) safePush(`/perfil/${encodeURIComponent(post.author.username)}`); };
+  const openPost=()=>{ if(post?.id){ recordInterest(post,0.3); safePush(`/post/${encodeURIComponent(post.id)}`); } };
+  const openProfile=()=>{ if(!hideAuthor&&post?.author?.username) safePush(`/perfil/${encodeURIComponent(post.author.username)}`); };
   // Largura fixa reservada por contador e altura fixa da barra: curtir,
   // repostar etc. nunca empurram os vizinhos nem fazem o post subir/descer.
   const action=(icon:React.ReactNode,count:number|null,onPress:()=>void,label:string,fixed=false)=>(
@@ -159,27 +167,28 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
       <Repeat2 size={22} color={theme.text}/></Animated.View>
     <GestureDetector gesture={pan}>
       <Animated.View style={[{flexDirection:'row',gap:12,paddingHorizontal:16,paddingVertical:12,backgroundColor:theme.bg},cardAnim]}>
-        <Avatar user={post.author??null} size={40} onPress={openProfile}/>
+        {!hideAuthor?<Avatar user={post.author??null} size={40} onPress={openProfile}/>:null}
         <View style={{flex:1,gap:4}}>
           <View style={{flexDirection:'row',alignItems:'center'}}>
+            {hideAuthor?<View style={{flex:1}}/>:
             <Pressable onPress={openProfile} style={{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:4}}>
               <Text numberOfLines={1} style={{color:theme.text,fontWeight:'700',fontSize:15,flexShrink:1}}>{post.author?.name??'Scorp'}</Text>
               {post.author&&sealKind(post.author)?<Pressable hitSlop={8} accessibilityLabel="Sobre o selo desta conta" onPress={()=>setSealOpen(true)}><Seals user={post.author}/></Pressable>:null}
               <Text numberOfLines={1} style={{color:theme.muted,fontSize:15,flexShrink:1}}>@{post.author?.username??''}{post.createdAt?` · ${timeAgo(post.createdAt)}`:''}</Text>
               {post.pinned?<Text style={{color:theme.muted,fontSize:13,fontWeight:'600'}}>· Fixado</Text>:null}
-            </Pressable>
+            </Pressable>}
             <Pressable onPress={()=>openModal('menu')} hitSlop={10} accessibilityLabel="Opções do post"
               style={{width:28,height:28,alignItems:'center',justifyContent:'center'}}>
               <MoreHorizontal size={20} color={theme.muted}/></Pressable>
           </View>
-          {(post.boosted||post.visibility==='close_friends'||post.isArticle||post.communityId||post.location)?
+          {!hideAuthor&&(post.boosted||post.visibility==='close_friends'||post.isArticle||post.communityId||post.location)?
             <Text style={{color:theme.muted,fontSize:12.5,fontWeight:'600'}}>
               {[post.boosted?'Impulsionado':null,post.visibility==='close_friends'?'Amigos próximos':null,
                 post.isArticle?'Artigo':null,
                 post.communityId?(state.communities??[]).find(c=>c?.id===post.communityId)?.name:null,
                 post.location].filter(Boolean).join(' · ')}</Text>:null}
           {/* collab: nome só depois que o outro usuário aceita (permissão) */}
-          {(post.coAuthorIds??[]).length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:8,alignItems:'center'}}>
+          {!hideAuthor&&(post.coAuthorIds??[]).length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:8,alignItems:'center'}}>
             <Users size={14} color={theme.muted}/>
             <Text style={{color:theme.muted,fontSize:13}}>com </Text>
             {(post.coAuthorIds??[]).map(id=>{ const u=(state.users??[]).find(x=>x?.id===id); if(!u?.username) return null;
@@ -193,7 +202,7 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
           {!!state.me&&(post.pendingCoAuthorIds??[]).includes(state.me.id)?
             <Text style={{color:theme.muted,fontSize:12.5,fontWeight:'700'}}>
               Você foi convidado para este collab — responda em Notificações.</Text>:null}
-          {isArticle(post)?<View style={{marginTop:10}}><ArticleCard post={post}/></View>:null}
+          {isArticle(post)?<View style={{marginTop:10}}><ArticleCard post={post} hideAuthor={hideAuthor}/></View>:null}
           {!isArticle(post)?<>{(()=>{ const vl=!post.videoUrl?videoLinkOf(post.text??''):null;
             const spaceLink=parseScorpSpaceLink(post.text??'');
             const baseText=stripScorpSpaceLink((original||post.originalPostId)?stripScorpVideoLink(post.text??''):(post.text??''));
@@ -247,10 +256,10 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
                   <Image source={{uri:m.url}} onError={()=>setBrokenMedia(s=>new Set(s).add(m.url))} style={{width:'100%',aspectRatio:(post.media??[]).filter(x=>x?.type==='image'&&!!x.url).length>1?1:16/10,backgroundColor:theme.surface}} contentFit="cover"/>
                 </Pressable>))}
             </View>:null}
-          {!isArticle(post)&&post.videoUrl?<FeedVideo url={post.videoUrl} poster={post.imageUrl} postId={post.id} autoMount={detail} active={previewActive}/>:null}
+          {!isArticle(post)&&post.videoUrl?<FeedVideo url={post.videoUrl} poster={post.imageUrl} postId={post.id} autoMount={detail} active={previewActive} naturalAspect={videoAspect(post)}/>:null}
           {!isArticle(post)&&!post.videoUrl&&original?.videoUrl
-            ?<FeedVideo url={original.videoUrl} poster={original.imageUrl} postId={original.id} autoMount={detail} active={previewActive}/>:null}
-          {!isArticle(post)&&original?<OriginalVideoChip original={original}/>:null}
+            ?<FeedVideo url={original.videoUrl} poster={original.imageUrl} postId={original.id} autoMount={detail} active={previewActive} naturalAspect={videoAspect(original)}/>:null}
+          {!isArticle(post)&&original&&!hideAuthor?<OriginalVideoChip original={original}/>:null}
           {post.poll?<View style={{gap:8,marginTop:12}}>
             {(post.poll.options??[]).map(o=>{ const total=(post.poll!.options??[]).reduce((a,x)=>a+num(x?.votes),0);
               const pct=total?Math.round(num(o.votes)/total*100):0; const mine=voted===o.id;
@@ -272,13 +281,13 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
               <Text style={{color:theme.muted}}>Post citado não está mais disponível.</Text></View>;
             return <Pressable onPress={()=>safePush(`/post/${encodeURIComponent(q.id)}`)}
               style={{backgroundColor:theme.surface,borderRadius:16,padding:12,marginTop:12,gap:4}}>
-              <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
+              {!hideAuthor&&!q.categoryFeed?<View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
                 <Avatar user={q.author??null} size={24}/>
                 <Text numberOfLines={1} style={{color:theme.text,fontWeight:'700',fontSize:14,flexShrink:1}}>{q.author?.name??'Scorp'}</Text>
                 {q.author?<Seals user={q.author}/>:null}
-                <Text numberOfLines={1} style={{color:theme.muted,fontSize:13,flexShrink:1}}>@{q.author?.username??''}</Text></View>
+                <Text numberOfLines={1} style={{color:theme.muted,fontSize:13,flexShrink:1}}>@{q.author?.username??''}</Text></View>:null}
               {q.text?<Text style={{color:theme.text,fontSize:15,lineHeight:20}} numberOfLines={4}>{q.text}</Text>:null}
-              {q.videoUrl?<FeedVideo url={q.videoUrl} poster={q.imageUrl} postId={q.id} active={previewActive}/>
+              {q.videoUrl?<FeedVideo url={q.videoUrl} poster={q.imageUrl} postId={q.id} active={previewActive} naturalAspect={videoAspect(q)}/>
                 :q.imageUrl?<Pressable onPress={()=>{ if(!modal) setLightbox(q.imageUrl??null); }}><Image source={{uri:q.imageUrl}} style={{width:'100%',aspectRatio:16/9,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>:null}
             </Pressable>; })():null}
           {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',height:38,marginTop:2}}>
@@ -301,6 +310,14 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
               {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>{ setLightbox(null); setModal(null); setShareOpen(true); },'Compartilhar',true)}
             </>}
           </View>:null}
+          {/* Credito da fonte: so no detalhe do post de categoria,
+              nunca no feed (la e so o conteudo). */}
+          {isCategory&&detail&&(post.sourceCredit||post.sourceName||post.sourceUrl||post.category)?
+            <Text style={{color:theme.muted,fontSize:13,lineHeight:18,paddingTop:6}}>
+              {[post.category?`Categoria: ${post.category}`:null,
+                post.sourceCredit??(post.sourceName?`Fonte: ${post.sourceName}`:null),
+                post.sourceUrl].filter(Boolean).join(' · ')}
+            </Text>:null}
           {/* Sem rodapé/marca fixa no post (Ítalo 29/12): logo+domínio+selo
               só no card de salvar/compartilhar (PostShareCard). */}
         </View>
@@ -317,35 +334,35 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
         {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
         {opt(<Bookmark size={21} color={theme.text}/>,saved?'Remover dos salvos':'Salvar',async()=>{ await doSave(); return ''; })}
         {saved?opt(<Bookmark size={21} color={theme.text}/>,'Adicionar à pasta',async()=>{ openFolders(); return ''; }):null}
-        {opt(<ImageDown size={21} color={theme.text}/>,'Salvar card com selo',async()=>{
-          setShareOpen(true); return ''; })}
+        {!hideAuthor?opt(<ImageDown size={21} color={theme.text}/>,'Salvar card com selo',async()=>{
+          setShareOpen(true); return ''; }):null}
         {opt(<Link2 size={21} color={theme.text}/>,'Copiar link do post',async()=>{
           if(post?.id) safeShare(postShareUrl(post.id)); return 'Link pronto para compartilhar.'; })}
         {opt(<Copy size={21} color={theme.text}/>,'Copiar texto',async()=>{
           safeShare(post.text??''); return 'Texto pronto para compartilhar.'; })}
         {opt(<BarChart3 size={21} color={theme.text}/>,'Ver estatísticas do post',async()=>
           `${num(post.views)} visualizações · ${likes} curtidas · ${reposts} reposts · ${num(post.comments)} comentários · ${num(post.bookmarks)} salvos`)}
-        {!isMine&&post.author?.id?opt(followingAuthor?<UserMinus size={21} color="#F4212E"/>:<UserPlus size={21} color={theme.text}/>,
+        {!hideAuthor&&!isMine&&post.author?.id?opt(followingAuthor?<UserMinus size={21} color="#F4212E"/>:<UserPlus size={21} color={theme.text}/>,
           followingAuthor?`Deixar de seguir @${post.author.username??''}`:`Seguir @${post.author.username??''}`,
           async()=>{ if(followingAuthor){ setUnfollowOpen(true); return ''; }
             await toggleFollow(post.author.id); return `Você seguiu @${post.author.username??''}.`; },
           followingAuthor):null}
-        {!isMine&&post.author?.id?opt(<VolumeX size={21} color={theme.text}/>,`Silenciar @${post.author.username??''}`,
+        {!hideAuthor&&!isMine&&post.author?.id?opt(<VolumeX size={21} color={theme.text}/>,`Silenciar @${post.author.username??''}`,
           async()=> (await toggleMuteUser(post.author.id))?`@${post.author.username??''} silenciado. Desfaça em Configurações → Privacidade.`:`@${post.author.username??''} dessilenciado.`):null}
         {!isMine?opt(<EyeOff size={21} color={theme.text}/>,'Não tenho interesse neste post',
-          async()=>{ if(post?.id){ const id=post.id; await hidePost(id);
+          async()=>{ recordInterest(post,-3); if(post?.id){ const id=post.id; await hidePost(id);
             showToast('Post ocultado neste aparelho.',{label:'Desfazer',onAction:()=>{
               unhidePost(id).then(()=>safeRefresh()).catch(()=>{}); }}); }
             return ''; }):null}
         {!isMine?opt(<Flag size={21} color={theme.danger}/>,'Denunciar post',
           async()=>{ if(post?.id) await reportPost(post.id,'Denúncia pelo app'); return 'Denúncia enviada. Obrigado por avisar.'; },true):null}
-        {!isMine&&post.author?.id?opt(<Trash2 size={21} color={theme.danger}/>,'Bloquear conta',
+        {!hideAuthor&&!isMine&&post.author?.id?opt(<Trash2 size={21} color={theme.danger}/>,'Bloquear conta',
           async()=>{ setConfirm({title:`Bloquear @${post.author.username??''}?`,
             body:'Você não verá mais posts dessa conta e ela não poderá te seguir nem mandar mensagem.',
             label:'Bloquear',fn:async()=> (await toggleBlockUser(post.author.id))?`@${post.author.username??''} bloqueado.`:`@${post.author.username??''} desbloqueado.`});
             openModal('confirm'); return ''; },true):null}
         {!isMine?opt(<ThumbsDown size={21} color={theme.text}/>,post.disliked?'Remover não gostei':'Não gostei',
-          async()=>{ if(post?.id) await dislikePost(post.id); return post.disliked?'Não gostei removido.':'Marcado como não gostei. Você verá menos posts assim.'; }):null}
+          async()=>{ recordInterest(post,post.disliked?1:-3); if(post?.id) await dislikePost(post.id); return post.disliked?'Não gostei removido.':'Marcado como não gostei. Você verá menos posts assim.'; }):null}
         {opt(<Quote size={21} color={theme.text}/>,'Citar post',
           async()=>{ if(post?.id) safePushAfterClose(`/compor?quote=${encodeURIComponent(post.id)}`); return ''; })}
         {isMine&&!post.boosted?opt(<Rocket size={21} color={theme.text}/>,'Impulsionar grátis',
@@ -432,7 +449,7 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
       onClose={()=>setUnfollowOpen(false)}/>
     <SealSheet user={post.author??null} visible={sealOpen&&!modal&&!shareOpen} onClose={()=>setSealOpen(false)}
       onUpgrade={state.me&&!state.me.premium?()=>{ setSealOpen(false); safePushAfterClose('/premium'); }:undefined}/>
-    <MediaFullscreen uri={modal||shareOpen||sealOpen?null:lightbox} user={post.author??null} post={post} onClose={()=>setLightbox(null)}/>
+    <MediaFullscreen uri={modal||shareOpen||sealOpen?null:lightbox} user={hideAuthor?null:post.author??null} post={post} onClose={()=>setLightbox(null)}/>
   </View>;
   function opt(icon:React.ReactNode,label:string,fn:()=>Promise<string>,danger=false){
     return <Pressable key={label} onPress={async()=>{ setModal(null);

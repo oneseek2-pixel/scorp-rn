@@ -41,7 +41,7 @@ export default function Salvos(){
     </ScrollView>
     <FlatList data={saved} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:110}}
       onViewableItemsChanged={vis.onViewableItemsChanged} viewabilityConfig={vis.viewabilityConfig}
-      renderItem={({item})=><PostCard post={item} previewActive={vis.visible.has(item.id)}/>}
+      renderItem={({item})=><PostCard post={item} hideCategoryAuthor previewActive={vis.visible.has(item.id)}/>}
       ListEmptyComponent={<EmptyState icon={<Bookmark size={30} color={theme.muted}/>}
         title={pasta?'Pasta vazia':'Nada salvo ainda'}
         body={pasta?'Salve um post e toque em Adicionar à pasta.':'Toque no marcador embaixo de um post para guardar aqui.'}/>}/>

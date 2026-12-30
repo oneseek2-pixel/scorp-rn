@@ -17,6 +17,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 export type ThemeName = 'cinza' | 'preto' | 'branco' | 'escuro';
 export type AccentName = 'neutro' | 'azul' | 'vermelho' | 'roxo' | 'laranja' | 'verde';
 export type TextSizeName = 'pequeno' | 'padrao' | 'grande';
+/** Barra de navegação: Novo (pill flutuante, padrão) ou Clássico
+ *  (compacta, menor, estilo topbar colada embaixo). */
+export type NavStyle = 'novo' | 'classico';
 
 export const ACCENTS: { key: AccentName; label: string; color: string }[] = [
   { key: 'neutro', label: 'Branco/preto', color: '' },
@@ -70,13 +73,22 @@ interface Ctx { theme: Theme; themeName: ThemeName; setThemeName:(n:ThemeName)=>
   reduceAnimations: boolean; setReduceAnimations:(v:boolean)=>void;
   swipeGestures: boolean; setSwipeGestures:(v:boolean)=>void;
   hideFeedMetrics: boolean; setHideFeedMetrics:(v:boolean)=>void;
-  liquidGlass: boolean; setLiquidGlass:(v:boolean)=>void; ready:boolean; }
+  liquidGlass: boolean; setLiquidGlass:(v:boolean)=>void;
+  navStyle: NavStyle; setNavStyle:(v:NavStyle)=>void;
+  /** Conteúdos de categorias no feed (padrão ligado; cadastro/config). */
+  receiveCategoryContent: boolean; setReceiveCategoryContent:(v:boolean)=>void;
+  /** true se a escolha já foi feita neste aparelho (cadastro/config). */
+  receiveCategoryContentSet: boolean;
+  ready:boolean; }
 export const ThemeCtx = createContext<Ctx>({ theme:themes.escuro, themeName:'escuro', setThemeName:()=>{},
   accent:'#FFFFFF', accentName:'neutro', setAccentName:()=>{},
   textSize:'padrao', textScale:1, setTextSize:()=>{},
   reduceAnimations:false, setReduceAnimations:()=>{},
   swipeGestures:true, setSwipeGestures:()=>{}, hideFeedMetrics:false, setHideFeedMetrics:()=>{},
-  liquidGlass:false, setLiquidGlass:()=>{}, ready:false });
+  liquidGlass:false, setLiquidGlass:()=>{},
+  navStyle:'novo', setNavStyle:()=>{},
+  receiveCategoryContent:true, setReceiveCategoryContent:()=>{},
+  receiveCategoryContentSet:false, ready:false });
 export const useTheme = () => useContext(ThemeCtx);
 
 const isAccent = (v:string|null): v is AccentName => ACCENTS.some(a=>a.key===v);
@@ -90,14 +102,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [swipeGestures, setSwipe] = useState(true);
   const [hideFeedMetrics, setHideMetrics] = useState(false); // padrao: desativado (metricas visiveis)
   const [liquidGlass, setGlass] = useState(false); // padrao: DESATIVADO, usuario ativa nas Configuracoes
+  const [navStyle, setNav] = useState<NavStyle>('novo'); // padrao: Novo
+  const [receiveCategoryContent, setReceiveCat] = useState(true); // padrao: ligado
+  const [receiveCategoryContentSet, setReceiveCatSet] = useState(false);
   const [ready, setReady] = useState(false);
   useEffect(() => { (async () => {
     try {
-      const [t,ac,ts,ra,g,m,lg] = await Promise.all([
+      const [t,ac,ts,ra,g,m,lg,ns,rc] = await Promise.all([
         AsyncStorage.getItem('scorp.theme'), AsyncStorage.getItem('scorp.accent'),
         AsyncStorage.getItem('scorp.textSize'),
         AsyncStorage.getItem('scorp.reduceAnimations'), AsyncStorage.getItem('scorp.swipeGestures'),
-        AsyncStorage.getItem('scorp.hideFeedMetrics'), AsyncStorage.getItem('scorp.liquidGlass')]);
+        AsyncStorage.getItem('scorp.hideFeedMetrics'), AsyncStorage.getItem('scorp.liquidGlass'),
+        AsyncStorage.getItem('scorp.navStyle'), AsyncStorage.getItem('scorp.receiveCategoryContent')]);
       // Migração: temas antigos preto/cinza viram Escuro (e grava o novo nome).
       if (t==='branco'||t==='preto') setName(t);
       else if (t==='cinza'||t==='escuro') { setName('preto');
@@ -108,6 +124,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       if (g!==null) setSwipe(g==='1');
       if (m!==null) setHideMetrics(m==='1');
       if (lg!==null) setGlass(lg==='1');
+      if (ns==='classico'||ns==='novo') setNav(ns);
+      if (rc!==null) { setReceiveCat(rc==='1'); setReceiveCatSet(true); }
     } catch {} finally { setReady(true); }
   })(); }, []);
   const value = useMemo<Ctx>(() => {
@@ -119,7 +137,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       theme: { ...base, accent },
       themeName, ready, accent, accentName,
       textSize, textScale: TEXT_SCALES[textSize]??1, reduceAnimations,
-      swipeGestures, hideFeedMetrics, liquidGlass,
+      swipeGestures, hideFeedMetrics, liquidGlass, navStyle,
+      receiveCategoryContent, receiveCategoryContentSet,
       setThemeName:(n)=>{ const v=n==='branco'?'branco':'preto'; setName(v); n=v; AsyncStorage.setItem('scorp.theme',n).catch(()=>{}); },
       setAccentName:(n)=>{ setAccent(n); AsyncStorage.setItem('scorp.accent',n).catch(()=>{}); },
       setTextSize:(n)=>{ setText(n); AsyncStorage.setItem('scorp.textSize',n).catch(()=>{}); },
@@ -127,7 +146,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setSwipeGestures:(v)=>{ setSwipe(v); AsyncStorage.setItem('scorp.swipeGestures',v?'1':'0').catch(()=>{}); },
       setHideFeedMetrics:(v)=>{ setHideMetrics(v); AsyncStorage.setItem('scorp.hideFeedMetrics',v?'1':'0').catch(()=>{}); },
       setLiquidGlass:(v)=>{ setGlass(v); AsyncStorage.setItem('scorp.liquidGlass',v?'1':'0').catch(()=>{}); },
+      setNavStyle:(v)=>{ setNav(v); AsyncStorage.setItem('scorp.navStyle',v).catch(()=>{}); },
+      setReceiveCategoryContent:(v)=>{ setReceiveCat(v); setReceiveCatSet(true);
+        AsyncStorage.setItem('scorp.receiveCategoryContent',v?'1':'0').catch(()=>{}); },
     };
-  }, [themeName, accentName, textSize, reduceAnimations, swipeGestures, hideFeedMetrics, liquidGlass, ready]);
+  }, [themeName, accentName, textSize, reduceAnimations, swipeGestures, hideFeedMetrics, liquidGlass, navStyle, receiveCategoryContent, receiveCategoryContentSet, ready]);
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
 }

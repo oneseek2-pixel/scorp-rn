@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Animated, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, Switch, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
@@ -62,6 +62,14 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   const [avatar,setAvatar]=useState(''); const [banner,setBanner]=useState('');
   const [avatarPreview,setAvatarPreview]=useState<string|null>(null);
   const [bannerPreview,setBannerPreview]=useState<string|null>(null);
+  const [bannerDisabled,setBannerDisabled]=useState(false);
+  // Escolha local do proprio perfil (servidor tolerante): vale mesmo
+  // se a API ainda nao devolver bannerDisabled.
+  const [bannerDisabledLocal,setBannerDisabledLocal]=useState<boolean|null>(null);
+  useEffect(()=>{ if(!isMe||!user?.username) return; let alive=true;
+    AsyncStorage.getItem(`scorp.bannerDisabled.${user.username}`)
+      .then(v=>{ if(alive&&v!==null) setBannerDisabledLocal(v==='1'); }).catch(()=>{});
+    return ()=>{ alive=false; }; },[isMe,user?.username]);
   const [location,setLocation]=useState(''); const [website,setWebsite]=useState('');
   const [options,setOptions]=useState(false); const [unfollowOpen,setUnfollowOpen]=useState(false);
   const [preview,setPreview]=useState(false); const [sugFollow,setSugFollow]=useState<Record<string,boolean>>({}); const [sugDismissed,setSugDismissed]=useState(false);
@@ -120,9 +128,11 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
     :cat==='Mídia'?mine.filter(p=>p.imageUrl||p.videoUrl)
     :cat==='Destaques'?mine.filter(p=>p.highlighted)
     :allPosts.filter(p=>(p?.likedByIds??[]).includes(user.id))).filter(p=>!isEmptyPost(p));
+  const bannerOff=isMe&&bannerDisabledLocal!==null?bannerDisabledLocal:!!user.bannerDisabled;
   const editDirty=name!==(user.name??'')||bio!==(user.bio??'')||
     location!==(user.location??'')||website!==(user.website??'')||
-    birthDate!==(user.birthDate??'')||!!avatar||!!banner;
+    birthDate!==(user.birthDate??'')||!!avatar||!!banner||
+    bannerDisabled!==bannerOff;
   const sticker:Sticker=stickerOverride!==undefined?stickerOverride:(user.profileSticker??null);
   const tag=sealTag(user);
   const doFollow=async()=>{
@@ -141,6 +151,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
     finally{ setBusy(false); }
   };
   const openEdit=()=>{ setName(user.name??''); setBio(user.bio??''); setAvatar(''); setBanner('');
+    setBannerDisabled(bannerOff);
     setAvatarPreview(user.avatarUrl??null); setBannerPreview(user.bannerUrl??null);
     setLocation(user.location??''); setWebsite(user.website??''); setBirthDate(user.birthDate??''); setEdit(true); };
   // Foto de perfil/banner: galeria -> upload real -> URL do servidor salva no perfil.
@@ -157,7 +168,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       const url=await uploadMedia(a.uri,a.mimeType??'image/jpeg',
         a.fileName??`${kind}-${Date.now()}.jpg`);
       if(kind==='avatar'){ setAvatar(url); setAvatarPreview(url); }
-      else { setBanner(url); setBannerPreview(url); }
+      else { setBanner(url); setBannerPreview(url); setBannerDisabled(false); }
       setMsg(kind==='avatar'?'Foto enviada. Toque em Salvar para aplicar.':'Banner enviado. Toque em Salvar para aplicar.');
     }catch(e:any){ setMsg(e?.message??'Não foi possível enviar a foto agora.'); }
     finally{ setBusy(false); }
@@ -165,7 +176,10 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   const saveEdit=async()=>{
     setBusy(true);
     try{ await updateProfile({name:name.trim()||user.name,bio:bio.trim(),location:location.trim(),website:website.trim(),birthDate:birthDate.trim(),
+      bannerDisabled,
       ...(avatar.trim()?{avatar:avatar.trim()}:{}),...(banner.trim()?{banner:banner.trim()}:{})});
+      setBannerDisabledLocal(bannerDisabled);
+      AsyncStorage.setItem(`scorp.bannerDisabled.${user.username}`,bannerDisabled?'1':'0').catch(()=>{});
       setEdit(false); setMsg('Perfil atualizado.'); await refresh(); }
     catch(e:any){ setMsg(e?.message??'Não foi possível salvar o perfil.'); }
     finally{ setBusy(false); }
@@ -210,7 +224,17 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       style={({pressed})=>({width:38,height:38,borderRadius:999,backgroundColor:theme.bg,borderWidth:1,borderColor:theme.border,opacity:pressed?0.7:1,
         alignItems:'center',justifyContent:'center'})}>{icon}</Pressable>);
   const header=<View style={{width:'100%',alignSelf:'stretch'}}>
-    <View style={{width:'100%'}}>
+    {/* Banner desativado: perfil SEM banner — sem faixa vazia, so a
+        barra compacta de voltar/buscar/config e o avatar em seguida. */}
+    {bannerOff?<View style={{height:insets.top+52,flexDirection:'row',alignItems:'flex-end',
+        justifyContent:'space-between',paddingHorizontal:12,paddingBottom:6}}>
+        <GlassCircle onPress={()=>safeBack()} label="Voltar"><ChevronLeft size={22} color={theme.text}/></GlassCircle>
+        <View style={{flexDirection:'row',gap:8}}>
+          <GlassCircle onPress={()=>safePush('/(tabs)/buscar')} label="Buscar"><Search size={20} color={theme.text}/></GlassCircle>
+          {isMe?<GlassCircle onPress={()=>safePush('/configuracoes')} label="Configurações"><Settings size={20} color={theme.text}/></GlassCircle>:null}
+        </View>
+      </View>
+    :<View style={{width:'100%'}}>
       {user.bannerUrl&&!/assets\//i.test(user.bannerUrl)&&!(user.bannerUrl.startsWith('data:image/jpeg;base64,/9j/4AAQ')&&user.bannerUrl.length<3000)?<Pressable onPress={()=>isMe?openEdit():setFull(user.bannerUrl!)}>
           <Image source={{uri:user.bannerUrl}} style={{width:'100%',aspectRatio:3,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>
         :<View style={{width:'100%',aspectRatio:3,
@@ -228,9 +252,9 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
           {isMe?<GlassCircle onPress={()=>safePush('/configuracoes')} label="Configurações"><Settings size={20} color={theme.text}/></GlassCircle>:null}
         </View>
       </View>
-    </View>
+    </View>}
     <View style={{width:'100%',alignSelf:'stretch',paddingHorizontal:spacing.lg,gap:8}}>
-      <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end',marginTop:-36}}>
+      <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end',marginTop:bannerOff?4:-36}}>
         <Pressable onPress={isMe?openEdit:()=>user.avatarUrl&&setFull(user.avatarUrl)}
           accessibilityLabel="Foto de perfil"
           style={{borderWidth:4,borderColor:theme.bg,borderRadius:sealKind(user)==='empresa'?21:40}}>
@@ -566,9 +590,12 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
         contentContainerStyle={{paddingBottom:48}}>
         <View style={{width:'100%'}}>
-          {bannerPreview
+          {bannerPreview&&!bannerDisabled
             ?<Image source={{uri:bannerPreview}} style={{width:'100%',aspectRatio:3,backgroundColor:theme.surface}} contentFit="cover"/>
-            :<View style={{width:'100%',aspectRatio:3,backgroundColor:theme.bannerEmpty}}/>}
+            :<View style={{width:'100%',aspectRatio:3,backgroundColor:theme.bannerEmpty,
+                alignItems:'center',justifyContent:'center'}}>
+              {bannerDisabled?<Text style={{color:theme.muted,fontWeight:'700'}}>Banner desativado</Text>:null}
+            </View>}
           <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,flexDirection:'row',
             alignItems:'center',justifyContent:'center',gap:24}}>
             <Pressable onPress={()=>pickPhoto('banner')} disabled={busy} hitSlop={8}
@@ -576,7 +603,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
               style={{width:44,height:44,borderRadius:999,backgroundColor:'rgba(0,0,0,0.55)',
                 alignItems:'center',justifyContent:'center'}}>
               <Camera size={20} color="#fff"/></Pressable>
-            {bannerPreview?<Pressable disabled={busy} hitSlop={8} accessibilityLabel="Remover banner"
+            {bannerPreview&&!bannerDisabled?<Pressable disabled={busy} hitSlop={8} accessibilityLabel="Remover banner"
               onPress={async()=>{ setBusy(true);
                 try{ await updateProfile({banner:''}); setBannerPreview(null); setBanner(''); await refresh(); }
                 catch(e:any){ setMsg(e?.message??'Não foi possível remover.'); } finally{ setBusy(false); } }}
@@ -614,6 +641,19 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
             {(location||website)?<Text style={{color:theme.muted,fontSize:14}}>
               {[location,website].filter(Boolean).join(' · ')}</Text>:null}
           </View>:null}
+          <View style={{flexDirection:'row',alignItems:'center',gap:12,borderWidth:1,
+              borderColor:theme.dark?'#333639':theme.border,borderRadius:8,
+              paddingHorizontal:12,paddingVertical:10,minHeight:56}}>
+            <View style={{flex:1,gap:2}}>
+              <Text style={{color:theme.text,fontWeight:'700',fontSize:15}}>Desativar banner</Text>
+              <Text style={{color:theme.muted,fontSize:13,lineHeight:17}}>
+                Seu perfil fica sem banner. A imagem salva continua guardada.</Text>
+            </View>
+            <Switch value={bannerDisabled} onValueChange={setBannerDisabled}
+              accessibilityLabel="Desativar banner"
+              trackColor={{false:theme.surfaceMuted,true:theme.publish}}
+              thumbColor={bannerDisabled?theme.publishText:theme.text}/>
+          </View>
           {field('Nome',name,setName,'Seu nome',50)}
           {field('Bio',bio,setBio,'Fale de você',160,true)}
           {field('Localização',location,setLocation,'Cidade, Brasil',30)}

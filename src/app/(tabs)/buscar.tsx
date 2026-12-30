@@ -188,7 +188,7 @@ export default function Buscar(){
           </Pressable>))}</View>:null}
           {posts.length&&!(query&&(qtab==='Contas'||qtab==='Assuntos'))?<Text style={{color:theme.text,fontWeight:'800',fontSize:20,paddingHorizontal:spacing.lg,paddingTop:16,paddingBottom:4}}>Posts</Text>:null}</View>}
         onViewableItemsChanged={vis.onViewableItemsChanged} viewabilityConfig={vis.viewabilityConfig}
-        renderItem={({item})=><PostCard post={item} previewActive={vis.visible.has(item.id)}/>}
+        renderItem={({item})=><PostCard post={item} hideCategoryAuthor previewActive={vis.visible.has(item.id)}/>}
         ListEmptyComponent={(users.length||assuntos.length)&&(!query||qtab!=='Posts'&&qtab!=='Mídia')?<View/>:<View style={{paddingHorizontal:spacing.lg,paddingVertical:16}}><Text style={{color:theme.muted,fontSize:13.5,lineHeight:18}}>{query?'Nada encontrado. Tente outro nome, @ ou assunto.':'Nenhum assunto agora.'}</Text></View>}/>}
     <ConfirmSheet visible={!!unfollow} danger
       title={unfollow?`Deixar de seguir @${unfollow.username}?`:''}

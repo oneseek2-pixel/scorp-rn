@@ -3,12 +3,12 @@ import { ActivityIndicator, Pressable, Switch, Text, TextInput, View } from 'rea
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { Bell, Camera, CircleHelp, Droplets, EyeOff, FileLock2, Globe, Hand, Home, ImagePlus, Lock, Mail, Palette, Plus, Search, ShieldCheck, UserRound, Users, UsersRound } from 'lucide-react-native';
+import { Bell, Camera, CircleHelp, Droplets, EyeOff, FileLock2, Globe, Hand, Home, ImagePlus, LayoutPanelTop, Lock, Mail, Newspaper, Palette, Plus, Search, ShieldCheck, UserRound, Users, UsersRound } from 'lucide-react-native';
 import { Avatar, GlassSurface, PremiumLogo, Seals } from '@/components/ui';
-import { changePassword, changeUsername, getCloseFriends, logout, saveSettings, setCloseFriends, updateProfile, uploadMedia } from '@/api/client';
+import { changePassword, changeUsername, getCloseFriends, logout, saveMePreferences, saveSettings, setCloseFriends, updateProfile, uploadMedia } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import { safeReplace } from '@/state/nav';
-import { radius, useTheme, type ThemeName } from '@/theme';
+import { radius, useTheme, type NavStyle, type ThemeName } from '@/theme';
 
 export interface SettingsMeta { key:string; title:string; sub:string; Icon:any; href?:string; }
 export const SETTINGS_META:SettingsMeta[]=[
@@ -24,7 +24,8 @@ export const SETTINGS_META:SettingsMeta[]=[
   {key:'seguranca2',Icon:ShieldCheck,title:'Segurança e criptografia',sub:'2FA, confirmação extra e sessões'},
   {key:'idioma',Icon:Globe,title:'Idiomas',sub:'Português (Brasil)'},
   {key:'exibicao',Icon:Palette,title:'Acessibilidade',sub:'Tema Preto ou Branco, gestos nos posts e métricas do feed'},
-  {key:'personalizacao',Icon:Palette,title:'Aparência',sub:'Preto ou Branco, cor de destaque e tamanho do texto',href:'/personalizacao'},
+  {key:'personalizacao',Icon:Palette,title:'Aparência',sub:'Preto ou Branco, barra de navegação Clássico ou Novo, cor de destaque e texto',href:'/personalizacao'},
+  {key:'categorias',Icon:Newspaper,title:'Conteúdos de categorias',sub:'Receber posts de temas no feed ou só de pessoas'},
   {key:'liquid-glass',Icon:Droplets,title:'Liquid Glass',sub:'Barra arredondada e botões de vidro — desativado por padrão'},
   {key:'lgpd',Icon:FileLock2,title:'Privacidade e seus dados (LGPD)',sub:'Exportar dados e consentimentos',href:'/lgpd'},
   {key:'ajuda',Icon:CircleHelp,title:'Central de Ajuda',sub:'FAQ, status e chamados',href:'/ajuda'},
@@ -47,7 +48,7 @@ const switchProps=(v:boolean)=>({trackColor:{false:A.chip,true:A.btn},
 
 /** Corpo de cada página de Configurações (cada opção abre a página dela). */
 export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
-  const {themeName,setThemeName,swipeGestures,setSwipeGestures,hideFeedMetrics,setHideFeedMetrics,liquidGlass,setLiquidGlass}=useTheme();
+  const {themeName,setThemeName,swipeGestures,setSwipeGestures,hideFeedMetrics,setHideFeedMetrics,liquidGlass,setLiquidGlass,navStyle,setNavStyle,receiveCategoryContent,setReceiveCategoryContent}=useTheme();
   const {state,setSignedIn,refresh}=useAppState();
   const [notice,setNotice]=useState<string|null>(null);
   const [busy,setBusy]=useState(false);
@@ -71,6 +72,31 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
       <View style={{flex:1,gap:4}}><Text style={{color:A.text,fontWeight:'700'}}>{title}</Text>
         <Text style={{color:A.muted,fontSize:13,lineHeight:17}}>{sub}</Text></View>
       <Switch value={!!prefs[key]} onValueChange={v=>setPref(key,v)} {...switchProps(!!prefs[key])}/></View>);
+  const toggleReceiveCategory=(v:boolean)=>{
+    setReceiveCategoryContent(v);
+    // local ja vale; servidor tolerante (rota pode nao existir ainda)
+    saveMePreferences({receiveCategoryContent:v}).then(ok=>
+      setNotice(ok?'Preferência salva.':'Preferência salva neste aparelho.')).catch(()=>{});
+  };
+  const pickNavStyle=(v:NavStyle)=>{
+    setNavStyle(v);
+    saveMePreferences({navStyle:v}).catch(()=>{});
+  };
+  const navStyleRow=(
+    <View style={{gap:12}}>
+      <View style={{flexDirection:'row',gap:12,alignItems:'center'}}><LayoutPanelTop size={20} color={A.text}/>
+        <Text style={{color:A.text,fontWeight:'700',fontSize:14.5}}>Barra de navegação</Text></View>
+      <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>
+        {([['novo','Novo'],['classico','Clássico']] as [NavStyle,string][]).map(([key,label])=>{
+          const selected=navStyle===key;
+          return <Pressable key={key} onPress={()=>pickNavStyle(key)} accessibilityRole="button"
+            accessibilityLabel={`Barra de navegação ${label}`} accessibilityState={{selected}}
+            style={{backgroundColor:selected?A.btn:A.field,borderRadius:radius.pill,borderWidth:0,height:38,paddingHorizontal:16,justifyContent:'center'}}>
+            <Text style={{color:selected?A.btnText:A.text,fontWeight:'700'}}>{label}</Text></Pressable>;})}
+      </View>
+      <Text style={{color:A.muted,fontSize:13.5,lineHeight:18}}>
+        Novo: barra arredondada flutuante. Clássico: barra compacta e menor, colada embaixo, no estilo da barra do topo.</Text>
+    </View>);
   const pickProfileImage=async(kind:'avatar'|'banner')=>{
     if(!me){ router.push('/login' as any); return; }
     const perm=await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -104,9 +130,20 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
     </View>;
     switch(sectionKey){
       case 'perfil': return <View style={{gap:12}}>
-        {me?.bannerUrl?<Image source={{uri:me.bannerUrl}} style={{width:'100%',height:110,borderRadius:16,backgroundColor:A.field}} contentFit="cover"/>
+        {me?.bannerUrl&&!me.bannerDisabled?<Image source={{uri:me.bannerUrl}} style={{width:'100%',height:110,borderRadius:16,backgroundColor:A.field}} contentFit="cover"/>
           :<View style={{width:'100%',height:110,borderRadius:16,backgroundColor:A.field,borderWidth:0,alignItems:'center',justifyContent:'center',gap:8}}>
-            <Camera size={24} color={A.muted}/><Text style={{color:A.muted,fontWeight:'700'}}>Sem banner ainda</Text></View>}
+            <Camera size={24} color={A.muted}/><Text style={{color:A.muted,fontWeight:'700'}}>{me?.bannerDisabled?'Banner desativado':'Sem banner ainda'}</Text></View>}
+        <View style={{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:A.field,
+          borderRadius:14,borderWidth:0,paddingHorizontal:16,paddingVertical:14}}>
+          <View style={{flex:1,gap:4}}>
+            <Text style={{color:A.text,fontWeight:'700',fontSize:14.5}}>Desativar banner</Text>
+            <Text style={{color:A.muted,fontSize:13,lineHeight:17}}>Seu perfil fica sem banner, mesmo com imagem salva.</Text>
+          </View>
+          <Switch value={!!me?.bannerDisabled} disabled={!me||busy}
+            onValueChange={v=>run(async()=>{ await updateProfile({bannerDisabled:v}); await refresh();
+              return v?'Banner desativado.':'Banner ativado.'; })}
+            {...switchProps(!!me?.bannerDisabled)}/>
+        </View>
         <Pressable onPress={()=>pickProfileImage('banner')} disabled={busy}
           style={{flexDirection:'row',gap:8,alignItems:'center',justifyContent:'center',backgroundColor:A.btn,borderRadius:radius.pill,borderWidth:0,height:52}}>
           <ImagePlus size={19} color={A.btnText}/>
@@ -180,6 +217,7 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
               style={{backgroundColor:selected?A.btn:A.field,borderRadius:radius.pill,borderWidth:0,height:38,paddingHorizontal:16,justifyContent:'center'}}>
               <Text style={{color:selected?A.btnText:A.text,fontWeight:'700'}}>{t.label}</Text></Pressable>);})}</View>
         </View>
+        {navStyleRow}
         <Pressable onPress={()=>router.push('/personalizacao' as any)} accessibilityRole="button"
           accessibilityLabel="Personalização"
           style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:12,backgroundColor:A.field,
@@ -208,6 +246,21 @@ export function SettingsSectionBody({sectionKey}:{sectionKey:string}){
             <Text style={{color:A.muted,fontSize:13.5,lineHeight:18}}>Esconde curtir, repostar, comentar e os contadores embaixo dos posts do feed. Ao abrir um post, tudo continua lá.</Text>
           </View>
           <Switch value={hideFeedMetrics} onValueChange={setHideFeedMetrics} {...switchProps(hideFeedMetrics)}/>
+        </View>
+      </View>;
+      case 'categorias': return <View style={{gap:16}}>
+        <View style={{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:A.field,
+          borderRadius:14,borderWidth:0,paddingHorizontal:16,paddingVertical:14}}>
+          <Newspaper size={20} color={A.text}/>
+          <View style={{flex:1,gap:4}}>
+            <Text style={{color:A.text,fontWeight:'700',fontSize:14.5}}>Receber conteúdos de categorias</Text>
+            <Text style={{color:A.muted,fontSize:13.5,lineHeight:18}}>
+              Posts de temas (notícias, esportes, política e outros) aparecem no feed só com o conteúdo,
+              no máximo 1 a cada 3 posts de pessoas, escolhidos pelo que você curte e abre.
+              Desligado, o feed mostra só contas de verdade.</Text>
+          </View>
+          <Switch value={receiveCategoryContent} onValueChange={toggleReceiveCategory}
+            {...switchProps(receiveCategoryContent)}/>
         </View>
       </View>;
       case 'liquid-glass': return <View style={{gap:16}}>

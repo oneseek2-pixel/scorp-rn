@@ -22,7 +22,7 @@ export default function Hashtag(){
     <ScreenHeader title={`#${t}`} subtitle={`${posts.length} posts`}/>
     <FlatList data={posts} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:110}}
       onViewableItemsChanged={vis.onViewableItemsChanged} viewabilityConfig={vis.viewabilityConfig}
-      renderItem={({item})=><PostCard post={item} previewActive={vis.visible.has(item.id)}/>}
+      renderItem={({item})=><PostCard post={item} hideCategoryAuthor previewActive={vis.visible.has(item.id)}/>}
       ListEmptyComponent={<EmptyState icon={<Hash size={30} color={theme.muted}/>}
         title={`Nada com #${t} ainda`} body="Publique um post com essa hashtag e ele aparece aqui."/>}/>
   </SafeAreaView>;

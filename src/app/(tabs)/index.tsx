@@ -19,6 +19,7 @@ import { useAppState } from '@/state/AppState';
 import { reportFeedScroll, resetChrome } from '@/state/scrollChrome';
 import { safePush, safePushAfterClose } from '@/state/nav';
 import { spacing, useTheme } from '@/theme';
+import { emptyInterests, interleaveFeed, isCategoryPost, loadInterests, type Interests } from '@/state/interests';
 
 const EXTRA_KEY = 'scorp.extraTabs';
 
@@ -32,7 +33,7 @@ const EXTRA_KEY = 'scorp.extraTabs';
  * pela mesma classificação por texto do site. Um modal por vez.
  */
 export default function Home() {
-  const { theme } = useTheme();
+  const { theme, receiveCategoryContent, receiveCategoryContentSet, setReceiveCategoryContent } = useTheme();
   const { state, loading, error, fromCache, refresh } = useAppState();
   const [cat, setCat] = useState<FeedCat>('feed');
   const [picker, setPicker] = useState(false);
@@ -45,7 +46,20 @@ export default function Home() {
   // só a cor muda de leve conforme o puxão (usePullRefresh).
   const pullRefresh = usePullRefresh(() => refresh());
 
-  useFocusEffect(React.useCallback(() => { resetChrome(); }, []));
+  const [interests, setInterests] = useState<Interests>(emptyInterests());
+  useFocusEffect(React.useCallback(() => {
+    resetChrome();
+    // interesses locais relidos ao voltar (curtir/abrir treina o feed)
+    loadInterests().then(setInterests).catch(() => {});
+  }, []));
+  // Preferencia vinda do servidor (outro aparelho/cadastro) so vale
+  // se este aparelho ainda nao fez a escolha; local manda depois.
+  const serverReceive = state.userPreferences?.receiveCategoryContent
+    ?? state.me?.receiveCategoryContent;
+  useEffect(() => {
+    if (!receiveCategoryContentSet && typeof serverReceive === 'boolean')
+      setReceiveCategoryContent(serverReceive);
+  }, [receiveCategoryContentSet, serverReceive, setReceiveCategoryContent]);
 
   useEffect(() => {
     AsyncStorage.getItem(EXTRA_KEY).then(v => {
@@ -82,8 +96,16 @@ export default function Home() {
   const posts = useMemo(() => {
     const base = cat === 'seguindo' ? state.followingPosts : state.posts;
     const prova=/^(prova\d|prova_|provaapk|qa\d|qa_|testeapp|teste\d|teste_)/i;
-    return base.filter(p => postInFeed(p, cat) && (p.author?.id===state.me?.id || !prova.test((p.author?.username??'').replace(/^@/,''))));
-  }, [cat, state.posts, state.followingPosts, state.me?.id]);
+    const visible = base.filter(p => postInFeed(p, cat) &&
+      // Seguindo e so quem a pessoa segue: categoria nunca entra.
+      // Categorias desativadas: categoryFeed some do feed inteiro.
+      (!isCategoryPost(p) || (cat !== 'seguindo' && receiveCategoryContent)) &&
+      (p.author?.id===state.me?.id || isCategoryPost(p) ||
+        !prova.test((p.author?.username??'').replace(/^@/,''))));
+    // Algoritmo local: categoria ordenada por interesse e intercalada
+    // no maximo 1 a cada 3 posts reais (aba Seguindo fica cronologica).
+    return cat === 'seguindo' ? visible : interleaveFeed(visible, interests, { loggedOut: !state.me });
+  }, [cat, state.posts, state.followingPosts, state.me?.id, receiveCategoryContent, interests]);
 
   // "Mostrar N posts": post novo que chega com o feed rolado nao empurra
   // a leitura nem recarrega a lista — fica atras da pill ate tocar.
@@ -102,7 +124,7 @@ export default function Home() {
   }
   const showNew = () => { setSnapshotIds(posts.map(p => p.id)); scrollTop(); };
   const newAuthors = snapshotIds && snapshotIds.length
-    ? [...new Map(posts.filter(p => !snapshotIds.includes(p.id))
+    ? [...new Map(posts.filter(p => !snapshotIds.includes(p.id) && !isCategoryPost(p))
         .map(p => [p.author?.id ?? p.id, p.author])).values()].slice(0, 3) : [];
 
   const emptyTitle = cat === 'feed' ? 'Nada por aqui ainda'
