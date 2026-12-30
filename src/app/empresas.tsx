@@ -10,7 +10,7 @@ import { spacing, useTheme } from '@/theme';
 /** Empresas: selo dourado, afiliados e Ads. Sem pagamento no app. */
 export default function Empresas() {
   const { theme } = useTheme();
-  const openSite = () => { Linking.openURL('https://scorp-teste.pages.dev/').catch(() => {}); };
+  const openSite = () => { Linking.openURL('https://scorpx.pages.dev/').catch(() => {}); };
   const card = (icon: React.ReactNode, title: string, body: string, onPress: () => void) => (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title}
       style={({ pressed }) => ({ backgroundColor: theme.surface, borderRadius: 16,

@@ -19,8 +19,11 @@ export interface Post { id:string; author:User; text:string; createdAt?:string;
   likedByIds:string[]; repostedByIds:string[]; bookmarkedByIds:string[]; viewedByIds:string[];
   highlighted?:boolean; pinned?:boolean; communityId?:string; audience?:string;
   poll?:PostPoll; quotePostId?:string; boosted?:boolean; isArticle?:boolean;
+  /** Vídeo original anexado pelo servidor ao postar link da Scorp. */
+  originalPostId?:string; originalAuthorId?:string;
   articleTitle?:string; articleSubtitle?:string; articleBody?:string; articleCover?:string; location?:string; visibility?:string; }
-export interface ShortVideo { id:string; author:User; caption?:string; videoUrl?:string; posterUrl?:string; likes:number; comments:number; reposts:number; liked?:boolean; reposted?:boolean; bookmarked?:boolean; }
+export interface ShortVideo { id:string; author:User; caption?:string; videoUrl?:string; posterUrl?:string; likes:number; comments:number; reposts:number; views?:number; liked?:boolean; reposted?:boolean; bookmarked?:boolean;
+  originalPostId?:string; originalAuthorId?:string; }
 export interface AppNotification { id:string; text:string; createdAt?:string; actor?:User; read?:boolean; postId?:string; collabPostId?:string; }
 export interface Message { id:string; text:string; mine:boolean; senderId?:string; createdAt?:string; read?:boolean;
   mediaUrl?:string; mediaType?:'image'|'video'; replyToId?:string;
@@ -46,7 +49,9 @@ export interface ScorpState { me?:User|null; users:User[]; posts:Post[]; allPost
   mutedUserIds:string[]; blockedUserIds:string[]; closeFriendIds:string[]; hiddenPostIds:string[];
   communities:Community[]; spaces:SpaceRoom[]; lists:UserList[]; drafts:Draft[]; scheduledPosts:Draft[];
   settings:Record<string,any>; creatorSubscriptions:any[]; creatorTips:any[]; creatorPayouts:any[]; bookmarkFolders:any[];
-  recentSearches:string[]; liveStudio:Record<string,any>; }
+  recentSearches:string[]; liveStudio:Record<string,any>;
+  /** Preferências do usuário no servidor (sync): fundo da DM por conversa. */
+  userPreferences:{ dmBackgrounds?:Record<string,string>; [k:string]:any }; }
 export const emptyState: ScorpState = { me:null, users:[], posts:[], allPosts:[], followingPosts:[],
   followEdges:{}, shorts:[], notifications:[], conversations:[], suggestedUsers:[], trends:[],
-  mutedUserIds:[], blockedUserIds:[], closeFriendIds:[], hiddenPostIds:[], communities:[], spaces:[], lists:[], drafts:[], scheduledPosts:[], settings:{}, creatorSubscriptions:[], creatorTips:[], creatorPayouts:[], bookmarkFolders:[], recentSearches:[], liveStudio:{} };
+  mutedUserIds:[], blockedUserIds:[], closeFriendIds:[], hiddenPostIds:[], communities:[], spaces:[], lists:[], drafts:[], scheduledPosts:[], settings:{}, creatorSubscriptions:[], creatorTips:[], creatorPayouts:[], bookmarkFolders:[], recentSearches:[], liveStudio:{}, userPreferences:{} };

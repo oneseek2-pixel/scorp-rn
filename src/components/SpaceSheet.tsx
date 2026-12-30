@@ -109,7 +109,7 @@ export function SpaceSheet({spaceId,onClose}:{spaceId:string|null;onClose:()=>vo
           {live?'AO VIVO':'ENCERRADO'} · {participantIds.length} na sala</Text>
         <View style={{flex:1}}/>
         <Pressable hitSlop={8} accessibilityLabel="Compartilhar Space"
-          onPress={()=>safeShare(`${space.title??'Space'}\nhttps://scorp-teste.pages.dev/#spaces`)}>
+          onPress={()=>safeShare(`${space.title??'Space'}\nhttps://scorpx.pages.dev/#spaces`)}>
           <ShareIcon size={20} color={theme.text}/></Pressable>
       </View>
       <Text style={{color:theme.text,fontWeight:'800',fontSize:20,lineHeight:27}}>{space.title??'Space'}</Text>

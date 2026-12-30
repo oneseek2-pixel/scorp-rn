@@ -2,13 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { safeBack, safePushAfterClose } from '@/state/nav';
-import { ArrowUp, Ban, ChevronLeft, Copy, CornerUpLeft, ImagePlus, Mic, MoreHorizontal, Phone, Plus, Trash2, UserRound, Video, Volume2, VolumeX, X } from 'lucide-react-native';
+import { ArrowUp, Ban, Check, ChevronLeft, Copy, CornerUpLeft, ImagePlus, Mic, MoreHorizontal, Palette, Phone, Plus, Trash2, UserRound, Video, Volume2, VolumeX, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { deleteMessage, markConversationRead, reactMessage, sendMessage, toggleBlockUser, toggleMuteConversation, toggleMuteUser, uploadMedia } from '@/api/client';
+import { deleteMessage, loadLocalDmBackgrounds, markConversationRead, reactMessage, saveDmBackground, sendMessage, toggleBlockUser, toggleMuteConversation, toggleMuteUser, uploadMedia } from '@/api/client';
 import type { Message } from '@/api/types';
-import { Avatar, EmptyState, GlassSheetSurface, Seals, Sheet } from '@/components/ui';
+import { Avatar, GlassSheetSurface, OptionDivider, Seals, Sheet } from '@/components/ui';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
 import { FeedVideo } from '@/components/FeedVideo';
 import { useAppState } from '@/state/AppState';
@@ -19,7 +19,41 @@ import { useKeyboardHeight } from '@/state/keyboard';
 const pendingId = () => `pending-${Date.now()}`;
 const mediaName = (ext:string) => `dm-${Date.now()}.${ext}`;
 const REACTIONS=['❤️','😂','😮','😢','👍','🔥'];
-type ModalKind=null|'message'|'options'|'details'|'plus'|'call'|'confirmBlock';
+type ModalKind=null|'message'|'options'|'details'|'plus'|'call'|'confirmBlock'|'background'|'confirmDelete';
+
+
+/** Fundo da DM (só p/ mim, por conversa): presets preto/branco/cinza,
+ * gradientes discretos e paleta de cores. Valor guardado é a cor hex
+ * ou "linear-gradient(...)" — o mesmo texto que o site usa. */
+const BG_PRESETS:{label:string;value:string|null}[]=[
+  {label:'Padrão',value:null},
+  {label:'Preto',value:'#000000'},
+  {label:'Branco',value:'#FFFFFF'},
+  {label:'Cinza escuro',value:'#202327'},
+  {label:'Cinza claro',value:'#E9EEF1'},
+  {label:'Preto e cinza',value:'linear-gradient(180deg,#000000,#2A2E35)'},
+  {label:'Branco e cinza',value:'linear-gradient(180deg,#FFFFFF,#D9DEE3)'},
+  {label:'Grafite',value:'linear-gradient(160deg,#16181C,#3A3F44)'},
+  {label:'Névoa',value:'linear-gradient(160deg,#F7F9FA,#C9D1D9)'},
+];
+const BG_COLORS=['#0F1B2D','#12261C','#2A1420','#241A0F','#1B1B2F','#2F2F2F',
+  '#DCE8F5','#DDF0E4','#F5DCE8','#F5EBDC','#E2E2F5','#E8E8E8'];
+const bgColors=(v:string)=>v.match(/#[0-9a-fA-F]{6}/g)??[];
+const isDarkBg=(v:string)=>{ const cs=bgColors(v); if(!cs.length) return true;
+  const lum=cs.reduce((a,c)=>{ const n=parseInt(c.slice(1),16);
+    return a+(0.2126*((n>>16)&255)+0.7152*((n>>8)&255)+0.0722*(n&255))/255; },0)/cs.length;
+  return lum<0.55; };
+/** Gradiente sem lib nova: faixas de opacidade da 1ª cor sobre a última. */
+function DmBackground({value}:{value:string}){
+  const cs=bgColors(value);
+  if(cs.length<2) return <View pointerEvents="none"
+    style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:cs[0]??'#000000'}}/>;
+  return <View pointerEvents="none"
+    style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:cs[cs.length-1]}}>
+    {Array.from({length:16},(_,i)=><View key={i}
+      style={{flex:1,backgroundColor:cs[0],opacity:1-i/16}}/>)}
+  </View>;
+}
 
 /** Pílula de vidro flutuante: transparente, SEM contorno. Android sem
  * BlurView nativo (só translúcido); iOS desfoque leve. */
@@ -49,6 +83,21 @@ export default function Conversa(){
   const [callKind,setCallKind]=useState<'video'|'audio'>('video');
   const [full,setFull]=useState<string|null>(null);
   const [pending,setPending]=useState<Message[]>([]);
+  const [bgOverride,setBgOverride]=useState<string|null|undefined>(undefined);
+  const [localBgs,setLocalBgs]=useState<Record<string,string>>({});
+  const [hiddenIds,setHiddenIds]=useState<Set<string>>(new Set());
+  useEffect(()=>{ loadLocalDmBackgrounds().then(setLocalBgs).catch(()=>{}); },[]);
+  const bg=bgOverride!==undefined?bgOverride
+    :(id?state.userPreferences?.dmBackgrounds?.[id]??localBgs[id]??null:null);
+  const darkBg=bg?isDarkBg(bg):theme.dark;
+  const onBg=darkBg?'#E7E9EA':'#0F1419';
+  const onBgMuted=darkBg?'rgba(231,233,234,0.65)':'rgba(15,20,25,0.6)';
+  const applyBackground=(value:string|null)=>{ if(!id) return;
+    setBgOverride(value);
+    setLocalBgs(prev=>{ const next={...prev};
+      if(value) next[id]=value; else delete next[id]; return next; });
+    saveDmBackground(id,value).catch(()=>
+      setNotice('Fundo salvo neste aparelho; não sincronizou agora.')); };
   const listRef=useRef<FlatList>(null); const nearBottom=useRef(true);
   useEffect(()=>{ refresh(true).catch(()=>{}); if(id) markConversationRead(id).catch(()=>{}); },[id,refresh]);
   const mutedConv=!!state.me&&!!conv?.mutedByIds.includes(state.me.id);
@@ -88,17 +137,19 @@ export default function Conversa(){
   const openCall=(k:'video'|'audio')=>{ setCallKind(k); setModal('call'); };
   const quoted=(m:Message)=>m.replyToId?conv?.messages.find(x=>x.id===m.replyToId):undefined;
   const row=(icon:React.ReactNode,label:string,fn:()=>void|Promise<void>,danger=false,sub?:string)=>(
-    <Pressable key={label} onPress={fn}
-      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:12,opacity:pressed?0.6:1})}>
+    <React.Fragment key={label}><Pressable onPress={fn}
+      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:15,opacity:pressed?0.6:1})}>
       {icon}<View style={{flex:1}}>
         <Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text>
-        {sub?<Text style={{color:theme.muted,fontSize:13,paddingTop:2}}>{sub}</Text>:null}</View></Pressable>);
+        {sub?<Text style={{color:theme.muted,fontSize:13,paddingTop:2}}>{sub}</Text>:null}</View></Pressable>
+      <OptionDivider/></React.Fragment>);
   const circleBtn=(label:string,icon:React.ReactNode,fn:()=>void)=>(
     <Glass><Pressable onPress={fn} accessibilityLabel={label}
       style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}>{icon}</Pressable></Glass>);
   return <View style={{flex:1,backgroundColor:theme.bg}}>
+    {bg?<DmBackground value={bg}/>:null}
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} keyboardVerticalOffset={0} style={{flex:1,paddingBottom:Platform.OS==='android'?kb:0}}>
-    <FlatList ref={listRef} data={[...(conv?.messages??[]),...pending]} keyExtractor={m=>m.id}
+    <FlatList ref={listRef} data={[...(conv?.messages??[]).filter(m=>!hiddenIds.has(m.id)),...pending]} keyExtractor={m=>m.id}
       windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
       onScroll={e=>{ const {contentOffset,contentSize,layoutMeasurement}=e.nativeEvent;
         nearBottom.current=contentSize.height-contentOffset.y-layoutMeasurement.height<160; }}
@@ -113,41 +164,46 @@ export default function Conversa(){
           entering={isPending?FadeInDown.duration(280).springify().damping(20):undefined}
           style={{alignSelf:item.mine?'flex-end':'flex-start',maxWidth:'82%'}}>
           <Pressable onLongPress={()=>{ if(!item.deleted&&!isPending){ setSelected(item); setModal('message'); } }} delayLongPress={280}
-            style={{backgroundColor:item.deleted?theme.surface:item.mine?theme.text:theme.surface,
+            style={{backgroundColor:item.deleted?(bg?(darkBg?'rgba(255,255,255,0.10)':'rgba(15,20,25,0.06)'):theme.surface)
+                :item.mine?(bg?(darkBg?'#FFFFFF':'#0F1419'):theme.text)
+                :(bg?(darkBg?'rgba(255,255,255,0.14)':'rgba(15,20,25,0.08)'):theme.surface),
               borderRadius:20,paddingVertical:12,paddingHorizontal:16,gap:8}}>
             {q?<View style={{paddingLeft:2,opacity:0.85}}>
-              <Text numberOfLines={2} style={{color:item.mine?theme.bg:theme.muted,fontSize:13,lineHeight:17}}>
+              <Text numberOfLines={2} style={{color:bg?(item.mine?(darkBg?'rgba(0,0,0,0.55)':'rgba(255,255,255,0.65)'):onBgMuted):(item.mine?theme.bg:theme.muted),fontSize:13,lineHeight:17}}>
                 {q.deleted?'Mensagem apagada':q.text||(q.mediaType==='video'?'Vídeo':'Foto')}</Text></View>:null}
             {item.deleted
-              ?<Text style={{color:theme.muted,fontStyle:'italic',lineHeight:20}}>Mensagem apagada</Text>
+              ?<Text style={{color:bg?onBgMuted:theme.muted,fontStyle:'italic',lineHeight:20}}>Mensagem apagada</Text>
               :<>
                 {item.mediaUrl&&item.mediaType==='image'
                   ?<Pressable onPress={()=>setFull(item.mediaUrl!)}>
                     <Image source={{uri:item.mediaUrl}} style={{width:220,height:220,borderRadius:14,backgroundColor:theme.surfaceMuted}} contentFit="cover"/></Pressable>:null}
                 {item.mediaUrl&&item.mediaType==='video'
                   ?<View style={{width:220}}><FeedVideo url={item.mediaUrl} inline/></View>:null}
-                {item.text?<Text style={{color:item.mine?theme.bg:theme.text,lineHeight:20}}>{item.text}</Text>:null}
+                {item.text?<Text style={{color:bg?(item.mine?(darkBg?'#000000':'#FFFFFF'):onBg):(item.mine?theme.bg:theme.text),lineHeight:20}}>{item.text}</Text>:null}
               </>}
           </Pressable>
-          {isPending?<Text style={{color:theme.faint,fontSize:12.5,paddingTop:4,alignSelf:'flex-end'}}>Enviando</Text>:null}
+          {isPending?<Text style={{color:bg?onBgMuted:theme.faint,fontSize:12.5,paddingTop:4,alignSelf:'flex-end'}}>Enviando</Text>:null}
           {Object.keys(grouped).length?<View style={{flexDirection:'row',gap:4,paddingTop:4,
               alignSelf:item.mine?'flex-end':'flex-start'}}>
             {Object.entries(grouped).map(([emoji,n])=>(
-              <View key={emoji} style={{backgroundColor:theme.surface,borderRadius:999,paddingHorizontal:8,paddingVertical:4}}>
-                <Text style={{fontSize:13}}>{emoji}{n>1?` ${n}`:''}</Text></View>))}
+              <View key={emoji} style={{backgroundColor:bg?(darkBg?'rgba(255,255,255,0.16)':'rgba(15,20,25,0.08)'):theme.surface,borderRadius:999,paddingHorizontal:8,paddingVertical:4}}>
+                <Text style={{fontSize:13,color:bg?onBg:theme.text}}>{emoji}{n>1?` ${n}`:''}</Text></View>))}
           </View>:null}
         </Animated.View>; }}
-      ListEmptyComponent={<View style={{paddingTop:40}}>
-        <EmptyState title={conv?'Nenhuma mensagem ainda':'Conversa não encontrada'}
-          body={conv?`Mande a primeira mensagem para @${conv.user.username}. Segure uma mensagem para reagir, responder ou apagar.`:'Volte e abra a conversa de novo.'}/></View>}/>
+      ListEmptyComponent={<View style={{paddingTop:40,alignItems:'center',gap:8,paddingHorizontal:24}}>
+        <Text style={{color:bg?onBg:theme.text,fontWeight:'700',fontSize:17,textAlign:'center'}}>
+          {conv?'Nenhuma mensagem ainda':'Conversa não encontrada'}</Text>
+        <Text style={{color:bg?onBgMuted:theme.muted,lineHeight:20,textAlign:'center'}}>
+          {conv?`Mande a primeira mensagem para @${conv.user.username}. Segure uma mensagem para reagir, responder ou apagar.`:'Volte e abra a conversa de novo.'}</Text>
+      </View>}/>
     {notice?<Pressable onPress={()=>setNotice(null)}>
-      <Text style={{color:theme.muted,paddingHorizontal:spacing.xl,paddingBottom:8,lineHeight:19}}>{notice}</Text></Pressable>:null}
+      <Text style={{color:bg?onBgMuted:theme.muted,paddingHorizontal:spacing.xl,paddingBottom:8,lineHeight:19}}>{notice}</Text></Pressable>:null}
     {replyTo?<View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,paddingTop:4}}>
-      <CornerUpLeft size={17} color={theme.muted}/>
-      <Text numberOfLines={1} style={{flex:1,color:theme.muted,fontSize:13.5}}>
+      <CornerUpLeft size={17} color={bg?onBgMuted:theme.muted}/>
+      <Text numberOfLines={1} style={{flex:1,color:bg?onBgMuted:theme.muted,fontSize:13.5}}>
         Respondendo: {replyTo.text||(replyTo.mediaType==='video'?'Vídeo':'Foto')}</Text>
       <Pressable onPress={()=>setReplyTo(null)} hitSlop={8} accessibilityLabel="Cancelar resposta">
-        <X size={18} color={theme.muted}/></Pressable>
+        <X size={18} color={bg?onBgMuted:theme.muted}/></Pressable>
     </View>:null}
     <View style={{paddingHorizontal:spacing.md,paddingTop:8,paddingBottom:(kb>0?10:insets.bottom+10)}}>
       <Glass>
@@ -213,9 +269,8 @@ export default function Conversa(){
         {row(<CornerUpLeft size={21} color={theme.text}/>,'Responder',()=>{ if(selected) setReplyTo(selected); setModal(null); })}
         {selected?.text?row(<Copy size={21} color={theme.text}/>,'Copiar texto',async()=>{
           setModal(null); await Share.share({message:selected.text}).catch(()=>{}); }):null}
-        {selected?.mine?row(<Trash2 size={21} color={theme.danger}/>,'Apagar mensagem',async()=>{
-          setModal(null); if(!id||!selected) return;
-          await run(async()=>{ await deleteMessage(id,selected.id); return 'Mensagem apagada.'; }); },true):null}
+        {selected?.mine?row(<Trash2 size={21} color={theme.danger}/>,'Apagar mensagem',
+          ()=>setModal('confirmDelete'),true,'Apaga para você e para a outra pessoa'):null}
       </View>
       :modal==='plus'?<View>
         <Text style={{color:theme.text,fontWeight:'800',fontSize:18,paddingBottom:6}}>Enviar</Text>
@@ -245,6 +300,8 @@ export default function Conversa(){
           {row(mutedConv?<Volume2 size={21} color={theme.text}/>:<VolumeX size={21} color={theme.text}/>,
             mutedConv?'Dessilenciar conversa':'Silenciar conversa',async()=>{ setModal(null); if(!id) return;
               await run(async()=>(await toggleMuteConversation(id))?'Conversa silenciada.':'Conversa dessilenciada.'); })}
+          {row(<Palette size={21} color={theme.text}/>,'Fundo da conversa',()=>setModal('background'),
+            false,'Só você vê, nesta conversa')}
         </View>
       </View>
       :modal==='confirmBlock'&&conv?<View style={{gap:12}}>
@@ -257,10 +314,65 @@ export default function Conversa(){
         <Pressable onPress={()=>setModal('options')} style={{alignItems:'center',paddingVertical:6}}>
           <Text style={{color:theme.muted,fontWeight:'600'}}>Voltar</Text></Pressable>
       </View>
+      :modal==='background'?<View style={{gap:14}}>
+        <Text style={{color:theme.text,fontWeight:'800',fontSize:18}}>Fundo da conversa</Text>
+        <Text style={{color:theme.muted,lineHeight:19}}>Só você vê este fundo, nesta conversa.</Text>
+        <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
+          {BG_PRESETS.map(preset=>{ const cs=preset.value?bgColors(preset.value):[];
+            const selected=(bg??null)===preset.value;
+            return <Pressable key={preset.label} onPress={()=>applyBackground(preset.value)}
+              accessibilityLabel={`Fundo ${preset.label}`} accessibilityState={{selected}}
+              style={{width:64,alignItems:'center',gap:6}}>
+              <View style={{width:52,height:52,borderRadius:16,overflow:'hidden',
+                backgroundColor:cs[cs.length-1]??theme.bg,
+                borderWidth:selected?2:1,borderColor:selected?theme.text:theme.border,
+                alignItems:'center',justifyContent:'center'}}>
+                {cs.length>1?<View style={{position:'absolute',top:0,left:0,right:0,height:26,
+                  backgroundColor:cs[0],opacity:0.75}}/>:null}
+                {selected?<Check size={20} color={preset.value&&isDarkBg(preset.value)?'#FFFFFF':'#0F1419'}/>:null}
+              </View>
+              <Text numberOfLines={1} style={{color:theme.muted,fontSize:11.5}}>{preset.label}</Text>
+            </Pressable>; })}
+        </View>
+        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13}}>Cor personalizada</Text>
+        <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
+          {BG_COLORS.map(color=>{ const selected=bg===color;
+            return <Pressable key={color} onPress={()=>applyBackground(color)}
+              accessibilityLabel={`Fundo ${color}`} accessibilityState={{selected}}
+              style={{width:40,height:40,borderRadius:999,backgroundColor:color,
+                borderWidth:selected?2:1,borderColor:selected?theme.text:theme.border,
+                alignItems:'center',justifyContent:'center'}}>
+              {selected?<Check size={17} color={isDarkBg(color)?'#FFFFFF':'#0F1419'}/>:null}
+            </Pressable>; })}
+        </View>
+        {bg?row(<Palette size={21} color={theme.text}/>,'Voltar ao padrão',()=>applyBackground(null)):null}
+        <Pressable onPress={()=>setModal(null)}
+          style={{backgroundColor:theme.publish,borderRadius:radius.pill,height:48,
+            alignItems:'center',justifyContent:'center'}}>
+          <Text style={{color:theme.publishText,fontWeight:'700',fontSize:15}}>Pronto</Text></Pressable>
+      </View>
+      :modal==='confirmDelete'&&selected?.mine?<View style={{gap:12}}>
+        <Text style={{color:theme.text,fontWeight:'800',fontSize:18}}>Apagar mensagem?</Text>
+        <Text style={{color:theme.muted,lineHeight:20}}>
+          Apaga para você{conv?` e para @${conv.user.username}`:' e para a outra pessoa'}. Não dá para desfazer.</Text>
+        <Pressable disabled={busy} onPress={async()=>{ const m=selected; setModal(null);
+            if(!id||!m) return;
+            setHiddenIds(prev=>new Set(prev).add(m.id));
+            try{ await deleteMessage(id,m.id); setNotice('Mensagem apagada.'); await refresh(true); }
+            catch(e:any){ setHiddenIds(prev=>{ const next=new Set(prev); next.delete(m.id); return next; });
+              setNotice(e?.message??'Não foi possível apagar agora.'); } }}
+          style={{backgroundColor:theme.danger,borderRadius:radius.pill,height:50,
+            alignItems:'center',justifyContent:'center',opacity:busy?0.6:1}}>
+          <Text style={{color:'#fff',fontWeight:'700',fontSize:15}}>Apagar</Text></Pressable>
+        <Pressable onPress={()=>setModal('message')} style={{alignItems:'center',paddingVertical:6}}>
+          <Text style={{color:theme.muted,fontWeight:'600'}}>Cancelar</Text></Pressable>
+      </View>
       :conv?<View style={{gap:4}}>
         <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>
           Conversa com @{conv.user.username}</Text>
         {row(<UserRound size={21} color={theme.text}/>,'Ver perfil',()=>{ setModal(null); safePushAfterClose(`/perfil/${conv.user.username}`); })}
+        {row(<Palette size={21} color={theme.text}/>,'Fundo da conversa',()=>setModal('background'),
+          false,'Só você vê, nesta conversa')}
         {row(mutedConv?<Volume2 size={21} color={theme.text}/>:<VolumeX size={21} color={theme.text}/>,
           mutedConv?'Dessilenciar conversa':'Silenciar conversa',async()=>{ setModal(null); if(!id) return;
             await run(async()=>(await toggleMuteConversation(id))?'Conversa silenciada.':'Conversa dessilenciada.'); })}

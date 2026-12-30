@@ -12,7 +12,8 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { Avatar, Dropdown, EmptyState, Seals, Sheet } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
 import { safePushAfterClose } from '@/state/nav';
-import { radius, spacing, useTheme } from '@/theme';
+import { numericText, radius, spacing, useTheme } from '@/theme';
+import { OriginalVideoPreview } from '@/components/OriginalVideo';
 import { useKeyboardHeight } from '@/state/keyboard';
 
 const fullDate=(iso?:string)=>{
@@ -67,7 +68,7 @@ export default function PostAberto(){
   const stat=(label:string,count:number,ids:string[])=>(
     <Pressable onPress={()=>setList({title:label,ids})} hitSlop={6}
       style={{flexDirection:'row',gap:4,alignItems:'center'}}>
-      <Text style={{color:theme.text,fontWeight:'800',fontSize:14}}>{count}</Text>
+      <Text style={{color:theme.text,fontWeight:'800',fontSize:14,...numericText}}>{count}</Text>
       <Text style={{color:theme.muted,fontSize:14}}>{label}</Text></Pressable>);
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}><KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} keyboardVerticalOffset={0} style={{flex:1,paddingBottom:Platform.OS==='android'?kb:0}}>
     <ScreenHeader gradientBlur title="Post"/>
@@ -79,7 +80,7 @@ export default function PostAberto(){
         <PostCard post={post} onActionError={setNotice} detail/>
         <View style={{paddingHorizontal:spacing.lg,paddingTop:12,gap:12,paddingBottom:16}}>
           {post.createdAt?<Text style={{color:theme.muted,fontSize:15,lineHeight:20}}>
-            {fullDate(post.createdAt)} · <Text style={{color:theme.text,fontWeight:'700'}}>{post.views}</Text> Visualizações</Text>:null}
+            {fullDate(post.createdAt)} · <Text style={{color:theme.text,fontWeight:'700',...numericText}}>{post.views}</Text> Visualizações</Text>:null}
           <View style={{flexDirection:'row',flexWrap:'wrap',gap:16}}>
             {stat('Curtidas',post.likes,post.likedByIds)}
             {stat('Reposts',post.reposts,post.repostedByIds)}
@@ -97,7 +98,7 @@ export default function PostAberto(){
               {sort==='populares'?'Relevante':'Mais recentes'}</Text>
             <ChevronDown size={16} color={theme.text}/></Pressable>
           <Text style={{color:theme.muted,fontWeight:'600',fontSize:13}}>
-            {replies.length?`${replies.length} ${replies.length===1?'resposta':'respostas'}`:''}</Text>
+            {replies.length?<><Text style={numericText}>{replies.length}</Text>{` ${replies.length===1?'resposta':'respostas'}`}</>:''}</Text>
         </View>
       </View>}
       renderItem={({item})=>{
@@ -109,6 +110,7 @@ export default function PostAberto(){
         </View>; }}
       ListEmptyComponent={<EmptyState title="Sem respostas ainda" body="Seja a primeira pessoa a responder."/>}/>
     {notice?<Text style={{color:theme.muted,paddingHorizontal:spacing.lg,paddingBottom:8}}>{notice}</Text>:null}
+    <View style={{paddingHorizontal:spacing.lg}}><OriginalVideoPreview text={text}/></View>
     {media?<View style={{paddingHorizontal:spacing.lg,paddingBottom:8}}>
       {media.type==='image'
         ?<Image source={{uri:media.uri}} style={{width:120,aspectRatio:1,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/>

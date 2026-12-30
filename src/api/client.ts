@@ -183,7 +183,8 @@ export function normalizePost(raw:any,usersById?:Map<string,any>,meId='',edges?:
     articleBody:str(raw.article?.body),
     articleCover:absUrl(str(raw.article?.cover)),
     location:str(raw.location),
-    visibility:str(raw.visibility) };
+    visibility:str(raw.visibility),
+    originalPostId:str(raw.originalPostId), originalAuthorId:str(raw.originalAuthorId) };
 }
 const isObj=(v:any)=>!!v&&typeof v==='object';
 const objs=(v:any)=>arr(v).filter(isObj);
@@ -276,8 +277,9 @@ export function normalizeState(raw:any):ScorpState{
     followingPosts:posts.filter(p=>followIds.has(p.author.id)||p.author.id===meId),
     followEdges:edges,
     shorts:allPosts.filter(p=>p.videoUrl&&!p.replyToId&&!hidden.has(p.id)&&!(p.author.id!==meId&&isTestAccount(p.author))).map(p=>({id:p.id,author:p.author,caption:p.text,
-      videoUrl:p.videoUrl,posterUrl:p.imageUrl,likes:p.likes,comments:p.comments,reposts:p.reposts,
-      liked:p.liked,reposted:p.reposted,bookmarked:p.bookmarked})),
+      videoUrl:p.videoUrl,posterUrl:p.imageUrl,likes:p.likes,comments:p.comments,reposts:p.reposts,views:p.views,
+      liked:p.liked,reposted:p.reposted,bookmarked:p.bookmarked,
+      originalPostId:p.originalPostId,originalAuthorId:p.originalAuthorId})),
     notifications, conversations,
     suggestedUsers:users.filter(u=>u.id!==meId&&!isTestAccount(u)&&!(edges[meId]??[]).includes(u.id)),
     trends:(()=>{ const fromServer=arr(raw.trends).map((t:any)=>typeof t==='string'?t:String(t?.name??t?.title??t?.tag??'')).filter(Boolean);
@@ -304,6 +306,11 @@ export function normalizeState(raw:any):ScorpState{
     drafts:objs(raw.drafts).filter((d:any)=>!d.deleted).map((d:any)=>({id:String(d.id??''),text:String(d.text??d.content??''),createdAt:str(d.createdAt)})).filter(d=>d.id),
     scheduledPosts:objs(raw.scheduledPosts).filter((d:any)=>!d.deleted).map((d:any)=>({id:String(d.id??''),text:String(d.text??d.content??''),createdAt:str(d.createdAt),scheduledAt:str(d.scheduledAt)})).filter(d=>d.id),
     settings:(raw.settings&&typeof raw.settings==='object')?raw.settings:{},
+    userPreferences:(()=>{ const up=(raw.userPreferences&&typeof raw.userPreferences==='object')?raw.userPreferences:{};
+      const bg=(up.dmBackgrounds&&typeof up.dmBackgrounds==='object')?up.dmBackgrounds:{};
+      const clean:Record<string,string>={};
+      for(const [k,v] of Object.entries(bg)) if(typeof v==='string'&&v) clean[k]=v;
+      return {...up,dmBackgrounds:clean}; })(),
     creatorSubscriptions:arr(raw.creatorSubscriptions), creatorTips:arr(raw.creatorTips),
     creatorPayouts:arr(raw.creatorPayouts), bookmarkFolders:arr(raw.bookmarkFolders),
     recentSearches:arr(raw.recentSearches).map(String).filter(Boolean),
@@ -346,8 +353,8 @@ export const isTestAccount=(u?:{username?:string;name?:string}|null)=>
   !!u&&/(^|[^a-z0-9])(qa|prova|teste|test|smoke|fixture|descart\w*|seed)([^a-z0-9]|$)/i.test(`${u.username??''} ${u.name??''}`)
   ||!!u&&/^(qa|prova|teste|test|smoke|fixture|descart)/i.test(u.username??'');
 /** Post vazio (sem texto, mídia, enquete, citação ou artigo): fora das listas. */
-export const isEmptyPost=(p?:{text?:string;media?:unknown[];videoUrl?:string;poll?:unknown;quotePostId?:string;isArticle?:boolean}|null)=>
-  !p||(!p.text?.trim()&&!(p.media??[]).length&&!p.videoUrl&&!p.poll&&!p.quotePostId&&!p.isArticle);
+export const isEmptyPost=(p?:{text?:string;media?:unknown[];videoUrl?:string;poll?:unknown;quotePostId?:string;isArticle?:boolean;originalPostId?:string}|null)=>
+  !p||(!p.text?.trim()&&!(p.media??[]).length&&!p.videoUrl&&!p.poll&&!p.quotePostId&&!p.isArticle&&!p.originalPostId);
 export const rawState=()=>lastRawState;
 export const myId=()=>String(lastRawState?.me?.id??lastRawState?.currentUserId??'');
 export async function fetchState():Promise<ScorpState>{
@@ -516,12 +523,47 @@ export async function reactMessage(conversationId:string,messageId:string,emoji:
     return {...m,reactions:had?cur:[...cur,{userId:me,emoji}]}; });
   await syncCollections({conversations:[{...raw,messages}]});
 }
-/** Apagar a própria mensagem (fica "Mensagem apagada" para os dois). */
+/**
+ * Apagar a própria mensagem p/ os dois (API v41):
+ * DELETE /api/dm/messages {conversationId,messageId} — só o
+ * remetente apaga; o servidor recusa mensagem alheia.
+ */
 export async function deleteMessage(conversationId:string,messageId:string){
-  const me=myId(); const raw=rawConversation(conversationId);
-  const messages=arr(raw.messages).map((m:any)=>String(m.id)===messageId&&String(m.senderId)===me
-    ?{...m,text:'',mediaUrl:undefined,mediaType:undefined,reactions:[],deleted:true}:m);
-  await syncCollections({conversations:[{...raw,messages}]});
+  bumpMutation(); // refresh iniciado antes nao traz a mensagem de volta
+  const res:any=await apiFetch('/api/dm/messages',
+    {method:'DELETE',body:JSON.stringify({conversationId,messageId})});
+  noteBase(res);
+  // tira do estado cru já: sync posterior não ressuscita a mensagem
+  if(lastRawState) lastRawState={...lastRawState,
+    conversations:arr(lastRawState.conversations).map((c:any)=>String(c.id)===conversationId
+      ?{...c,messages:arr(c.messages).filter((m:any)=>String(m.id)!==messageId)}:c)};
+  bumpMutation();
+  return res;
+}
+/**
+ * Fundo da DM desta conversa (só p/ mim): persiste em
+ * userPreferences.dmBackgrounds[conversationId] via /api/sync,
+ * com cópia no AsyncStorage como reserva local. value=null volta
+ * ao padrão (null no mapa avisa o servidor p/ limpar a chave).
+ */
+const DM_BG_KEY='scorp.dmBackgrounds';
+export async function loadLocalDmBackgrounds():Promise<Record<string,string>>{
+  try{ const raw=await AsyncStorage.getItem(DM_BG_KEY);
+    const v=raw?JSON.parse(raw):null;
+    if(!v||typeof v!=='object') return {};
+    const out:Record<string,string>={};
+    for(const [k,val] of Object.entries(v)) if(typeof val==='string'&&val) out[k]=val;
+    return out; }catch{ return {}; }
+}
+export async function saveDmBackground(conversationId:string,value:string|null){
+  const local=await loadLocalDmBackgrounds();
+  if(value) local[conversationId]=value; else delete local[conversationId];
+  AsyncStorage.setItem(DM_BG_KEY,JSON.stringify(local)).catch(()=>{});
+  if(!lastRawState) await fetchState();
+  const up=(lastRawState?.userPreferences&&typeof lastRawState.userPreferences==='object')
+    ?lastRawState.userPreferences:{};
+  const dmBackgrounds={...(up.dmBackgrounds??{}),[conversationId]:value};
+  await syncCollections({userPreferences:{...up,dmBackgrounds}});
 }
 /** Silenciar/dessilenciar as notificações desta conversa (só para mim). */
 export async function toggleMuteConversation(conversationId:string):Promise<boolean>{
@@ -728,7 +770,7 @@ export async function setLiveStudio(patch:Record<string,any>){
   // espalhar o mapa cru aqui corrompia o formato.
   await syncCollections({liveStudio:patch});
 }
-export const postShareUrl=(id:string)=>`https://scorp-teste.pages.dev/#post/${id}`;
+export const postShareUrl=(id:string)=>`https://scorpx.pages.dev/#post/${id}`;
 
 export const dislikePost=(id:string)=>toggleInPost(id,'dislike','dislikedByUserIds','dislikedByMe','dislikesCount');
 /** Votar na enquete (mesmo formato do site: poll.options[].voterIds/votes). */

@@ -6,12 +6,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { safeBack } from '@/state/nav';
 import { BarChart3, CalendarClock, Check, Clapperboard, Code2, FileText, Globe, ImagePlus, Lock, MapPin, Megaphone, MoreHorizontal, Smile, Users, X, Zap } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Avatar, Dropdown, Sheet } from '@/components/ui';
+import { Avatar, Dropdown, OptionDivider, Sheet } from '@/components/ui';
 import { FeedVideo } from '@/components/FeedVideo';
 import { createPost, deleteDraft, saveDraft, uploadMedia } from '@/api/client';
 import type { PostMedia } from '@/api/types';
 import { useAppState } from '@/state/AppState';
-import { radius, spacing, useTheme } from '@/theme';
+import { numericText, radius, spacing, useTheme } from '@/theme';
+import { OriginalVideoPreview } from '@/components/OriginalVideo';
 
 interface Picked { uri:string; type:'image'|'video'; mimeType:string; fileName:string; gif?:boolean; }
 export default function Compor(){
@@ -96,6 +97,7 @@ export default function Compor(){
       <TextInput value={text} onChangeText={setText} placeholder="O que está acontecendo?" placeholderTextColor={theme.muted}
         multiline autoFocus={!params.acao} maxLength={limit} style={{flex:1,color:theme.text,fontSize:17,lineHeight:22,minHeight:96,textAlignVertical:'top'}}/>
     </View>
+    <View style={{marginHorizontal:spacing.lg}}><OriginalVideoPreview text={text}/></View>
     {quoted?<View style={{marginHorizontal:spacing.lg,marginTop:12,backgroundColor:theme.surface,borderRadius:16,padding:16,gap:4}}>
       <Text style={{color:theme.muted,fontSize:13,fontWeight:'700'}}>Citando @{quoted.author.username}</Text>
       <Text style={{color:theme.text,lineHeight:20}} numberOfLines={3}>{quoted.text}</Text></View>:null}
@@ -174,7 +176,7 @@ export default function Compor(){
         <MoreHorizontal size={20} color={theme.muted}/></Pressable>
       <Pressable onPress={()=>setAudOpen(true)} hitSlop={8} accessibilityLabel="Quem pode ver">
         {audience==='everyone'?<Globe size={20} color={theme.muted}/>:<Lock size={20} color={theme.text}/>}</Pressable>
-      <Text style={{flex:1,color:theme.faint,textAlign:'right',fontSize:13}}>{text.length}/{limit}</Text>
+      <Text style={{flex:1,color:theme.faint,textAlign:'right',fontSize:13,...numericText}}>{text.length}/{limit}</Text>
       <Pressable onPress={publish} disabled={!canPost} accessibilityLabel="Postar"
         style={{backgroundColor:canPost?theme.publish:(theme.dark?'#3A3F44':theme.surfaceMuted),
           borderRadius:radius.pill,height:32,paddingHorizontal:16,alignItems:'center',justifyContent:'center'}}>
@@ -188,14 +190,14 @@ export default function Compor(){
       </View>
     <View style={{paddingHorizontal:spacing.xl,paddingTop:16,gap:12}}>
       <View style={{gap:4}}>
-        {(['Parceria paga','Feito com IA'] as const).map(d=><Pressable key={d}
+        {(['Parceria paga','Feito com IA'] as const).map(d=><React.Fragment key={d}><Pressable
           onPress={()=>toggleDisclosure(d)} accessibilityLabel={d}
-          style={{flexDirection:'row',alignItems:'center',gap:14,minHeight:44}}>
+          style={{flexDirection:'row',alignItems:'center',gap:14,minHeight:44,paddingVertical:15}}>
           {d==='Parceria paga'?<Megaphone size={19} color={theme.text}/>:<Zap size={19} color={theme.text}/>}
           <Text style={{color:theme.text,fontSize:15,flex:1,
             fontWeight:d==='Parceria paga'?'900':'600'}}>{d}</Text>
           {disclosure.includes(d)?<Check size={17} color={theme.text}/>:null}
-        </Pressable>)}
+        </Pressable><OptionDivider/></React.Fragment>)}
       </View>
       <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
         <Text style={{color:theme.muted,fontWeight:'600',fontSize:13,paddingVertical:8}}>

@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
 import { absUrl, createRoom, fetchRooms } from '@/api/client';
 import { safePushAfterClose } from '@/state/nav';
 import type { Room } from '@/api/types';
-import { Avatar, EmptyState, SealIcon, Seals, Sheet, isEmpresaRoom } from '@/components/ui';
+import { Avatar, EmptyState, OptionDivider, SealIcon, Seals, Sheet, isEmpresaRoom } from '@/components/ui';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -72,11 +72,11 @@ export default function Mensagens(){
       <Text style={{color:tab===key?theme.publishText:theme.muted,fontWeight:'700',fontSize:14}}>{label}</Text>
     </Pressable>);
   const menuRow=(icon:React.ReactNode,label:string,sub:string,fn:()=>void)=>(
-    <Pressable onPress={fn} style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,paddingVertical:13,opacity:pressed?0.6:1})}>
+    <><Pressable onPress={fn} style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,paddingVertical:15,opacity:pressed?0.6:1})}>
       <View style={{width:44,height:44,borderRadius:999,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>{icon}</View>
       <View style={{flex:1}}><Text style={{color:theme.text,fontWeight:'700',fontSize:15.5}}>{label}</Text>
         <Text style={{color:theme.muted,fontSize:13,paddingTop:2}}>{sub}</Text></View>
-    </Pressable>);
+    </Pressable><OptionDivider/></>);
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:spacing.lg,height:56}}>
       <Avatar user={state.me} size={32} onPress={()=>router.push('/menu' as any)}/>

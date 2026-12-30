@@ -10,7 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isEmptyPost, reportPost, setProfileSticker, startConversation, toggleBlockUser, toggleFollow, toggleMuteUser, updateProfile, uploadMedia } from '@/api/client';
 import type { Post, User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
-import { radius, spacing, useTheme } from '@/theme';
+import { numericText, radius, spacing, useTheme } from '@/theme';
 import { Avatar, ConfirmSheet, Dropdown, EmptyState, Logo, PremiumLogo, SealIcon, Seals, Sheet, SkeletonPosts, sealKind, sealTag } from './ui';
 import { PostCard } from './PostCard';
 import { MediaFullscreen } from './MediaFullscreen';
@@ -300,7 +300,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
                 params:{username:handle,tab}}); }}
             style={({pressed})=>({minHeight:40,justifyContent:'center',
               paddingHorizontal:8,marginHorizontal:-8,opacity:pressed?0.55:1})}>
-            <Text style={{color:theme.muted,fontSize:14}}><Text style={{color:theme.text,fontWeight:'800',fontSize:14}}>{count}</Text> {label}</Text>
+            <Text style={{color:theme.muted,fontSize:14}}><Text style={{color:theme.text,fontWeight:'800',fontSize:14,...numericText}}>{count}</Text> {label}</Text>
           </Pressable>))}
       </View>
       {isMe?<View style={{flexDirection:'row',paddingTop:2}}>
@@ -608,7 +608,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       {label:'Enviar via Bate-papo',icon:<MessageCircle size={18} color={theme.text}/>,
         onPress:()=>doMessage()},
       {label:`Compartilhar @${user.username}`,icon:<ShareIcon size={18} color={theme.text}/>,
-        onPress:()=>{ Share.share({message:`https://scorp-teste.pages.dev/#profile/${user.username}`})
+        onPress:()=>{ Share.share({message:`https://scorpx.pages.dev/#profile/${user.username}`})
           .catch(()=>{}); setMsg('Link do perfil pronto para compartilhar.'); }},
       {label:`Silenciar @${user.username}`,icon:<VolumeX size={18} color={theme.text}/>,
         onPress:()=>{ toggleMuteUser(user.id)

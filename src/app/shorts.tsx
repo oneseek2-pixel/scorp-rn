@@ -14,14 +14,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   useAnimatedStyle, useSharedValue, withSpring,
 } from 'react-native-reanimated';
-import { Avatar, EmptyState, GlassSheetSurface, Seals, useModalMounted } from '@/components/ui';
+import { Avatar, EmptyState, GlassSheetSurface, OptionDivider, Seals, useModalMounted } from '@/components/ui';
 import { ShareSheet } from '@/components/ShareSheet';
 import { createPost, likePost, postShareUrl, repostPost, toggleFollow } from '@/api/client';
 import { ScorpVideoPlayer } from '@/components/ScorpVideoPlayer';
 import { LikeHeartIcon, useBigHeart, useLikePop } from '@/components/LikeHeart';
 import { useAppState } from '@/state/AppState';
 import type { ShortVideo } from '@/api/types';
-import { spacing, useTheme } from '@/theme';
+import { numericText, spacing, useTheme } from '@/theme';
+import { stripScorpVideoLink } from '@/api/scorpLink';
+import { OriginalVideoPreview } from '@/components/OriginalVideo';
 
 /**
  * Só vídeos curtos, igual ao site: fullscreen de verdade sem borda
@@ -134,7 +136,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
       </View>
       <Text numberOfLines={1} style={{ color: '#fff', fontSize: 11.5, fontWeight: '700',
         textShadowColor: 'rgba(0,0,0,0.65)', textShadowOffset: { width: 0, height: 1 },
-        textShadowRadius: 3 }}>{label}</Text>
+        textShadowRadius: 3, ...(/^[0-9]/.test(label) ? numericText : {}) }}>{label}</Text>
     </Pressable>
   );
 
@@ -202,12 +204,12 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
               </Pressable>
             : null}
         </View>
-        {item?.caption
+        {(item?.originalPostId ? stripScorpVideoLink(item.caption ?? '') : item?.caption)
           ? <View style={{ gap: 2 }}>
               <Text style={{ color: '#fff', fontSize: 15, lineHeight: 20,
                   textShadowColor: 'rgba(0,0,0,0.65)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 }}
-                  numberOfLines={captionOpen ? undefined : 2}>{item.caption}</Text>
-              {item.caption.length > 90
+                  numberOfLines={captionOpen ? undefined : 2}>{item.originalPostId ? stripScorpVideoLink(item.caption ?? '') : item.caption}</Text>
+              {(item.caption ?? '').length > 90
                 ? <Pressable onPress={() => setCaptionOpen(!captionOpen)} hitSlop={8}
                     accessibilityRole="button"
                     accessibilityLabel={captionOpen ? 'Mostrar menos' : 'Mostrar mais'}
@@ -363,10 +365,6 @@ export default function Shorts() {
           borderRadius: 999, padding: 8 }}>
         <X size={22} color={shorts.length ? '#fff' : theme.text} />
       </Pressable>
-      <Text style={{ position: 'absolute', top: insets.top + 18, left: 64,
-        color: shorts.length ? '#fff' : theme.text, fontWeight: '700', fontSize: 17 }}>
-        Vídeos curtos
-      </Text>
       {shorts.length ? <Pressable hitSlop={10} accessibilityLabel="Opções do vídeo"
         onPress={() => { setCommentsFor(null); setShareFor(null);
           setOptionsFor(shorts[Math.min(index, shorts.length - 1)] ?? null); }}
@@ -405,13 +403,13 @@ export default function Shorts() {
             <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
               <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
                 <MessageCircle size={16} color={theme.muted} />
-                <Text style={{ color: theme.muted, fontSize: 13 }}>{num(commentsFor.comments) || ''}</Text></View>
+                <Text style={{ color: theme.muted, fontSize: 13, ...numericText }}>{num(commentsFor.comments) || ''}</Text></View>
               <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
                 <Repeat2 size={17} color={theme.muted} />
-                <Text style={{ color: theme.muted, fontSize: 13 }}>{num(commentsFor.reposts) || ''}</Text></View>
+                <Text style={{ color: theme.muted, fontSize: 13, ...numericText }}>{num(commentsFor.reposts) || ''}</Text></View>
               <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
                 <Heart size={16} color={theme.muted} />
-                <Text style={{ color: theme.muted, fontSize: 13 }}>{num(commentsFor.likes) || ''}</Text></View>
+                <Text style={{ color: theme.muted, fontSize: 13, ...numericText }}>{num(commentsFor.likes) || ''}</Text></View>
             </View>
           </View> : null}
           {replies.length === 0
@@ -442,6 +440,7 @@ export default function Shorts() {
                 </View>
               ))}
           {notice ? <Text style={{ color: theme.muted, lineHeight: 19 }}>{notice}</Text> : null}
+          <OriginalVideoPreview text={reply} />
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <Avatar user={state.me ?? null} size={40} />
             <TextInput value={reply} onChangeText={setReply} placeholder="Responder…"
@@ -483,18 +482,19 @@ export default function Shorts() {
           {optionsFor?.author?.username ? <Pressable
             onPress={() => { const u = optionsFor.author.username; setOptionsFor(null);
               safePushAfterClose(`/perfil/${encodeURIComponent(u)}`); }}
-            style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+            style={({ pressed }) => ({ minHeight: 48, paddingVertical: 15, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
             <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15.5 }}>
               Ver perfil de @{optionsFor.author.username}</Text></Pressable> : null}
+          {optionsFor?.author?.username ? <OptionDivider /> : null}
           {optionsFor?.id ? <Pressable
             onPress={() => { const id = optionsFor.id; setOptionsFor(null);
               safePushAfterClose(`/post/${encodeURIComponent(id)}`); }}
-            style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+            style={({ pressed }) => ({ minHeight: 48, paddingVertical: 15, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
             <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15.5 }}>Abrir post completo</Text>
           </Pressable> : null}
           {optionsFor ? <Pressable
             onPress={() => { const it = optionsFor; setOptionsFor(null); setShareFor(it); }}
-            style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+            style={({ pressed }) => ({ minHeight: 48, paddingVertical: 15, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
             <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15.5 }}>Compartilhar vídeo</Text>
           </Pressable> : null}
         </View>

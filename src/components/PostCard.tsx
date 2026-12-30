@@ -8,9 +8,11 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { bookmarkPost, isEmptyPost, boostPost, deletePost, dislikePost, hidePost, likePost, postShareUrl, reportPost, repostPost, toggleBlockUser, toggleFollow, toggleMuteUser, togglePinPost, votePoll } from '@/api/client';
 import type { Post } from '@/api/types';
-import { HEART_PINK, spacing, useTheme } from '@/theme';
+import { HEART_PINK, numericText, spacing, useTheme } from '@/theme';
+import { parseScorpVideoLink, stripScorpVideoLink } from '@/api/scorpLink';
+import { OriginalVideoChip } from './OriginalVideo';
 import { LikeHeartIcon, useLikePop } from './LikeHeart';
-import { Avatar, ConfirmSheet, GlassSheetSurface, Seals, useModalMounted } from './ui';
+import { Avatar, ConfirmSheet, GlassSheetSurface, Logo, OptionDivider, Seals, useModalMounted } from './ui';
 import { ShareSheet } from './ShareSheet';
 import { safePush as navPush, safePushAfterClose } from '@/state/nav';
 import { FeedVideo } from './FeedVideo';
@@ -124,6 +126,10 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
   const repostBox=useAnimatedStyle(()=>({opacity:x.value<-8?Math.min(1,-x.value/56):0}));
   const doSave=()=>once('save',async()=>{ if(!post?.id) return; const next=!saved; setSaved(next);
     try{ await bookmarkPost(post.id); }catch(e:any){ setSaved(!next); notify(typeof e?.message==='string'?e.message:'Não foi possível salvar agora.'); } });
+  const scorpLink=parseScorpVideoLink(post?.text??'');
+  const originalId=post?.originalPostId??scorpLink?.id;
+  const original=originalId&&originalId!==post?.id
+    ?(state.allPosts??[]).find(x=>x?.id===originalId&&x?.videoUrl):undefined;
   const openPost=()=>{ if(post?.id) safePush(`/post/${encodeURIComponent(post.id)}`); };
   const openProfile=()=>{ if(post?.author?.username) safePush(`/perfil/${encodeURIComponent(post.author.username)}`); };
   // Largura fixa reservada por contador e altura fixa da barra: curtir,
@@ -134,7 +140,7 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
         ...(fixed?{width:40,justifyContent:'flex-end'}:{flex:1})}}>
       <View style={{width:20,height:22,alignItems:'center',justifyContent:'center'}}>{icon}</View>
       {count!==null?<Text numberOfLines={1}
-        style={{color:theme.muted,fontSize:13,width:32,fontVariant:['tabular-nums']}}>{fmt(count)}</Text>:null}
+        style={{color:theme.muted,fontSize:13,width:32,...numericText}}>{fmt(count)}</Text>:null}
     </Pressable>);
   if(isEmptyPost(post)) return null; // post vazio fora, sem buraco na lista
   return <View style={{backgroundColor:theme.bg,borderBottomWidth:1,borderBottomColor:theme.border}}>
@@ -180,7 +186,8 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
               Você foi convidado para este collab — responda em Notificações.</Text>:null}
           {isArticle(post)?<View style={{marginTop:10}}><ArticleCard post={post}/></View>:null}
           {!isArticle(post)?<>{(()=>{ const vl=!post.videoUrl?videoLinkOf(post.text??''):null;
-            const shownText=vl?(post.text??'').replace(vl.url,'').replace(/\n{3,}/g,'\n\n').trim():(post.text??'');
+            const baseText=(original||post.originalPostId)?stripScorpVideoLink(post.text??''):(post.text??'');
+            const shownText=vl?baseText.replace(vl.url,'').replace(/\n{3,}/g,'\n\n').trim():baseText;
             return <>
           {shownText&&shownText.includes('```')?<View style={{gap:8}}>{shownText.split('```').map((seg,i)=>
             i%2===1
@@ -223,6 +230,9 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
                 </Pressable>))}
             </View>:null}
           {!isArticle(post)&&post.videoUrl?<FeedVideo url={post.videoUrl} poster={post.imageUrl} postId={post.id} autoMount={detail}/>:null}
+          {!isArticle(post)&&!post.videoUrl&&original?.videoUrl
+            ?<FeedVideo url={original.videoUrl} poster={original.imageUrl} postId={original.id} autoMount={detail}/>:null}
+          {!isArticle(post)&&original?<OriginalVideoChip original={original}/>:null}
           {post.poll?<View style={{gap:8,marginTop:12}}>
             {(post.poll.options??[]).map(o=>{ const total=(post.poll!.options??[]).reduce((a,x)=>a+num(x?.votes),0);
               const pct=total?Math.round(num(o.votes)/total*100):0; const mine=voted===o.id;
@@ -235,9 +245,9 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
                 {voted?<View style={{position:'absolute',left:0,top:0,bottom:0,width:`${pct}%`,backgroundColor:theme.surfaceMuted}}/>:null}
                 <View style={{flexDirection:'row',justifyContent:'space-between'}}>
                   <Text style={{color:theme.text,fontSize:15,fontWeight:mine?'800':'700'}}>{o.text}</Text>
-                  {voted?<Text style={{color:theme.text,fontSize:15,fontWeight:'700'}}>{pct}%</Text>:null}
+                  {voted?<Text style={{color:theme.text,fontSize:15,fontWeight:'700',...numericText}}>{pct}%</Text>:null}
                 </View></Pressable>; })}
-            <Text style={{color:theme.muted,fontSize:15}}>{(post.poll.options??[]).reduce((a,x)=>a+num(x?.votes),0)} votos</Text>
+            <Text style={{color:theme.muted,fontSize:15}}><Text style={numericText}>{(post.poll.options??[]).reduce((a,x)=>a+num(x?.votes),0)}</Text> votos</Text>
           </View>:null}
           {post.quotePostId?(()=>{ const q=(state.allPosts??[]).find(x=>x?.id===post.quotePostId);
             if(!q) return <View style={{backgroundColor:theme.surface,borderRadius:16,padding:16,marginTop:12}}>
@@ -273,6 +283,11 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
               {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>{ setLightbox(null); setModal(null); setShareOpen(true); },'Compartilhar',true)}
             </>}
           </View>:null}
+          {/* print do post leva a marca: logo + domínio, discreto */}
+          <View style={{flexDirection:'row',alignItems:'center',gap:5,paddingTop:2,paddingBottom:2}}>
+            <Logo size={12} color={theme.faint}/>
+            <Text style={{color:theme.faint,fontSize:11,letterSpacing:0.3}}>scorpx.pages.dev</Text>
+          </View>
         </View>
       </Animated.View>
     </GestureDetector>
@@ -323,14 +338,16 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
       </View>
       :modal==='repost'?<View style={{gap:4}}>
         <Pressable onPress={()=>{ setModal(null); doRepost().catch(()=>{}); }}
-          style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:14}}>
+          style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:15}}>
           <Repeat2 size={21} color={theme.text}/>
           <Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>{reposted?'Desfazer repost':'Repostar'}</Text></Pressable>
+        <OptionDivider/>
         <Pressable onPress={()=>{ setModal(null);
             if(post?.id) safePushAfterClose(`/compor?quote=${encodeURIComponent(post.id)}`); }}
-          style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:14}}>
+          style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:15}}>
           <Quote size={21} color={theme.text}/>
           <Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>Citar post</Text></Pressable>
+        <OptionDivider/>
       </View>
       :modal==='confirm'&&confirm?<View style={{gap:12}}>
         <Text style={{color:theme.text,fontWeight:'700',fontSize:19,lineHeight:25}}>{confirm.title}</Text>
@@ -364,10 +381,11 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
     <MediaFullscreen uri={modal||shareOpen?null:lightbox} user={post.author??null} post={post} onClose={()=>setLightbox(null)}/>
   </View>;
   function opt(icon:React.ReactNode,label:string,fn:()=>Promise<string>,danger=false){
-    return <Pressable key={label} onPress={async()=>{ setModal(null);
+    return <React.Fragment key={label}><Pressable onPress={async()=>{ setModal(null);
         try{ const m=await fn(); if(m) notify(m); safeRefresh(); }
         catch(e:any){ notify(typeof e?.message==='string'?e.message:'Não foi possível agora.'); } }}
-      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,minHeight:44,paddingVertical:10,opacity:pressed?0.6:1})}>
-      {icon}<Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text></Pressable>;
+      style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,minHeight:44,paddingVertical:15,opacity:pressed?0.6:1})}>
+      {icon}<Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text></Pressable>
+      <OptionDivider/></React.Fragment>;
   }
 }

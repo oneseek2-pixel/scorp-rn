@@ -10,6 +10,7 @@ import type { Post, User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
 import { Avatar, Seals, useModalMounted } from './ui';
 import { safePushAfterClose } from '@/state/nav';
+import { numericText } from '@/theme';
 
 /**
  * Foto em tela cheia sem borda, autor/legenda embaixo à esquerda e
@@ -110,7 +111,7 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
       </View>
       <Text numberOfLines={1} style={{ color: '#fff', fontSize: 11.5, fontWeight: '700',
         textShadowColor: 'rgba(0,0,0,0.65)', textShadowOffset: { width: 0, height: 1 },
-        textShadowRadius: 3 }}>{label}</Text>
+        textShadowRadius: 3, ...(/^[0-9]/.test(label) ? numericText : {}) }}>{label}</Text>
     </Pressable>
   );
   const text = caption ?? post?.text;

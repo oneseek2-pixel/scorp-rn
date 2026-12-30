@@ -43,7 +43,7 @@ export default function Ads() {
   const [cta, setCta] = useState('Saiba mais');
   const { state } = useAppState();
   const profileUrl = state.me?.username
-    ? `https://scorp-teste.pages.dev/#profile/${state.me.username}` : '';
+    ? `https://scorpx.pages.dev/#profile/${state.me.username}` : '';
   const destUrl = dest === 'perfil' ? profileUrl : url.trim();
   // Campanhas (vídeo A 2:56-3:04): busca + Filtros com badge, período
   // em pill e 3 cartões de métrica com números reais da conta.
