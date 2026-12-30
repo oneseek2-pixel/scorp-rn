@@ -95,10 +95,10 @@ export default function Buscar(){
       {(query?QTABS:CATS).map(c=>{ const active=(query?qtab:cat)===c; return <Pressable key={c}
         onPress={()=>query?setQtab(c):setCat(c)} accessibilityRole="tab" accessibilityState={{selected:active}}
         style={{height:48,justifyContent:'center',paddingHorizontal:16}}>
-        <View style={{height:48,justifyContent:'center',borderBottomWidth:4,borderRadius:2,
-          borderBottomColor:active?theme.text:'transparent'}}>
         <Text style={{color:active?theme.text:theme.muted,fontWeight:active?'800':'500',fontSize:15}}>{c}</Text>
-        </View>
+        {/* Tab Indicator do Italo: 50%/1px centrado, sem o traco 4px antigo */}
+        <View style={{position:'absolute',bottom:0,left:'25%',width:'50%',height:1,
+          backgroundColor:active?theme.text:'transparent'}}/>
       </Pressable>; })}
     </ScrollView>
     {!query&&!state.me?.premium?<View style={{paddingHorizontal:spacing.lg,paddingTop:12}}>

@@ -317,8 +317,7 @@ export default function Ads() {
               <View style={{ flexDirection: 'row', gap: 24 }}>
                 <View style={{ alignItems: 'center' }}>
                   <Text style={{ color: theme.text, fontWeight: '800', fontSize: 14 }}>Para você</Text>
-                  <View style={{ marginTop: 8, width: '100%', minWidth: 28, height: 4,
-                    borderRadius: 2, backgroundColor: theme.text }} />
+                  <View style={{ marginTop: 11, width: '50%', height: 1, backgroundColor: theme.text }} />
                 </View>
                 <Text style={{ color: theme.muted, fontSize: 14 }}>Seguindo</Text>
               </View>

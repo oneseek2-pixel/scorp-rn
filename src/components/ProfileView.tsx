@@ -346,19 +346,19 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         </Pressable>
       </View>:null}
       {/* Categorias primárias distribuídas na largura (Posts/Respostas/
-          Reposts/Mídia, traço 4px); secundárias em chips menores abaixo. */}
+          Reposts/Mídia, Tab Indicator 50%/1px do Italo); secundárias em chips menores abaixo. */}
       <View style={{flexDirection:'row',alignSelf:'stretch',marginHorizontal:-spacing.lg,borderBottomWidth:1,borderBottomColor:theme.border}}>
         {CATS.slice(0,4).map(c=>{ const active=cat===c;
           return <Pressable key={c} accessibilityRole="tab" accessibilityLabel={c} accessibilityState={{selected:active}}
             onPress={()=>c==='Posts'&&cat==='Posts'?setSortOpen(true):setCat(c)}
             style={({pressed})=>({flex:1,paddingTop:14,alignItems:'center',opacity:pressed?0.6:1})}>
-            <View style={{alignItems:'center'}}>
+            <View style={{alignItems:'center',width:'100%'}}>
               <View style={{flexDirection:'row',alignItems:'center',gap:3}}>
                 <Text numberOfLines={1} style={{color:active?theme.text:theme.muted,
                   fontSize:15,fontWeight:active?'800':'500'}}>{c}</Text>
                 {c==='Posts'?<ChevronDown size={14} color={active?theme.text:theme.muted}/>:null}
               </View>
-              <View style={{marginTop:12,width:'100%',minWidth:28,height:4,borderRadius:2,
+              <View style={{marginTop:15,width:'50%',height:1,
                 backgroundColor:active?theme.text:'transparent'}}/>
             </View>
           </Pressable>; })}
