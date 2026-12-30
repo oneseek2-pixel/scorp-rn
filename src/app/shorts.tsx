@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   useAnimatedStyle, useSharedValue, withSpring,
 } from 'react-native-reanimated';
-import { Avatar, EmptyState, GlassSheetSurface, OptionDivider, Seals, useModalMounted } from '@/components/ui';
+import { Avatar, EmptyState, GlassSheetSurface, Seals, useModalMounted } from '@/components/ui';
 import { ShareSheet } from '@/components/ShareSheet';
 import { createPost, likePost, postShareUrl, repostPost, toggleFollow } from '@/api/client';
 import { ScorpVideoPlayer } from '@/components/ScorpVideoPlayer';
@@ -485,7 +485,6 @@ export default function Shorts() {
             style={({ pressed }) => ({ minHeight: 48, paddingVertical: 15, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
             <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15.5 }}>
               Ver perfil de @{optionsFor.author.username}</Text></Pressable> : null}
-          {optionsFor?.author?.username ? <OptionDivider /> : null}
           {optionsFor?.id ? <Pressable
             onPress={() => { const id = optionsFor.id; setOptionsFor(null);
               safePushAfterClose(`/post/${encodeURIComponent(id)}`); }}

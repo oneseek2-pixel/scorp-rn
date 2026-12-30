@@ -8,7 +8,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { absUrl, fetchRoom, joinRoom, leaveRoom, sendRoomMessage, uploadMedia } from '@/api/client';
 import type { Room, User } from '@/api/types';
-import { Avatar, EmptyState, GlassSheetSurface, LoadingLogo, OptionDivider, SealIcon, Seals, Sheet, isEmpresaRoom } from '@/components/ui';
+import { Avatar, EmptyState, GlassSheetSurface, LoadingLogo, SealIcon, Seals, Sheet, isEmpresaRoom } from '@/components/ui';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
 import { FeedVideo } from '@/components/FeedVideo';
 import { useAppState } from '@/state/AppState';
@@ -125,12 +125,11 @@ export default function Sala(){
     :<View style={{width:size,height:size,borderRadius:official?size*0.28:size/2,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>
       {room?.kind==='channel'?<Megaphone size={size*0.46} color={theme.muted}/>:<Users size={size*0.46} color={theme.muted}/>}</View>;
   const row=(icon:React.ReactNode,label:string,fn:()=>void|Promise<void>,danger=false,sub?:string)=>(
-    <React.Fragment key={label}><Pressable onPress={fn}
+    <Pressable key={label} onPress={fn}
       style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:15,opacity:pressed?0.6:1})}>
       {icon}<View style={{flex:1}}>
         <Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text>
-        {sub?<Text style={{color:theme.muted,fontSize:13,paddingTop:2}}>{sub}</Text>:null}</View></Pressable>
-      <OptionDivider/></React.Fragment>);
+        {sub?<Text style={{color:theme.muted,fontSize:13,paddingTop:2}}>{sub}</Text>:null}</View></Pressable>);
   const members=room?.memberIds??[];
   return <View style={{flex:1,backgroundColor:theme.bg}}>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={{flex:1}}>

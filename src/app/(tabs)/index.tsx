@@ -145,9 +145,11 @@ export default function Home() {
     {/* Abas roláveis do vídeo (B 1:10): Para você / Seguindo /
         Política / Notícias / Esportes + extras escolhidas, última
         cortada e "+" abre o seletor da logo. Traço branco 4px só
-        sob o texto, sem linha azul. */}
+        sob o texto, sem linha azul. Linha nova 1px de ponta a
+        ponta logo abaixo das abas (ordem 29/12: a linha mora aqui,
+        não nos modais) — branca no Preto, preta no Branco. */}
     <ScrollView horizontal showsHorizontalScrollIndicator={false}
-      style={{ flexGrow: 0, borderBottomWidth: 1, borderBottomColor: theme.border }}
+      style={{ flexGrow: 0 }}
       contentContainerStyle={{ paddingHorizontal: 8 }}>
       {([['feed','Para você'],['seguindo','Seguindo'],['politica','Política'],
          ['noticias','Notícias'],['esportes','Esportes']] as const).map(([id,label]) => {
@@ -182,6 +184,8 @@ export default function Home() {
         <Plus size={20} color={theme.muted} />
       </Pressable>
     </ScrollView>
+    <View pointerEvents="none" style={{ height: 1, alignSelf: 'stretch',
+      backgroundColor: theme.dark ? '#FFFFFF' : '#000000' }} />
     {liveStudio.isLive ? <Pressable onPress={() => safePush('/ao-vivo')}
         accessibilityRole="button" accessibilityLabel="Abrir live"
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: spacing.lg,

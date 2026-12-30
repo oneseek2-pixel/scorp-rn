@@ -331,19 +331,10 @@ export function ConfirmSheet({visible,title,body,confirmLabel,danger,onConfirm,o
       </Animated.View>
     </View></Modal>;
 }
-/** Dropdown cinza sem linha branca (spec): nasce scale/fade, raio 16,
- * padding 6-8, item h44, ícone 18 + texto 15, check à direita. */
-/** Linha abaixo das opções (Ítalo 29/12, corrigida): larga, quase
- * até as bordas, respeitando padding de 30 de cada lado no total
- * (16 da folha + 14 da linha), 1px, branca no Preto e preta no
- * Branco, sem cortar nenhum lado. Opções com respiro de 30 no
- * total (15 em cima + 15 embaixo). */
-export function OptionDivider(){
-  const {theme}=useTheme();
-  return <View pointerEvents="none" style={{height:1,alignSelf:'stretch',
-    marginHorizontal:14,
-    backgroundColor:theme.dark?'#FFFFFF':'#000000'}}/>;
-}
+/** Dropdown cinza sem linha branca nem linhas entre opções (ordem
+ * 29/12: linha só abaixo das abas do feed, nunca em modal/dropdown):
+ * nasce scale/fade, raio 16, padding 6-8, item h44, ícone 18 +
+ * texto 15, check à direita. */
 export function Dropdown({visible,onClose,items,anchor='bottom'}:
   {visible:boolean;onClose:()=>void;anchor?:'bottom'|'top';
    items:{label:string;sub?:string;icon?:React.ReactNode;selected?:boolean;danger?:boolean;onPress:()=>void}[]}){
@@ -363,7 +354,7 @@ export function Dropdown({visible,onClose,items,anchor='bottom'}:
           :{left:16,right:16,bottom:insets.bottom+76}),
         backgroundColor:theme.modal,borderRadius:16,borderWidth:0,elevation:0,shadowOpacity:0,
         padding:6},anim]}>
-        {items.map(it=><React.Fragment key={it.label}><Pressable accessibilityRole="menuitem" accessibilityLabel={it.label}
+        {items.map(it=><Pressable key={it.label} accessibilityRole="menuitem" accessibilityLabel={it.label}
           accessibilityState={{selected:!!it.selected}}
           onPress={()=>{ onClose(); it.onPress(); }}
           style={({pressed})=>({minHeight:44,flexDirection:'row',alignItems:'center',gap:12,
@@ -376,7 +367,7 @@ export function Dropdown({visible,onClose,items,anchor='bottom'}:
             {it.sub?<Text numberOfLines={2} style={{color:theme.muted,fontSize:13,lineHeight:17}}>{it.sub}</Text>:null}
           </View>
           {it.selected?<Check size={18} color={theme.muted}/>:null}
-        </Pressable><OptionDivider/></React.Fragment>)}
+        </Pressable>)}
       </Animated.View>
     </Pressable></Modal>;
 }

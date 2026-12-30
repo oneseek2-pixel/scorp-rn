@@ -8,7 +8,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { deleteMessage, loadLocalDmBackgrounds, markConversationRead, reactMessage, saveDmBackground, sendMessage, toggleBlockUser, toggleMuteConversation, toggleMuteUser, uploadMedia } from '@/api/client';
 import type { Message } from '@/api/types';
-import { Avatar, GlassSheetSurface, OptionDivider, Seals, Sheet } from '@/components/ui';
+import { Avatar, GlassSheetSurface, Seals, Sheet } from '@/components/ui';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
 import { FeedVideo } from '@/components/FeedVideo';
 import { useAppState } from '@/state/AppState';
@@ -137,12 +137,11 @@ export default function Conversa(){
   const openCall=(k:'video'|'audio')=>{ setCallKind(k); setModal('call'); };
   const quoted=(m:Message)=>m.replyToId?conv?.messages.find(x=>x.id===m.replyToId):undefined;
   const row=(icon:React.ReactNode,label:string,fn:()=>void|Promise<void>,danger=false,sub?:string)=>(
-    <React.Fragment key={label}><Pressable onPress={fn}
+    <Pressable key={label} onPress={fn}
       style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,paddingVertical:15,opacity:pressed?0.6:1})}>
       {icon}<View style={{flex:1}}>
         <Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text>
-        {sub?<Text style={{color:theme.muted,fontSize:13,paddingTop:2}}>{sub}</Text>:null}</View></Pressable>
-      <OptionDivider/></React.Fragment>);
+        {sub?<Text style={{color:theme.muted,fontSize:13,paddingTop:2}}>{sub}</Text>:null}</View></Pressable>);
   const circleBtn=(label:string,icon:React.ReactNode,fn:()=>void)=>(
     <Glass><Pressable onPress={fn} accessibilityLabel={label}
       style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}>{icon}</Pressable></Glass>);

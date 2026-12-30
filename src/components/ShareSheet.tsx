@@ -6,7 +6,7 @@ import { ChevronLeft, Link2, Search, Share as ShareIcon } from 'lucide-react-nat
 import { isTestAccount, sendMessage, startConversation } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import { useTheme } from '@/theme';
-import { Avatar, OptionDivider, Seals, useModalMounted } from './ui';
+import { Avatar, Seals, useModalMounted } from './ui';
 import { PostShareCard } from './PostShareCard';
 import type { Post } from '@/api/types';
 
@@ -51,11 +51,11 @@ export function ShareSheet({ visible, onClose, url, title = 'Compartilhar', onDo
     finally { setSending(null); }
   };
   const ext = (label: string, icon: React.ReactNode) => (
-    <><Pressable accessibilityRole="button" accessibilityLabel={label}
+    <Pressable accessibilityRole="button" accessibilityLabel={label}
       onPress={() => { close(); try { Share.share({ message: url }).catch(() => {}); } catch {} }}
       style={({ pressed }) => ({ minHeight: 48, paddingVertical: 15, flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.6 : 1 })}>
       {icon}<Text style={{ color: theme.text, fontWeight: '600', fontSize: 15.5 }}>{label}</Text>
-    </Pressable><OptionDivider /></>);
+    </Pressable>);
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={{ flex: 1, justifyContent: 'flex-end' }}>
@@ -106,7 +106,6 @@ export function ShareSheet({ visible, onClose, url, title = 'Compartilhar', onDo
           </View> : null}
           {!people.length && !loading ? <Text style={{ color: theme.muted, fontSize: 14, paddingVertical: 12 }}>
             {q.trim() ? 'Nenhuma pessoa com esse nome.' : 'Nenhuma pessoa para enviar ainda.'}</Text> : null}
-          <OptionDivider />
           {ext('Copiar link', <Link2 size={20} color={theme.text} />)}
           {ext('Enviar para…', <ShareIcon size={20} color={theme.text} />)}
         </ScrollView>

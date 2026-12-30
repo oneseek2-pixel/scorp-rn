@@ -12,7 +12,7 @@ import { HEART_PINK, numericText, spacing, useTheme } from '@/theme';
 import { parseScorpVideoLink, stripScorpVideoLink } from '@/api/scorpLink';
 import { OriginalVideoChip } from './OriginalVideo';
 import { LikeHeartIcon, useLikePop } from './LikeHeart';
-import { Avatar, ConfirmSheet, GlassSheetSurface, OptionDivider, Seals, useModalMounted } from './ui';
+import { Avatar, ConfirmSheet, GlassSheetSurface, Seals, useModalMounted } from './ui';
 import { ShareSheet } from './ShareSheet';
 import { safePush as navPush, safePushAfterClose } from '@/state/nav';
 import { FeedVideo } from './FeedVideo';
@@ -340,13 +340,11 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
           style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:15}}>
           <Repeat2 size={21} color={theme.text}/>
           <Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>{reposted?'Desfazer repost':'Repostar'}</Text></Pressable>
-        <OptionDivider/>
         <Pressable onPress={()=>{ setModal(null);
             if(post?.id) safePushAfterClose(`/compor?quote=${encodeURIComponent(post.id)}`); }}
           style={{flexDirection:'row',alignItems:'center',gap:16,paddingVertical:15}}>
           <Quote size={21} color={theme.text}/>
           <Text style={{color:theme.text,fontWeight:'600',fontSize:15.5}}>Citar post</Text></Pressable>
-        <OptionDivider/>
       </View>
       :modal==='confirm'&&confirm?<View style={{gap:12}}>
         <Text style={{color:theme.text,fontWeight:'700',fontSize:19,lineHeight:25}}>{confirm.title}</Text>
@@ -380,11 +378,10 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
     <MediaFullscreen uri={modal||shareOpen?null:lightbox} user={post.author??null} post={post} onClose={()=>setLightbox(null)}/>
   </View>;
   function opt(icon:React.ReactNode,label:string,fn:()=>Promise<string>,danger=false){
-    return <React.Fragment key={label}><Pressable onPress={async()=>{ setModal(null);
+    return <Pressable key={label} onPress={async()=>{ setModal(null);
         try{ const m=await fn(); if(m) notify(m); safeRefresh(); }
         catch(e:any){ notify(typeof e?.message==='string'?e.message:'Não foi possível agora.'); } }}
       style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,minHeight:44,paddingVertical:15,opacity:pressed?0.6:1})}>
-      {icon}<Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text></Pressable>
-      <OptionDivider/></React.Fragment>;
+      {icon}<Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text></Pressable>;
   }
 }

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, Modal, PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GlassSheetSurface, OptionDivider, useModalMounted } from './ui';
+import { GlassSheetSurface, useModalMounted } from './ui';
 import { Check, Plus } from 'lucide-react-native';
 import { useTheme } from '@/theme';
 import type { Post } from '@/api/types';
@@ -117,13 +117,13 @@ export function FeedPickerSheet({ visible, active, extraTabs, onClose, onPick, o
     </View>
   );
   const opt = (key: string, label: string, on: boolean, onPress: () => void) => (
-    <React.Fragment key={key}><Pressable onPress={() => safe(onPress)} accessibilityRole="button"
+    <Pressable key={key} onPress={() => safe(onPress)} accessibilityRole="button"
       accessibilityState={{ selected: on }} accessibilityLabel={label}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12,
         minHeight: 54, paddingHorizontal: 4, paddingVertical: 15, opacity: pressed ? 0.6 : 1 })}>
       <Text style={{ color: theme.text, fontSize: 16, fontWeight: on ? '700' : '600' }}>{label}</Text>
       {check(on)}
-    </Pressable><OptionDivider /></React.Fragment>
+    </Pressable>
   );
 
   const chosenExtras = EXTRA_TABS.filter(t => extras.includes(t.id));
@@ -158,13 +158,11 @@ export function FeedPickerSheet({ visible, active, extraTabs, onClose, onPick, o
                 <Text style={{ color: theme.text, fontSize: 16, fontWeight: '600' }}>Adicionar abas</Text>
                 <Plus size={20} color={theme.muted} style={{ marginLeft: 'auto' }} />
               </Pressable>
-              <OptionDivider />
               <Pressable onPress={() => safe(onTop)} accessibilityRole="button" accessibilityLabel="Voltar ao topo"
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center',
                   minHeight: 54, paddingHorizontal: 4, paddingVertical: 15, opacity: pressed ? 0.6 : 1 })}>
                 <Text style={{ color: theme.text, fontSize: 16, fontWeight: '600' }}>Voltar ao topo</Text>
               </Pressable>
-              <OptionDivider />
             </> : <>
               <Text style={{ color: theme.text, fontSize: 19, fontWeight: '800', marginTop: 2 }}>Adicionar às abas</Text>
               <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20, marginTop: 4, marginBottom: 10 }}>

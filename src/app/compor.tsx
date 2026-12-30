@@ -6,7 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { safeBack } from '@/state/nav';
 import { BarChart3, CalendarClock, Check, Clapperboard, Code2, FileText, Globe, ImagePlus, Lock, MapPin, Megaphone, MoreHorizontal, Smile, Users, X, Zap } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Avatar, Dropdown, OptionDivider, Sheet } from '@/components/ui';
+import { Avatar, Dropdown, Sheet } from '@/components/ui';
 import { FeedVideo } from '@/components/FeedVideo';
 import { createPost, deleteDraft, saveDraft, uploadMedia } from '@/api/client';
 import type { PostMedia } from '@/api/types';
@@ -190,14 +190,14 @@ export default function Compor(){
       </View>
     <View style={{paddingHorizontal:spacing.xl,paddingTop:16,gap:12}}>
       <View style={{gap:4}}>
-        {(['Parceria paga','Feito com IA'] as const).map(d=><React.Fragment key={d}><Pressable
+        {(['Parceria paga','Feito com IA'] as const).map(d=><Pressable key={d}
           onPress={()=>toggleDisclosure(d)} accessibilityLabel={d}
           style={{flexDirection:'row',alignItems:'center',gap:14,minHeight:44,paddingVertical:15}}>
           {d==='Parceria paga'?<Megaphone size={19} color={theme.text}/>:<Zap size={19} color={theme.text}/>}
           <Text style={{color:theme.text,fontSize:15,flex:1,
             fontWeight:d==='Parceria paga'?'900':'600'}}>{d}</Text>
           {disclosure.includes(d)?<Check size={17} color={theme.text}/>:null}
-        </Pressable><OptionDivider/></React.Fragment>)}
+        </Pressable>)}
       </View>
       <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
         <Text style={{color:theme.muted,fontWeight:'600',fontSize:13,paddingVertical:8}}>
