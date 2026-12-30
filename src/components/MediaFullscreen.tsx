@@ -39,7 +39,7 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const busyRef = useRef<Set<string>>(new Set());
   const { burst: burstHeart, node: bigHeart } = useBigHeart();
-  const { style: railHeartAnim, pop: popHeart } = useLikePop();
+  const { style: railHeartAnim, pop: popHeart, node: likeBurst } = useLikePop();
   const [seenPostId, setSeenPostId] = useState(post?.id);
   if (seenPostId !== post?.id) {
     setSeenPostId(post?.id);
@@ -183,7 +183,7 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
                 backgroundColor: 'rgba(18,18,20,0.55)', borderRadius: 999,
                 paddingVertical: 10, paddingHorizontal: 8 }}>
                 {post?.id
-                  ? btn(<Animated.View style={railHeartAnim}><LikeHeartIcon liked={liked} size={24} idleColor="#fff" /></Animated.View>,
+                  ? btn(<View><Animated.View style={railHeartAnim}><LikeHeartIcon liked={liked} size={24} idleColor="#fff" /></Animated.View>{likeBurst}</View>,
                       String(likes || ''),
                       // eslint-disable-next-line react-hooks/refs -- handler de toque, não render
                       () => doLike(), liked ? 'Descurtir' : 'Curtir')

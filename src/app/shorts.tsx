@@ -104,7 +104,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
     ? followOverride.value : followingDerived;
   const busyRef = useRef<Set<string>>(new Set());
   const { burst: burstHeart, node: bigHeart } = useBigHeart();
-  const { style: railHeartAnim, pop: popHeart } = useLikePop();
+  const { style: railHeartAnim, pop: popHeart, node: likeBurst } = useLikePop();
 
   /** Uma ação por vez por botão: toque duplo não alterna duas vezes. */
   const once = async (key: string, fn: () => Promise<void>) => {
@@ -233,7 +233,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
         backgroundColor: 'rgba(0,0,0,0.45)',
         borderRadius: 999, paddingVertical: 10, paddingHorizontal: 8,
       }}>
-        {btn(<Animated.View style={railHeartAnim}><LikeHeartIcon liked={liked} size={25} idleColor="#fff" /></Animated.View>,
+        {btn(<View><Animated.View style={railHeartAnim}><LikeHeartIcon liked={liked} size={25} idleColor="#fff" /></Animated.View>{likeBurst}</View>,
           String(likes || ''),
           // eslint-disable-next-line react-hooks/refs -- handler de toque, não render
           () => doLike(), liked ? 'Descurtir' : 'Curtir')}

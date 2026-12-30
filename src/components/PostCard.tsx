@@ -102,7 +102,7 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
   React.useEffect(()=>{ if(!busyRef.current.has('repost')){ setReposted(!!post?.reposted); setReposts(num(post?.reposts)); } },[post?.reposted,post?.reposts]);
   React.useEffect(()=>{ if(!busyRef.current.has('save')) setSaved(!!post?.bookmarked); },[post?.bookmarked]);
   const x=useSharedValue(0);
-  const {style:heartAnim,pop:popHeart}=useLikePop(); // pop/spring rosa ao curtir
+  const {style:heartAnim,pop:popHeart,node:likeBurst}=useLikePop(); // pop/spring rosa ao curtir
   const notify=(m:string)=>{ try{ onActionError?.(m); }catch{} };
   const safeRefresh=()=>{ try{ refresh(true).catch(()=>{}); }catch{} };
   const once=async(key:string,fn:()=>Promise<void>)=>{
@@ -257,7 +257,7 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
             {/* Vídeo: botões embaixo na ordem curtir, comentar, repostar, compartilhar (salvar por último). */}
             {post.videoUrl?<>
               {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
-              {action(<Animated.View style={heartAnim}><LikeHeartIcon liked={liked} size={18} idleColor={theme.muted}/></Animated.View>,likes,doLike,liked?'Descurtir':'Curtir')}
+              {action(<View><Animated.View style={heartAnim}><LikeHeartIcon liked={liked} size={18} idleColor={theme.muted}/></Animated.View>{likeBurst}</View>,likes,doLike,liked?'Descurtir':'Curtir')}
               {action(<MessageCircle size={18} color={theme.muted}/>,num(post.comments),openPost,'Comentar')}
               {action(<Repeat2 size={20} color={reposted?theme.text:theme.muted}/>,reposts,()=>openModal('repost'),'Repostar')}
               {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>{ setLightbox(null); setModal(null); setShareOpen(true); },'Compartilhar',true)}
@@ -267,7 +267,7 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
               {action(<MessageCircle size={18} color={theme.muted}/>,num(post.comments),openPost,'Comentar')}
               {action(<Repeat2 size={20} color={reposted?theme.text:theme.muted}/>,reposts,()=>openModal('repost'),'Repostar')}
               {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
-              {action(<Animated.View style={heartAnim}><LikeHeartIcon liked={liked} size={18} idleColor={theme.muted}/></Animated.View>,likes,doLike,liked?'Descurtir':'Curtir')}
+              {action(<View><Animated.View style={heartAnim}><LikeHeartIcon liked={liked} size={18} idleColor={theme.muted}/></Animated.View>{likeBurst}</View>,likes,doLike,liked?'Descurtir':'Curtir')}
               {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
               {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,null,doSave,saved?'Remover dos salvos':'Salvar',true)}
               {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>{ setLightbox(null); setModal(null); setShareOpen(true); },'Compartilhar',true)}
