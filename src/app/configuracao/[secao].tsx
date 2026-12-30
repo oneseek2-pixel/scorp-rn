@@ -11,7 +11,7 @@ import { spacing } from '@/theme';
  * Página própria de cada opção das Configurações. Design A: Preto de
  * verdade (#000, texto branco) independente do tema do app, sem azul.
  */
-const A = { bg: '#000000', text: '#FFFFFF', muted: '#A3A3A3' };
+const A = { bg: '#111214', text: '#FFFFFF', muted: '#A3A3A3' };
 
 export default function ConfiguracaoSecao(){
   const {secao}=useLocalSearchParams<{secao:string}>();

@@ -8,7 +8,7 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import * as FileSystem from 'expo-file-system/legacy';
-import { emptyState, type Conversation, type Post, type PostMedia, type ScorpState, type User } from './types';
+import { emptyState, type Conversation, type Post, type PostMedia, type Room, type ScorpState, type User } from './types';
 
 // Base configurável por env (build de teste aponta ao servidor de teste);
 // sem env, produção na Vercel. Trocar a env exige novo build.
@@ -92,7 +92,8 @@ export function normalizeUser(raw:any,edges?:Record<string,string[]>):User{
     avatarUrl:absUrl(str(raw.avatarUrl)??str(raw.avatar)??str(raw.profileImage)),
     bannerUrl:absUrl(str(raw.bannerUrl)??str(raw.banner)),
     bio:str(raw.bio), location:str(raw.location), website:str(raw.website),
-    joinedDate:str(raw.joinedDate), email:str(raw.email), birthDate:str(raw.birthDate),
+    joinedDate:str(raw.joinedDate)??str(raw.createdAt), email:str(raw.email), birthDate:str(raw.birthDate),
+    verifiedSince:str(raw.verifiedSince)??str(raw.verifiedAt)??str(raw.premiumSince), createdAt:str(raw.createdAt),
     followers, following, postsCount:num(raw.postsCount),
     // Selos (fonte única SEAL_CATALOG): dourado empresas, branco
     // políticos, roxo Premium. Servidor ainda manda gold/gray/blue —
@@ -221,18 +222,23 @@ export function normalizeState(raw:any):ScorpState{
       const otherId=parts.find(i=>i!==meId)??parts[0]??'';
       const messages=objs(c.messages).map((m:any)=>({id:String(m.id??''),text:String(m.text??m.content??''),
         mine:String(m.senderId??'')===meId,senderId:str(m.senderId),createdAt:str(m.createdAt),read:!!m.read,
-        mediaUrl:absUrl(str(m.mediaUrl)),mediaType:(m.mediaType==='video'?'video':m.mediaUrl?'image':undefined) as 'image'|'video'|undefined,
+        mediaUrl:absUrl(str(m.mediaUrl)??str(m.audioUrl)),mediaType:(m.mediaType==='video'?'video':(m.mediaType==='audio'||m.mediaType==='voice'||m.audioUrl)?'audio':m.mediaUrl?'image':undefined) as 'image'|'video'|'audio'|undefined,
+        durationSec:typeof m.durationSec==='number'?m.durationSec:(typeof m.duration==='number'?m.duration:undefined),
+        waveform:Array.isArray(m.waveform)?m.waveform.map(Number).filter((n:number)=>Number.isFinite(n)):undefined,
         replyToId:str(m.replyToId),deleted:!!m.deleted,
         reactions:objs(m.reactions).map((r:any)=>({userId:String(r.userId??''),emoji:String(r.emoji??'')})).filter(r=>r.userId&&r.emoji)}))
         .filter(m=>m.id).sort((a,b)=>(Date.parse(a.createdAt??'')||0)-(Date.parse(b.createdAt??'')||0));
       const last=messages[messages.length-1];
       return { id:String(c.id??''), user:userById.get(otherId)??normalizeUser(c.user??c.with??{id:otherId},edges),
         participantIds:parts, messages,
-        lastMessage:str(c.lastMessage)??(last?.deleted?'Mensagem apagada':last?.text||(last?.mediaUrl?(last.mediaType==='video'?'Vídeo':'Foto'):undefined)),
+        lastMessage:str(c.lastMessage)??(last?.deleted?'Mensagem apagada':last?.text||(last?.mediaUrl?(last.mediaType==='video'?'Vídeo':last.mediaType==='audio'?'Mensagem de voz':'Foto'):undefined)),
         updatedAt:str(c.updatedAt)??last?.createdAt,
         unread:messages.filter(m=>!m.mine&&!m.read).length||num(c.unreadCount??c.unread),
         isRequest:!!c.isRequest, requestForUserId:str(c.requestForUserId),
-        mutedByIds:ids(c.mutedByIds) };
+        mutedByIds:ids(c.mutedByIds),
+        typingUserIds:ids(c.typingUserIds??c.typing?.userIds??(c.typingUserId?[c.typingUserId]:[])),
+        typingAt:str(c.typingAt)??str(c.typing?.at)??str(c.typing?.updatedAt),
+        pinnedMessageIds:ids(c.pinnedMessageIds??(c.pinnedMessageId?[c.pinnedMessageId]:[])) };
     })).filter(c=>c.id&&c.user.username).sort((a,b)=>(Date.parse(b.updatedAt??'')||0)-(Date.parse(a.updatedAt??'')||0));
   // notificações: coleção do servidor; se vazia, derivar do que é real
   // (respostas aos meus posts, curtidas de outros, quem me seguiu)
@@ -298,9 +304,17 @@ export function normalizeState(raw:any):ScorpState{
     spaces:dedupe(objs(raw.spaces).map((c:any)=>({id:String(c.id??''),title:str(c.title)??'Space',hostId:str(c.hostId??c.ownerId),
       participantIds:ids(c.participantIds??c.participants),speakerIds:ids(c.speakerIds),requestedSpeakerIds:ids(c.requestedSpeakerIds),
       status:str(c.status)??'live',createdAt:str(c.createdAt),
-      sharedPosts:arr(c.sharedPosts).map((m:any)=>({id:String(m.id??''),postId:String(m.postId??''),
-        senderId:str(m.senderId),createdAt:str(m.createdAt)})).filter(m=>m.id&&m.postId),
-      messages:objs(c.messages).map((m:any)=>({id:String(m.id??''),senderId:str(m.senderId),text:String(m.text??''),createdAt:str(m.createdAt)})).filter(m=>m.id)})).filter(c=>c.id)),
+      sharedPosts:arr(c.sharedPosts).map((m:any)=>({id:String(m?.id??m?.postId??''),postId:String(m?.postId??m?.id??''),
+        senderId:str(m?.senderId)??str(m?.sharedById)??str(m?.userId),createdAt:str(m?.createdAt)})).filter(m=>m.id&&m.postId),
+      messages:objs(c.messages).map((m:any)=>({id:String(m.id??''),senderId:str(m.senderId),text:String(m.text??''),createdAt:str(m.createdAt)})).filter(m=>m.id),
+      anonymousParticipantIds:ids(c.anonymousParticipantIds??c.anonymousIds),
+      anonymousCount:typeof c.anonymousCount==='number'?c.anonymousCount:undefined,
+      listenerCount:typeof (c.listenerCount??c.listenersCount)==='number'?(c.listenerCount??c.listenersCount):undefined,
+      reactions:objs(c.reactions).map((r:any)=>({userId:str(r.userId),emoji:String(r.emoji??'❤️'),createdAt:str(r.createdAt)})),
+      rules:(typeof c.rules==='string'||Array.isArray(c.rules))?c.rules:undefined,
+      description:str(c.description),
+      captions:objs(c.captions??c.transcript).map((m:any)=>({id:str(m.id),speakerId:str(m.speakerId)??str(m.senderId),
+        text:String(m.text??''),createdAt:str(m.createdAt)})).filter(m=>m.text)})).filter(c=>c.id)),
     lists:dedupe(objs(raw.lists).map((c:any)=>({id:String(c.id??''),name:str(c.name)??'Lista',description:str(c.description),
       ownerId:str(c.ownerId),memberIds:ids(c.memberIds??c.members),pinned:!!c.pinned})).filter(c=>c.id)),
     drafts:objs(raw.drafts).filter((d:any)=>!d.deleted).map((d:any)=>({id:String(d.id??''),text:String(d.text??d.content??''),createdAt:str(d.createdAt)})).filter(d=>d.id),
@@ -636,8 +650,9 @@ export const deleteRoomMessage=(roomId:string,messageId:string)=>
 export const pinRoomMessage=(roomId:string,messageId:string)=>
   apiFetch(`/api/rooms/${encodeURIComponent(roomId)}/pin`,
     {method:'POST',body:JSON.stringify({messageId})});
-export const unpinRoomMessage=(roomId:string)=>
-  apiFetch(`/api/rooms/${encodeURIComponent(roomId)}/pin`,{method:'DELETE'});
+export const unpinRoomMessage=(roomId:string,messageId?:string)=>
+  apiFetch(`/api/rooms/${encodeURIComponent(roomId)}/pin`,
+    {method:'DELETE',body:JSON.stringify(messageId?{messageId}:{})});
 export async function reportPost(id:string,reason:string){
   await syncCollections({reports:[{id:uid('rep'),postId:id,reporterId:myId(),reason,createdAt:new Date().toISOString()}]});
 }
@@ -677,11 +692,33 @@ export async function createSpace(title:string){
     status:'live',createdAt:new Date().toISOString(),messages:[]};
   await syncCollections({spaces:[sp]}); return sp.id;
 }
-export async function joinSpace(id:string){
+export async function joinSpace(id:string,opts:{anonymous?:boolean}={}){
   const me=myId(); const raw=arr(lastRawState?.spaces).find((c:any)=>String(c.id)===id);
   if(!raw) throw new ApiError('Space não encontrado.');
   const parts=ids(raw.participantIds);
-  if(!parts.includes(me)) await syncCollections({spaces:[{...raw,participantIds:[...parts,me]}]});
+  if(opts.anonymous){
+    // Anônimo: NÃO entra em participantIds (não aparece na grade).
+    // Campo anonymousParticipantIds é defensivo — se o servidor ainda
+    // não o guardar, a sessão anônima vale neste aparelho.
+    const anon=ids(raw.anonymousParticipantIds);
+    if(me&&!anon.includes(me))
+      await syncCollections({spaces:[{...raw,anonymousParticipantIds:[...anon,me],
+        participantIds:parts.filter(i=>i!==me)}]});
+    return;
+  }
+  if(!parts.includes(me)) await syncCollections({spaces:[{...raw,participantIds:[...parts,me],
+    anonymousParticipantIds:ids(raw.anonymousParticipantIds).filter(i=>i!==me)}]});
+}
+/** Reagir no Space (coração): grava em reactions se o servidor guardar. */
+export async function reactSpace(id:string,emoji='❤️'){
+  const raw=rawSpace(id);
+  const item={id:uid('spr'),userId:myId(),emoji,createdAt:new Date().toISOString()};
+  await syncCollections({spaces:[{...raw,reactions:[...arr(raw.reactions),item]}]});
+  return item;
+}
+export async function reportSpace(id:string,reason='Denúncia de Space pelo app'){
+  await syncCollections({reports:[{id:uid('rep'),spaceId:id,reporterId:myId(),reason,
+    createdAt:new Date().toISOString()}]});
 }
 export async function endSpace(id:string){
   const raw=arr(lastRawState?.spaces).find((c:any)=>String(c.id)===id);
@@ -694,7 +731,8 @@ export async function leaveSpace(id:string){
   await syncCollections({spaces:[{...raw,
     participantIds:ids(raw.participantIds).filter(i=>i!==me),
     speakerIds:ids(raw.speakerIds).filter(i=>i!==me),
-    requestedSpeakerIds:ids(raw.requestedSpeakerIds).filter(i=>i!==me)}]});
+    requestedSpeakerIds:ids(raw.requestedSpeakerIds).filter(i=>i!==me),
+    anonymousParticipantIds:ids(raw.anonymousParticipantIds).filter(i=>i!==me)}]});
 }
 /** Pedir a palavra: entra na fila real do Space (requestedSpeakerIds no servidor). */
 export async function requestToSpeak(id:string):Promise<boolean>{
@@ -864,6 +902,50 @@ export const joinRoom=(id:string)=>apiFetch(`/api/rooms/${encodeURIComponent(id)
 export const leaveRoom=(id:string)=>apiFetch(`/api/rooms/${encodeURIComponent(id)}/leave`,{method:'POST',body:'{}'});
 export const sendRoomMessage=(id:string,text:string,opts:{mediaUrl?:string;mediaType?:string}={})=>
   apiFetch(`/api/rooms/${encodeURIComponent(id)}/messages`,{method:'POST',body:JSON.stringify({text,...opts})});
+/** Normaliza sala/grupo/canal (campos novos defensivos: tema, apelidos,
+ * fixadas múltiplas, desaparecem, captura, convite, digitando). */
+export function normalizeRoom(r:any):Room{
+  r=r??{};
+  const members=Array.isArray(r.memberIds)?r.memberIds.map(String)
+    :Array.isArray(r.members)?r.members.map((m:any)=>String(m?.id??m)).filter(Boolean):[];
+  const nick:Record<string,string>={};
+  if(r.nicknames&&typeof r.nicknames==='object')
+    for(const [k,v] of Object.entries(r.nicknames)) if(typeof v==='string'&&v) nick[k]=v;
+  if(Array.isArray(r.members)) for(const m of r.members)
+    if(m&&typeof m==='object'&&m.id&&typeof m.nickname==='string'&&m.nickname) nick[String(m.id)]=m.nickname;
+  const pinned=ids(r.pinnedMessageIds??(r.pinnedMessageId?[r.pinnedMessageId]:[]));
+  return { id:String(r.id??''), kind:(r.kind??r.type)==='channel'?'channel':'group',
+    name:String(r.name??r.title??'Sala'), handle:str(r.handle), description:str(r.description)??'',
+    avatarUrl:absUrl(str(r.avatarUrl)??str(r.avatar)), ownerId:r.ownerId?String(r.ownerId):undefined,
+    memberIds:members, memberCount:typeof r.memberCount==='number'?r.memberCount:members.length,
+    isMember:!!(r.isMember??r.joined), myRole:str(r.myRole)??str(r.role), verified:str(r.verified),
+    pinnedMessageId:pinned[0], pinnedMessageIds:pinned,
+    lastMessage:typeof r.lastMessage==='string'?r.lastMessage:str(r.lastMessage?.text),
+    updatedAt:str(r.updatedAt)??str(r.lastMessageAt), unread:num(r.unread),
+    adminIds:ids(r.adminIds??r.admins), nicknames:nick,
+    theme:str(r.theme)??str(r.themeId), background:str(r.background)??str(r.backgroundUrl),
+    disappearing:str(r.disappearing)??str(r.disappearingMessages),
+    screenshotBlock:typeof r.screenshotBlock==='boolean'?r.screenshotBlock
+      :(typeof r.blockScreenshots==='boolean'?r.blockScreenshots:undefined),
+    mutedByIds:ids(r.mutedByIds),
+    inviteLink:str(r.inviteLink), inviteCode:str(r.inviteCode),
+    typingUserIds:ids(r.typingUserIds??r.typing?.userIds),
+    typingAt:str(r.typingAt)??str(r.typing?.at),
+    messages:Array.isArray(r.messages)?r.messages.map((m:any)=>({
+      id:String(m?.id??''), text:String(m?.text??''), senderId:m?.senderId?String(m.senderId):undefined,
+      mine:!!m?.mine, createdAt:str(m?.createdAt), deleted:!!m?.deleted,
+      mediaUrl:absUrl(str(m?.mediaUrl)??str(m?.audioUrl)),
+      mediaType:str(m?.mediaType)??(m?.audioUrl?'audio':undefined),
+      durationSec:typeof m?.durationSec==='number'?m.durationSec:(typeof m?.duration==='number'?m.duration:undefined),
+      waveform:Array.isArray(m?.waveform)?m.waveform.map(Number).filter((n:number)=>Number.isFinite(n)):undefined,
+      reactions:Array.isArray(m?.reactions)?m.reactions:[] })).filter((m:any)=>m.id):undefined };
+}
+/** Ajustes do grupo (tema/apelido/desaparecem/captura/silenciar):
+ * tenta o servidor; quem chama guarda cópia local se ele recusar. */
+export const updateRoom=(id:string,patch:Record<string,any>)=>
+  apiFetch(`/api/rooms/${encodeURIComponent(id)}`,{method:'PATCH',body:JSON.stringify(patch)});
+export const addRoomMember=(id:string,userId:string)=>
+  apiFetch(`/api/rooms/${encodeURIComponent(id)}/members`,{method:'POST',body:JSON.stringify({userId})});
 
 /* ---- anúncios (Scorp Ads): vêm do servidor por posicionamento;
    crédito decide quem publica (@italo infinito; sem crédito = 402).

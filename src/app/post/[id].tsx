@@ -29,7 +29,9 @@ export default function PostAberto(){
   const [text,setText]=useState(''); const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState<string|null>(null);
   const [list,setList]=useState<null|{title:string;ids:string[]}>(null);
-  const [sort,setSort]=useState<'recentes'|'populares'>('recentes');
+  const [sort,setSort]=useState<'recentes'|'populares'>('populares');
+  const [showAll,setShowAll]=useState(false);
+  const [openNested,setOpenNested]=useState<Set<string>>(new Set());
   const [sortSheet,setSortSheet]=useState(false);
   const [media,setMedia]=useState<{uri:string;type:'image'|'video';mimeType:string;fileName:string}|null>(null);
   useEffect(()=>{ refresh(true); if(id) registerView(id); },[id,refresh]);
@@ -72,7 +74,7 @@ export default function PostAberto(){
       <Text style={{color:theme.muted,fontSize:14}}>{label}</Text></Pressable>);
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}><KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} keyboardVerticalOffset={0} style={{flex:1,paddingBottom:Platform.OS==='android'?kb:0}}>
     <ScreenHeader gradientBlur title="Post"/>
-    <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" data={replies} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:24}} windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
+    <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" data={showAll?replies:replies.slice(0,3)} keyExtractor={p=>p.id} contentContainerStyle={{paddingBottom:24}} windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
       ListHeaderComponent={<View>
         {parent?<><Text style={{color:theme.muted,fontSize:13,fontWeight:'700',paddingHorizontal:spacing.lg,paddingTop:12}}>
           Respondendo a @{parent.author.username}</Text>
@@ -103,11 +105,32 @@ export default function PostAberto(){
       </View>}
       renderItem={({item})=>{
         const nested=state.allPosts.filter(p=>p.replyToId===item.id);
+        const open=openNested.has(item.id);
         return <View>
           <PostCard post={item} onActionError={setNotice}/>
-          {nested.map(n=><View key={n.id} style={{marginLeft:32}}>
+          {(open?nested:nested.slice(0,1)).map(n=><View key={n.id} style={{marginLeft:32}}>
             <PostCard post={n} onActionError={setNotice}/></View>)}
+          {nested.length>1?<Pressable accessibilityRole="button"
+              accessibilityLabel={open?'Ocultar respostas':'Mostrar respostas'}
+              onPress={()=>setOpenNested(prev=>{ const next=new Set(prev);
+                if(next.has(item.id)) next.delete(item.id); else next.add(item.id); return next; })}
+              style={{marginLeft:32,paddingHorizontal:spacing.lg,paddingVertical:10}}>
+              <Text style={{color:theme.text,fontWeight:'700',fontSize:14}}>
+                {open?'Ocultar respostas':`Mostrar respostas · ${nested.length-1}`}</Text>
+            </Pressable>:null}
         </View>; }}
+      ListFooterComponent={replies.length>3&&!showAll
+        ?<Pressable accessibilityRole="button" accessibilityLabel="Ver comentários"
+            onPress={()=>setShowAll(true)}
+            style={{alignItems:'center',paddingVertical:16}}>
+            <Text style={{color:theme.text,fontWeight:'800',fontSize:15}}>
+              Ver comentários · {replies.length-3}</Text>
+          </Pressable>
+        :replies.length>3
+        ?<Pressable accessibilityRole="button" accessibilityLabel="Mostrar menos comentários"
+            onPress={()=>setShowAll(false)} style={{alignItems:'center',paddingVertical:16}}>
+            <Text style={{color:theme.muted,fontWeight:'700',fontSize:14}}>Mostrar menos</Text>
+          </Pressable>:undefined}
       ListEmptyComponent={<EmptyState title="Sem respostas ainda" body="Seja a primeira pessoa a responder."/>}/>
     {notice?<Text style={{color:theme.muted,paddingHorizontal:spacing.lg,paddingBottom:8}}>{notice}</Text>:null}
     <View style={{paddingHorizontal:spacing.lg}}><OriginalVideoPreview text={text}/></View>

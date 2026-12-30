@@ -6,6 +6,7 @@ import { Bell, Gift, Plus } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PostCard } from '@/components/PostCard';
 import { SpaceSheet } from '@/components/SpaceSheet';
+import { spaceListenerCount } from '@/components/SpaceCard';
 import {
   EXTRA_TABS, FeedPickerSheet, feedLabel, postInFeed,
   type ExtraTabId, type FeedCat,
@@ -185,7 +186,7 @@ export default function Home() {
     {liveStudio.isLive ? <Pressable onPress={() => safePush('/ao-vivo')}
         accessibilityRole="button" accessibilityLabel="Abrir live"
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: spacing.lg,
-          marginTop: 8, backgroundColor: '#101114', borderRadius: 18,
+          marginTop: 8, backgroundColor: '#1E2024', borderRadius: 18,
           paddingHorizontal: 16, paddingVertical: 14 }}>
         <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: '#E5484D' }} />
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -195,21 +196,25 @@ export default function Home() {
         </View>
         <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13.5 }}>Entrar</Text>
       </Pressable> : null}
-    {liveSpaces.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}
-      contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingVertical: 12, gap: 8 }}>
-      {liveSpaces.slice(0, 5).map(s => {
+    {liveSpaces.slice(0, 3).map(s => {
         const host = state.users.find(u => u.id === s.hostId);
         return (
           <Pressable key={s.id} onPress={() => setSpaceId(s.id)}
-            style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: theme.surface,
-              borderRadius: 999, paddingHorizontal: 12, height: 36, maxWidth: 260 }}>
-            <Avatar user={host} size={24} />
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#E5484D' }} />
-            <Text numberOfLines={1} style={{ color: theme.text, fontWeight: '700', fontSize: 13.5, flexShrink: 1 }}>{s.title}</Text>
-            <Text style={{ color: theme.muted, fontSize: 12.5 }}>{s.participantIds.length} ouvindo</Text>
+            accessibilityRole="button"
+            accessibilityLabel={`${host?.username ? `@${host.username}` : 'Alguém'} está ao vivo: ${s.title}`}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12,
+              marginHorizontal: spacing.lg, marginTop: 8, backgroundColor: '#E5484D',
+              borderRadius: 18, paddingHorizontal: 16, paddingVertical: 13, opacity: pressed ? 0.85 : 1 })}>
+            <Avatar user={host} size={36} />
+            <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+              <Text numberOfLines={1} style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 14.5 }}>
+                {host?.username ? `@${host.username} está ao vivo` : 'Space ao vivo'}</Text>
+              <Text numberOfLines={1} style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13.5 }}>{s.title}</Text>
+            </View>
+            <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 }}>
+              {spaceListenerCount(s)} ouvindo</Text>
           </Pressable>);
       })}
-    </ScrollView> : null}
     {fromCache ? <Text style={{ color: theme.faint, textAlign: 'center', padding: 8, fontSize: 12 }}>Mostrando a última leitura salva — a Scorp não respondeu agora.</Text> : null}
     {(loading || error) && posts.length === 0 ? <><SkeletonPosts />
       {error && !loading ? <Pressable onPress={() => refresh()} style={{ padding: 16 }}><Text style={{ color: theme.muted, textAlign: 'center', fontSize: 13 }}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable> : null}</>
@@ -228,7 +233,7 @@ export default function Home() {
       style={{ position: 'absolute', top: 118, left: 0, right: 0, alignItems: 'center', zIndex: 20 }}>
       <Pressable onPress={showNew} accessibilityRole="button"
         accessibilityLabel={`Mostrar ${newCount} ${newCount === 1 ? 'post novo' : 'posts novos'}`}
-        style={({ pressed }) => ({ backgroundColor: theme.dark ? 'rgba(22,24,28,0.92)' : 'rgba(15,20,25,0.92)',
+        style={({ pressed }) => ({ backgroundColor: theme.dark ? 'rgba(30,32,36,0.92)' : 'rgba(15,20,25,0.92)',
           borderRadius: 999, height: 32, paddingHorizontal: 12,
           flexDirection: 'row', alignItems: 'center', gap: 8,
           opacity: pressed ? 0.8 : 1,
@@ -237,7 +242,7 @@ export default function Home() {
         {newAuthors.length ? <View style={{ flexDirection: 'row' }}>
           {newAuthors.map((u, i) => <View key={u?.id ?? i}
             style={{ marginLeft: i ? -7 : 0, borderWidth: 1.5,
-              borderColor: theme.dark ? '#16181C' : '#0F1419', borderRadius: 999 }}>
+              borderColor: theme.dark ? '#1E2024' : '#0F1419', borderRadius: 999 }}>
             <Avatar user={u ?? null} size={20} /></View>)}
         </View> : null}
         <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 }}>
@@ -250,7 +255,7 @@ export default function Home() {
       onToggleExtra={toggleExtra}
       onOpenRoute={route => { setPicker(false); safePushAfterClose(route); }}
       onTop={() => { setPicker(false); scrollTop(); }} />
-    <SpaceSheet spaceId={spaceId} onClose={() => setSpaceId(null)} />
+    <SpaceSheet spaceId={spaceId} initialMode="full" onClose={() => setSpaceId(null)} />
     <InviteModal visible={inviteOpen} onClose={() => setInviteOpen(false)} />
   </SafeAreaView>;
 }

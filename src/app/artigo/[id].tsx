@@ -56,7 +56,7 @@ export default function ArtigoLeitura() {
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 56, maxWidth: 600, width: '100%', alignSelf: 'center' }}>
         {cover
           ? <Image source={{ uri: cover }} contentFit="cover"
-              style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 16, backgroundColor: '#000', marginBottom: 16 }} />
+              style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 16, backgroundColor: '#111214', marginBottom: 16 }} />
           : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Logo size={15} />

@@ -141,7 +141,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
   );
 
   return (
-    <View style={{ height, backgroundColor: '#000', overflow: 'hidden' }}>
+    <View style={{ height, backgroundColor: '#111214', overflow: 'hidden' }}>
       {item?.posterUrl
         ? <Image source={{ uri: item.posterUrl }} contentFit="cover"
             style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -321,7 +321,7 @@ export default function Shorts() {
 
   const effH = boxH > 0 ? boxH : winH;
   return (
-    <View style={{ flex: 1, backgroundColor: shorts.length ? '#000' : theme.bg }}
+    <View style={{ flex: 1, backgroundColor: shorts.length ? '#111214' : theme.bg }}
       onLayout={(e) => {
         const h = e?.nativeEvent?.layout?.height;
         if (typeof h === 'number' && Number.isFinite(h) && h > 0) setBoxH(h);

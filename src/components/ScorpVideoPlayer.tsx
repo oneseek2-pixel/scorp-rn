@@ -76,7 +76,7 @@ export function ScorpVideoPlayer(props: ScorpVideoPlayerProps) {
   if (failed || typeof url !== 'string' || !url) {
     return (
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-        alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: '#000' }}>
+        alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: '#111214' }}>
         <Text style={{ color: '#fff', fontWeight: '700', textAlign: 'center' }}>Vídeo indisponível</Text>
       </View>
     );
@@ -84,7 +84,7 @@ export function ScorpVideoPlayer(props: ScorpVideoPlayerProps) {
   if (!src) {
     return (
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-        alignItems: 'center', justifyContent: 'center', backgroundColor: '#000' }}>
+        alignItems: 'center', justifyContent: 'center', backgroundColor: '#111214' }}>
         {props.poster
           ? <Image source={{ uri: props.poster }} contentFit="cover"
               style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -252,7 +252,7 @@ function ScorpVideoPlayerReady({
     </Pressable>);
 
   const surface = (inFullscreen: boolean) => (
-    <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000' }}>
+    <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#111214' }}>
       {poster && !inFullscreen
         ? <Image source={{ uri: poster }} contentFit="cover"
             style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -359,7 +359,7 @@ function ScorpVideoPlayerReady({
       </View></> : null}
       {settingsOpen && !preview ? <View style={{ position: 'absolute', right: 8,
           bottom: (inFullscreen ? insets.bottom : controlsBottom) + 64,
-          width: '92%', maxWidth: 340, backgroundColor: '#16181C', borderRadius: 24,
+          width: '92%', maxWidth: 340, backgroundColor: '#1E2024', borderRadius: 24,
           borderWidth: 0, elevation: 0, shadowOpacity: 0, paddingVertical: 8 }}>
         <Pressable onPress={cycleRate} accessibilityRole="button"
           accessibilityLabel={`Velocidade de reprodução ${rate}x`}
@@ -378,7 +378,7 @@ function ScorpVideoPlayerReady({
   return (
     <>
       {fullscreen
-        ? <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000' }}>
+        ? <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#111214' }}>
             {poster
               ? <Image source={{ uri: poster }} contentFit="cover"
                   style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -387,7 +387,7 @@ function ScorpVideoPlayerReady({
         : surface(false)}
       <Modal visible={fullscreen} transparent={false} animationType="fade"
         onRequestClose={() => setFullscreen(false)} statusBarTranslucent>
-        <View style={{ flex: 1, backgroundColor: '#000' }}>
+        <View style={{ flex: 1, backgroundColor: '#111214' }}>
           {fullscreen ? surface(true) : null}
         </View>
       </Modal>

@@ -9,10 +9,11 @@ import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 
 import { bookmarkPost, isEmptyPost, boostPost, deletePost, dislikePost, hidePost, unhidePost, likePost, postShareUrl, reportPost, repostPost, toggleBlockUser, toggleFollow, toggleMuteUser, togglePinPost, votePoll } from '@/api/client';
 import type { Post } from '@/api/types';
 import { HEART_PINK, numericText, spacing, useTheme } from '@/theme';
-import { parseScorpVideoLink, stripScorpVideoLink } from '@/api/scorpLink';
+import { parseScorpSpaceLink, parseScorpVideoLink, stripScorpSpaceLink, stripScorpVideoLink } from '@/api/scorpLink';
+import { SpaceCard } from './SpaceCard';
 import { OriginalVideoChip } from './OriginalVideo';
 import { LikeHeartIcon, useLikePop } from './LikeHeart';
-import { Avatar, ConfirmSheet, GlassSheetSurface, Seals, useModalMounted } from './ui';
+import { Avatar, ConfirmSheet, GlassSheetSurface, SealSheet, Seals, useModalMounted, sealKind } from './ui';
 import { ShareSheet } from './ShareSheet';
 import { safePush as navPush, safePushAfterClose } from '@/state/nav';
 import { FeedVideo } from './FeedVideo';
@@ -90,7 +91,7 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
   // mesmo estado; a foto cheia nunca abre junto com uma folha.
   const [modal,setModal]=useState<null|'menu'|'repost'|'confirm'|'folders'>(null);
   const [folders,setFolders]=useState<Folders>({}); const [folderName,setFolderName]=useState(''); const [shareOpen,setShareOpen]=useState(false); const [unfollowOpen,setUnfollowOpen]=useState(false);
-  const [lightbox,setLightbox]=useState<string|null>(null);
+  const [lightbox,setLightbox]=useState<string|null>(null); const [sealOpen,setSealOpen]=useState(false);
   const openModal=(m:'menu'|'repost'|'confirm'|'folders')=>{ setLightbox(null); setShareOpen(false); setModal(m); };
   const [voted,setVoted]=useState<string|undefined>(post.poll?.votedOptionId);
   const [confirm,setConfirm]=useState<null|{title:string;body:string;label:string;fn:()=>Promise<string>}>(null); const isMine=!!state.me&&!!post?.author?.id&&post.author.id===state.me.id;
@@ -163,7 +164,7 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
           <View style={{flexDirection:'row',alignItems:'center'}}>
             <Pressable onPress={openProfile} style={{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:4}}>
               <Text numberOfLines={1} style={{color:theme.text,fontWeight:'700',fontSize:15,flexShrink:1}}>{post.author?.name??'Scorp'}</Text>
-              {post.author?<Seals user={post.author}/>:null}
+              {post.author&&sealKind(post.author)?<Pressable hitSlop={8} accessibilityLabel="Sobre o selo desta conta" onPress={()=>setSealOpen(true)}><Seals user={post.author}/></Pressable>:null}
               <Text numberOfLines={1} style={{color:theme.muted,fontSize:15,flexShrink:1}}>@{post.author?.username??''}{post.createdAt?` · ${timeAgo(post.createdAt)}`:''}</Text>
               {post.pinned?<Text style={{color:theme.muted,fontSize:13,fontWeight:'600'}}>· Fixado</Text>:null}
             </Pressable>
@@ -194,7 +195,8 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
               Você foi convidado para este collab — responda em Notificações.</Text>:null}
           {isArticle(post)?<View style={{marginTop:10}}><ArticleCard post={post}/></View>:null}
           {!isArticle(post)?<>{(()=>{ const vl=!post.videoUrl?videoLinkOf(post.text??''):null;
-            const baseText=(original||post.originalPostId)?stripScorpVideoLink(post.text??''):(post.text??'');
+            const spaceLink=parseScorpSpaceLink(post.text??'');
+            const baseText=stripScorpSpaceLink((original||post.originalPostId)?stripScorpVideoLink(post.text??''):(post.text??''));
             const shownText=vl?baseText.replace(vl.url,'').replace(/\n{3,}/g,'\n\n').trim():baseText;
             return <>
           {shownText&&shownText.includes('```')?<View style={{gap:8}}>{shownText.split('```').map((seg,i)=>
@@ -228,6 +230,14 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
                   <Text numberOfLines={1} style={{color:theme.muted,fontSize:12.5}}>{vl.url}</Text>
                 </View>
               </Pressable>):null}
+            {spaceLink?(()=>{ const sp=(state.spaces??[]).find(x=>x?.id===spaceLink.id);
+              return sp?<SpaceCard space={sp} host={(state.users??[]).find(u=>u.id===sp.hostId)}
+                  onPress={()=>safePush(`/space/${encodeURIComponent(sp.id)}`)}/>
+                :<Pressable onPress={()=>safePush(`/space/${encodeURIComponent(spaceLink.id)}`)}
+                    style={{backgroundColor:theme.surface,borderRadius:16,padding:16,marginTop:10,gap:4}}>
+                    <Text style={{color:theme.text,fontWeight:'800',fontSize:16}}>Space</Text>
+                    <Text style={{color:theme.muted}}>Toque para abrir este Space.</Text>
+                  </Pressable>; })():null}
             </>; })()}</>:null}
           {!isArticle(post)&&!post.videoUrl&&(post.media??[]).filter(m=>m?.type==='image'&&!!m.url).length?
             <View style={{flexDirection:'row',flexWrap:'wrap',gap:4,marginTop:10,borderRadius:16,overflow:'hidden'}}>
@@ -420,7 +430,9 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
         try{ await toggleFollow(post.author.id); notify(`Você deixou de seguir @${post.author.username??''}.`); safeRefresh(); }
         catch(e:any){ notify(typeof e?.message==='string'?e.message:'Não foi possível agora.'); } }}
       onClose={()=>setUnfollowOpen(false)}/>
-    <MediaFullscreen uri={modal||shareOpen?null:lightbox} user={post.author??null} post={post} onClose={()=>setLightbox(null)}/>
+    <SealSheet user={post.author??null} visible={sealOpen&&!modal&&!shareOpen} onClose={()=>setSealOpen(false)}
+      onUpgrade={state.me&&!state.me.premium?()=>{ setSealOpen(false); safePushAfterClose('/premium'); }:undefined}/>
+    <MediaFullscreen uri={modal||shareOpen||sealOpen?null:lightbox} user={post.author??null} post={post} onClose={()=>setLightbox(null)}/>
   </View>;
   function opt(icon:React.ReactNode,label:string,fn:()=>Promise<string>,danger=false){
     return <Pressable key={label} onPress={async()=>{ setModal(null);

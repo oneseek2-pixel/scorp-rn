@@ -22,7 +22,7 @@ function Nav(){
       <Stack.Screen name="cadastro"/>
       <Stack.Screen name="(tabs)"/>
       <Stack.Screen name="notificacoes"/>
-      <Stack.Screen name="shorts" options={{animation:'none',contentStyle:{backgroundColor:'#000000'}}}/>
+      <Stack.Screen name="shorts" options={{animation:'none',contentStyle:{backgroundColor:'#111214'}}}/>
       <Stack.Screen name="configuracoes"/>
       <Stack.Screen name="premium"/>
       {/* Menu opaco na cor do tema: transparentModal sobre raiz preta

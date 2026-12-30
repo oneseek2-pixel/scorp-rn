@@ -3,21 +3,21 @@ import { ActivityIndicator, Animated, FlatList, KeyboardAvoidingView, Modal, Pla
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
-import { safeBack, safePush, safePushHref } from '@/state/nav';
+import { safeBack, safePush, safePushAfterClose, safePushHref } from '@/state/nav';
 import { Ban, Bell, BellRing, Briefcase, CalendarDays, Camera, ChevronDown, ChevronLeft, Clock, Eye, EyeOff, Flag, Info, Link2, List, MapPin, MessageCircle, MoreHorizontal, Search, Settings, Share as ShareIcon, Star, VolumeX, X } from 'lucide-react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { isEmptyPost, reportPost, setProfileSticker, startConversation, toggleBlockUser, toggleFollow, toggleMuteUser, updateProfile, uploadMedia } from '@/api/client';
+import { isEmptyPost, reportPost, setProfileSticker, startConversation, toggleBlockUser, toggleCreatorSubscription, toggleFollow, toggleListMember, toggleMuteUser, updateProfile, uploadMedia } from '@/api/client';
 import type { Post, User } from '@/api/types';
 import { useAppState } from '@/state/AppState';
 import { useVisiblePosts } from '@/state/useVisiblePosts';
 import { numericText, radius, spacing, useTheme } from '@/theme';
-import { Avatar, ConfirmSheet, Dropdown, EmptyState, Logo, PremiumLogo, SealIcon, Seals, Sheet, SkeletonPosts, sealKind, sealTag } from './ui';
+import { Avatar, ConfirmSheet, Dropdown, EmptyState, Logo, PremiumLogo, SealIcon, SealSheet, Seals, Sheet, SkeletonPosts, sealKind, sealTag } from './ui';
 import { PostCard } from './PostCard';
 import { MediaFullscreen } from './MediaFullscreen';
 
-type Cat='Posts'|'Respostas'|'Reposts'|'Mídia'|'Artigos'|'Amigos próximos'|'Destaques'|'Curtidas';
-const CATS:Cat[]=['Posts','Respostas','Reposts','Mídia','Artigos','Amigos próximos','Destaques','Curtidas'];
+type Cat='Posts'|'Respostas'|'Reposts'|'Assinaturas'|'Mídia'|'Artigos'|'Amigos próximos'|'Destaques'|'Curtidas';
+const CATS:Cat[]=['Posts','Respostas','Reposts','Assinaturas','Mídia','Artigos','Amigos próximos','Destaques','Curtidas'];
 type Sticker={type:'logo'|'star'|'affiliate';handle?:string}|null;
 
 /** #RRGGBB + alfa -> rgba(), para a névoa do banner e o vidro da barra. */
@@ -66,7 +66,8 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   const [options,setOptions]=useState(false); const [unfollowOpen,setUnfollowOpen]=useState(false);
   const [preview,setPreview]=useState(false); const [sugFollow,setSugFollow]=useState<Record<string,boolean>>({}); const [sugDismissed,setSugDismissed]=useState(false);
   const [sugUnfollow,setSugUnfollow]=useState<{id:string;username:string}|null>(null);
-  const [about,setAbout]=useState(false);
+  const [about,setAbout]=useState(false); const [sealOpen,setSealOpen]=useState(false);
+  const [listsMode,setListsMode]=useState<null|'add'|'view'>(null);
   const [stickerOpen,setStickerOpen]=useState(false);
   const [stickerHandle,setStickerHandle]=useState('');
   const [stickerOverride,setStickerOverride]=useState<Sticker|undefined>(undefined);
@@ -111,6 +112,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
   const mine=(posts??[]).filter(p=>p?.author?.id===user.id);
   const allPosts=(state.allPosts??[]).length?state.allPosts:(posts??[]);
   const shown=(cat==='Posts'?mine.filter(p=>!p.replyToId&&!p.isArticle).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||(sort==='populares'?b.likes-a.likes:0))
+    :cat==='Assinaturas'?[]
     :cat==='Artigos'?mine.filter(p=>p.isArticle)
     :cat==='Amigos próximos'?mine.filter(p=>p.visibility==='close_friends'||p.audience==='closeFriends')
     :cat==='Respostas'?mine.filter(p=>p.replyToId)
@@ -213,7 +215,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
           <Image source={{uri:user.bannerUrl}} style={{width:'100%',aspectRatio:3,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>
         :<View style={{width:'100%',aspectRatio:3,
             // @s: banner PRETO mesmo sem banner/asset do servidor
-            backgroundColor:(user.username??'').replace(/^@/,'').toLowerCase()==='s'||/black|preto/i.test(user.bannerUrl??'')?'#000':theme.surface}}/>}
+            backgroundColor:(user.username??'').replace(/^@/,'').toLowerCase()==='s'||/black|preto/i.test(user.bannerUrl??'')?'#111214':theme.surface}}/>}
       {/* Névoa do banner até a cor do tema (sem linha na base) */}
       <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:44}}>
         {[0.08,0.22,0.42,0.68,0.92].map((a,i)=><View key={i}
@@ -250,7 +252,8 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       </View>
       <View style={{flexDirection:'row',gap:6,alignItems:'center',maxWidth:'100%'}}>
         <Text numberOfLines={1} style={{color:theme.text,fontWeight:'800',fontSize:20,flexShrink:1}}>{user.name}</Text>
-        <Seals user={user} size={19}/>
+        {sealKind(user)?<Pressable hitSlop={8} accessibilityLabel="Sobre o selo desta conta"
+          onPress={()=>setSealOpen(true)}><Seals user={user} size={19}/></Pressable>:null}
         {stickerView}
       </View>
       <Text style={{color:theme.muted,fontSize:15}}>@{user.username}</Text>
@@ -269,6 +272,27 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
           {user.location?<Text style={{color:theme.muted,fontSize:14}}><MapPin size={14} color={theme.muted}/> {user.location}</Text>:null}
           {user.website?<Text style={{color:theme.text,fontSize:14,textDecorationLine:'underline'}}><Link2 size={14} color={theme.muted}/> {user.website}</Text>:null}
                   </View>:null}
+      {(()=>{ const d=user.joinedDate?new Date(user.joinedDate):null;
+        const label=d&&!Number.isNaN(d.getTime())
+          ?`Participa desde ${d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}`
+          :user.joinedDate?`Participa desde ${user.joinedDate}`:null;
+        return label?<Text style={{color:theme.muted,fontSize:14}}>
+          <CalendarDays size={14} color={theme.muted}/> {label}</Text>:null; })()}
+      {(()=>{ if(isMe||!state.me) return null;
+        const iFollow=(state.followEdges??{})[state.me.id]??[];
+        const known=(state.users??[]).filter(u=>iFollow.includes(u.id)&&
+          ((state.followEdges??{})[u.id]??[]).includes(user.id));
+        if(!known.length) return null;
+        const names=known.slice(0,2).map(u=>u.name).join(' e ');
+        return <Pressable hitSlop={6} accessibilityRole="button" accessibilityLabel="Ver seguidores"
+          onPress={()=>safePushHref({pathname:'/seguidores/[username]',params:{username:user.username,tab:'seguidores'}})}
+          style={{flexDirection:'row',alignItems:'center',gap:8,alignSelf:'flex-start'}}>
+          <View style={{flexDirection:'row'}}>{known.slice(0,3).map((u,i)=>(
+            <View key={u.id} style={{marginLeft:i?-8:0,borderWidth:1.5,borderColor:theme.bg,borderRadius:999}}>
+              <Avatar user={u} size={22}/></View>))}</View>
+          <Text style={{color:theme.muted,fontSize:13.5}}>Seguido por {names}
+            {known.length>2?` e mais ${known.length-2}`:''}</Text>
+        </Pressable>; })()}
       <Pressable onPress={()=>setAbout(!about)} hitSlop={8} accessibilityLabel="Sobre a conta"
         accessibilityRole="button" accessibilityState={{expanded:about}}
         style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:6,minHeight:36,
@@ -426,8 +450,34 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
               </Pressable>
             </View>; })}
           </View>:undefined; })()}
-      ListEmptyComponent={loading?<SkeletonPosts count={2}/>:<EmptyState title={`Nenhum item em ${cat}`}
-        body={cat==='Posts'?'Quando houver posts aqui, eles aparecem nesta lista.':`Nada em ${cat} por enquanto.`}/>}/>
+      ListEmptyComponent={loading?<SkeletonPosts count={2}/>
+        :cat==='Assinaturas'?(()=>{ const sub=(state.creatorSubscriptions??[]).some((x:any)=>
+              String(x?.subscriberId)===state.me?.id&&String(x?.creatorId)===user.id&&x?.status!=='cancelled');
+            const subs=(state.creatorSubscriptions??[]).filter((x:any)=>
+              String(x?.creatorId)===user.id&&x?.status!=='cancelled').length;
+            return <View style={{paddingHorizontal:spacing.xl,paddingVertical:32,alignItems:'center',gap:12}}>
+              <PremiumLogo size={40}/>
+              <Text style={{color:theme.text,fontWeight:'700',fontSize:19,textAlign:'center'}}>Assinaturas</Text>
+              <Text style={{color:theme.muted,textAlign:'center',lineHeight:20}}>
+                {isMe?`Você tem ${subs} ${subs===1?'assinante':'assinantes'}. Posts exclusivos para assinantes ainda não estão ativos na Scorp.`
+                  :sub?`Você assina @${user.username}. Posts exclusivos para assinantes ainda não estão ativos na Scorp — nada é cobrado.`
+                  :`Assine @${user.username} para apoiar este criador. Ainda não há posts exclusivos nem cobrança na Scorp.`}</Text>
+              {!isMe?<Pressable disabled={busy} accessibilityRole="button"
+                  accessibilityLabel={sub?'Cancelar assinatura':'Assinar'}
+                  onPress={async()=>{ if(!signedIn) return safePush('/login'); setBusy(true);
+                    try{ const on=await toggleCreatorSubscription(user.id);
+                      setMsg(on?`Você assinou @${user.username}.`:`Assinatura de @${user.username} cancelada.`);
+                      await refresh(true); }
+                    catch(e:any){ setMsg(e?.message??'Não foi possível agora.'); }
+                    finally{ setBusy(false); } }}
+                  style={{backgroundColor:sub?'transparent':theme.publish,borderWidth:sub?1:0,
+                    borderColor:theme.dark?'#536471':theme.border,borderRadius:radius.pill,height:42,
+                    paddingHorizontal:24,justifyContent:'center'}}>
+                  <Text style={{color:sub?theme.text:theme.publishText,fontWeight:'800',fontSize:14}}>
+                    {sub?'Cancelar assinatura':'Assinar'}</Text></Pressable>:null}
+            </View>; })()
+        :<EmptyState title={`Nenhum item em ${cat}`}
+          body={cat==='Posts'?'Quando houver posts aqui, eles aparecem nesta lista.':`Nada em ${cat} por enquanto.`}/>}/>
     <Animated.View pointerEvents={scrolled?'auto':'none'}
       style={{position:'absolute',top:0,left:0,right:0,zIndex:20,opacity:barOpacity,
         paddingTop:insets.top,overflow:'hidden'}}>
@@ -599,30 +649,75 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         catch(e:any){ setSugFollow(o=>({...o,[t.id]:true}));
           setMsg(e?.message??'Não foi possível agora.'); } }}
       onClose={()=>setSugUnfollow(null)}/>
-    <MediaFullscreen uri={stickerOpen||sortOpen||edit||options?null:full} user={user} onClose={()=>setFull(null)}/>
+    <MediaFullscreen uri={stickerOpen||sortOpen||edit||options||sealOpen||listsMode?null:full} user={user} onClose={()=>setFull(null)}/>
+    <SealSheet user={user} visible={sealOpen&&!options&&!listsMode} onClose={()=>setSealOpen(false)}
+      onUpgrade={state.me&&!state.me.premium?()=>{ setSealOpen(false); safePush('/premium'); }:undefined}/>
+    <Sheet visible={!!listsMode} onClose={()=>setListsMode(null)}>
+      <View style={{gap:4}}>
+        <Text style={{color:theme.text,fontWeight:'800',fontSize:18,paddingBottom:4}}>
+          {listsMode==='add'?'Adicionar/remover das Listas':'Listas'}</Text>
+        <Text style={{color:theme.muted,lineHeight:19,paddingBottom:10}}>
+          {listsMode==='add'?`Escolha em quais das suas listas @${user.username} fica.`
+            :`Listas suas em que @${user.username} está.`}</Text>
+        {(state.lists??[]).filter(l=>!state.me||l.ownerId===state.me.id)
+          .filter(l=>listsMode==='add'||l.memberIds.includes(user.id))
+          .map(l=>{ const has=l.memberIds.includes(user.id);
+            return <Pressable key={l.id} disabled={busy}
+              accessibilityRole="button" accessibilityLabel={`Lista ${l.name}`}
+              onPress={async()=>{ if(listsMode==='view'){ setListsMode(null);
+                  safePushAfterClose(`/lista/${encodeURIComponent(l.id)}`); return; }
+                setBusy(true);
+                try{ const on=await toggleListMember(l.id,user.id);
+                  setMsg(on?`@${user.username} entrou na lista ${l.name}.`
+                    :`@${user.username} saiu da lista ${l.name}.`);
+                  await refresh(true); }
+                catch(e:any){ setMsg(e?.message??'Não foi possível agora.'); }
+                finally{ setBusy(false); } }}
+              style={{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:12}}>
+              <View style={{width:44,height:44,borderRadius:14,backgroundColor:theme.surfaceMuted,
+                alignItems:'center',justifyContent:'center'}}>
+                <List size={21} color={theme.text}/></View>
+              <View style={{flex:1,minWidth:0}}>
+                <Text numberOfLines={1} style={{color:theme.text,fontWeight:'800',fontSize:15.5}}>{l.name}</Text>
+                <Text style={{color:theme.muted,fontSize:13}}>{l.memberIds.length} membros</Text>
+              </View>
+              {listsMode==='add'&&has?<Text style={{color:theme.text,fontWeight:'800'}}>✓</Text>:null}
+            </Pressable>; })}
+        {!(state.lists??[]).some(l=>(!state.me||l.ownerId===state.me.id)&&
+            (listsMode==='add'||l.memberIds.includes(user.id)))
+          ?<Text style={{color:theme.muted,lineHeight:19,paddingVertical:8}}>
+            {listsMode==='add'?'Você ainda não tem listas. Crie uma em Listas.':`@${user.username} não está em nenhuma das suas listas.`}</Text>:null}
+        <Pressable onPress={()=>{ setListsMode(null); safePushAfterClose('/listas'); }}
+          style={{alignItems:'center',paddingVertical:10}}>
+          <Text style={{color:theme.text,fontWeight:'700'}}>Abrir Listas</Text></Pressable>
+      </View>
+    </Sheet>
     <Dropdown visible={options} anchor="top" onClose={()=>setOptions(false)} items={[
-      {label:'Sobre a conta',icon:<Info size={18} color={theme.text}/>,
+      {label:'Sobre esta conta',icon:<Info size={18} color={theme.text}/>,
         onPress:()=>setAbout(true)},
       {label:'Adicionar/remover das Listas',icon:<List size={18} color={theme.text}/>,
-        onPress:()=>safePush('/listas')},
+        onPress:()=>setListsMode('add')},
       {label:'Visualizar Listas',icon:<List size={18} color={theme.text}/>,
-        onPress:()=>safePush('/listas')},
+        onPress:()=>setListsMode('view')},
       {label:'Enviar via Bate-papo',icon:<MessageCircle size={18} color={theme.text}/>,
         onPress:()=>doMessage()},
-      {label:`Compartilhar @${user.username}`,icon:<ShareIcon size={18} color={theme.text}/>,
+      {label:'Copiar link para o perfil',icon:<Link2 size={18} color={theme.text}/>,
         onPress:()=>{ Share.share({message:`https://scorpx.pages.dev/#profile/${user.username}`})
           .catch(()=>{}); setMsg('Link do perfil pronto para compartilhar.'); }},
+      {label:`Compartilhar @${user.username} via…`,icon:<ShareIcon size={18} color={theme.text}/>,
+        onPress:()=>{ Share.share({message:`@${user.username} na Scorp\nhttps://scorpx.pages.dev/#profile/${user.username}`})
+          .catch(()=>{}); }},
       {label:`Silenciar @${user.username}`,icon:<VolumeX size={18} color={theme.text}/>,
         onPress:()=>{ toggleMuteUser(user.id)
           .then(on=>{ setMsg(on?`@${user.username} silenciado.`:`@${user.username} dessilenciado.`); refresh(true); })
           .catch((e:any)=>setMsg(e?.message??'Não foi possível agora.')); }},
-      {label:'Denunciar conta',danger:true,icon:<Flag size={18} color={theme.danger}/>,
-        onPress:()=>{ reportPost('',`Denúncia da conta @${user.username}`)
-          .then(()=>setMsg('Denúncia enviada.'))
-          .catch((e:any)=>setMsg(e?.message??'Não foi possível agora.')); }},
-      {label:'Bloquear conta',danger:true,icon:<Ban size={18} color={theme.danger}/>,
+      {label:`Bloquear @${user.username}`,danger:true,icon:<Ban size={18} color={theme.danger}/>,
         onPress:()=>{ toggleBlockUser(user.id)
           .then(on=>{ setMsg(on?`@${user.username} bloqueado.`:`@${user.username} desbloqueado.`); refresh(true); })
+          .catch((e:any)=>setMsg(e?.message??'Não foi possível agora.')); }},
+      {label:`Denunciar @${user.username}`,danger:true,icon:<Flag size={18} color={theme.danger}/>,
+        onPress:()=>{ reportPost('',`Denúncia da conta @${user.username}`)
+          .then(()=>setMsg('Denúncia enviada.'))
           .catch((e:any)=>setMsg(e?.message??'Não foi possível agora.')); }},
     ]}/>
   </View>;

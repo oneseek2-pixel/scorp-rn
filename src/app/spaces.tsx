@@ -4,17 +4,18 @@ import { router } from 'expo-router';
 import { AudioLines, Plus } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { Avatar, EmptyState, Sheet } from '@/components/ui';
-import { Field, GrayBtn, Notice, PrimaryBtn, Tabs } from '@/components/common';
+import { EmptyState, Sheet } from '@/components/ui';
+import { Field, Notice, PrimaryBtn, Tabs } from '@/components/common';
 import { createSpace } from '@/api/client';
 import { SpaceSheet } from '@/components/SpaceSheet';
+import { SpaceCard } from '@/components/SpaceCard';
 import { useAppState } from '@/state/AppState';
 import { spacing, useTheme } from '@/theme';
 
 export default function Spaces(){
   const {theme}=useTheme(); const {state,refresh,signedIn}=useAppState();
   const [tab,setTab]=useState('Ao vivo'); const [notice,setNotice]=useState<string|null>(null);
-  const [open,setOpen]=useState(false); const [spaceId,setSpaceId]=useState<string|null>(null); const [title,setTitle]=useState(''); const [busy,setBusy]=useState(false);
+  const [open,setOpen]=useState(false); const [spaceId,setSpaceId]=useState<string|null>(null); const [created,setCreated]=useState(false); const [title,setTitle]=useState(''); const [busy,setBusy]=useState(false);
   useEffect(()=>{ refresh(true); },[refresh]);
   const list=state.spaces.filter(s=>tab==='Ao vivo'?s.status==='live':s.status!=='live');
   const run=async(fn:()=>Promise<string>)=>{ setBusy(true);
@@ -32,15 +33,8 @@ export default function Spaces(){
     <Notice text={notice} onClose={()=>setNotice(null)}/>
     <FlatList data={list} keyExtractor={s=>s.id} contentContainerStyle={{paddingBottom:110}}
       renderItem={({item:s})=>{ const host=state.users.find(u=>u.id===s.hostId);
-        return <View style={{paddingHorizontal:spacing.lg,paddingVertical:16,gap:12}}>
-          <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
-            <AudioLines size={18} color={theme.text}/>
-            <Text style={{color:s.status==='live'?'#E5484D':theme.muted,fontWeight:'800',fontSize:13}}>{s.status==='live'?'AO VIVO':'ENCERRADO'}</Text>
-            <Text style={{color:theme.muted,fontSize:13}}>{s.participantIds.length} ouvindo</Text></View>
-          <Text style={{color:theme.text,fontWeight:'800',fontSize:17,lineHeight:22}}>{s.title}</Text>
-          {host?<View style={{flexDirection:'row',gap:8,alignItems:'center'}}><Avatar user={host} size={28}/>
-            <Text style={{color:theme.muted}}>{host.name} · @{host.username} (anfitrião)</Text></View>:null}
-          <GrayBtn label={s.status==='live'?'Entrar no Space':'Abrir gravação'} onPress={()=>setSpaceId(s.id)}/>
+        return <View style={{paddingHorizontal:spacing.lg}}>
+          <SpaceCard space={s} host={host} onPress={()=>{ setCreated(false); setSpaceId(s.id); }}/>
         </View>; }}
       ListEmptyComponent={<EmptyState icon={<AudioLines size={30} color={theme.muted}/>}
         title={tab==='Ao vivo'?'Nenhum Space ao vivo':'Nenhuma gravação ainda'}
@@ -50,8 +44,8 @@ export default function Spaces(){
       <Field label="Título" value={title} set={setTitle} ph="Sobre o que vocês vão falar?"/>
       <PrimaryBtn label="Iniciar ao vivo" busy={busy} disabled={!title.trim()} onPress={()=>run(async()=>{
         const id=await createSpace(title.trim()); setOpen(false); setTitle('');
-        setTimeout(()=>setSpaceId(id),380); return 'Space iniciado ao vivo.'; })}/>
+        setTimeout(()=>{ setCreated(true); setSpaceId(id); },380); return 'Space iniciado ao vivo.'; })}/>
     </View></Sheet>
-    <SpaceSheet spaceId={spaceId} onClose={()=>setSpaceId(null)}/>
+    <SpaceSheet spaceId={spaceId} initialMode={created?'full':'preview'} onClose={()=>setSpaceId(null)}/>
   </SafeAreaView>;
 }

@@ -25,7 +25,7 @@ import { useAppState } from '@/state/AppState';
  * (KeyboardAvoiding iOS+Android + rolagem), voltar na tela e no botão
  * físico do Android passo a passo, Enter avança de campo/passo.
  */
-const C = { bg: '#000000', field: '#1C1C1C', text: '#FFFFFF', muted: '#A3A3A3',
+const C = { bg: '#111214', field: '#1E2024', text: '#FFFFFF', muted: '#A3A3A3',
   faint: '#737373', btn: '#FFFFFF', btnText: '#000000', danger: '#FF6B74',
   track: '#262626' };
 

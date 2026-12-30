@@ -128,7 +128,7 @@ export default function Buscar(){
           {!query&&(liveStudio.isLive||liveNow.length)?<Pressable
             onPress={()=>safePush('/ao-vivo')} accessibilityRole="button" accessibilityLabel="Abrir ao vivo"
             style={{flexDirection:'row',alignItems:'center',gap:12,marginHorizontal:spacing.lg,
-              marginTop:12,backgroundColor:'#101114',borderRadius:18,paddingHorizontal:16,paddingVertical:14}}>
+              marginTop:12,backgroundColor:'#1E2024',borderRadius:18,paddingHorizontal:16,paddingVertical:14}}>
             <View style={{width:9,height:9,borderRadius:5,backgroundColor:'#E5484D'}}/>
             <View style={{flex:1,minWidth:0}}>
               <Text style={{color:'#E5484D',fontWeight:'800',fontSize:12.5}}>AO VIVO AGORA</Text>

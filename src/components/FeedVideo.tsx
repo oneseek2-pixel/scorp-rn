@@ -48,7 +48,7 @@ export function FeedVideo({ url, poster, postId, autoMount = false, active = tru
         if (typeof width === 'number' && Number.isFinite(width) && width > 0) setBoxW(width);
       }}
       style={{ width: '100%', marginTop: 10, alignItems: 'center' }}>
-      <View style={{ width: w ?? '100%', aspectRatio: safeAspect, borderRadius: 6, backgroundColor: '#000', overflow: 'hidden' }}>
+      <View style={{ width: w ?? '100%', aspectRatio: safeAspect, borderRadius: 6, backgroundColor: '#111214', overflow: 'hidden' }}>
         {(started || isFeedPreview) && hasUrl
           ? <>
               <ScorpVideoPlayer url={url} poster={poster}

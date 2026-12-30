@@ -15,7 +15,7 @@ import { ACCENTS, HEART_PINK, radius, spacing, themes, useTheme,
  * sem azul no chrome, sem confete. Temas do app: Preto e Branco.
  * Coração curtido rosa preenchido, tamanho do texto e animações.
  */
-const A = { bg: '#000000', field: '#1C1C1C', chip: '#2A2A2A', text: '#FFFFFF',
+const A = { bg: '#111214', field: '#1E2024', chip: '#2A2D33', text: '#FFFFFF',
   muted: '#A3A3A3', faint: '#737373', btn: '#FFFFFF', btnText: '#000000' };
 
 const TEXT_SIZES: { key: TextSizeName; label: string }[] = [

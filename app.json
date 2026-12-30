@@ -2,20 +2,20 @@
   "expo": {
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#000000",
+        "backgroundColor": "#111214",
         "backgroundImage": "./assets/android-icon-background.png",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "package": "com.delta.social",
       "predictiveBackGestureEnabled": false,
-      "versionCode": 687
+      "versionCode": 688
     },
     "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "com.delta.social",
       "supportsTablet": true,
-      "buildNumber": "668"
+      "buildNumber": "669"
     },
     "name": "Scorp",
     "orientation": "portrait",
@@ -30,10 +30,10 @@
           "image": "./assets/splash-logo.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#000000",
+          "backgroundColor": "#111214",
           "dark": {
             "image": "./assets/splash-logo.png",
-            "backgroundColor": "#000000"
+            "backgroundColor": "#111214"
           }
         }
       ],
@@ -49,10 +49,10 @@
     "splash": {
       "image": "./assets/splash-logo.png",
       "resizeMode": "contain",
-      "backgroundColor": "#000000"
+      "backgroundColor": "#111214"
     },
     "userInterfaceStyle": "dark",
-    "version": "6.4.48",
+    "version": "6.4.49",
     "web": {
       "bundler": "metro",
       "favicon": "./assets/favicon.png"

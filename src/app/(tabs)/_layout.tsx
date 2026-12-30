@@ -46,7 +46,7 @@ export default function TabsLayout(){
         bottom:Math.max(insets.bottom,8)+6,height:62,
         borderRadius:31,overflow:'hidden',
         borderWidth:0,
-        backgroundColor:theme.dark?'rgba(22,24,28,0.72)':'rgba(255,255,255,0.78)',
+        backgroundColor:theme.dark?'rgba(17,18,20,0.78)':'rgba(255,255,255,0.78)',
         shadowColor:'#000',shadowOpacity:0.18,shadowRadius:10,
         shadowOffset:{width:0,height:4},elevation:4}}>
       {Platform.OS==='ios'?<BlurView intensity={36} tint={theme.dark?'dark':'light'}

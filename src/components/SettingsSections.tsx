@@ -40,7 +40,7 @@ const THEME_LABELS:{key:ThemeName;label:string}[]=[
  * campos/linhas #1C1C1C sem contorno/linha divisória, primário branco
  * texto preto, sem azul, sem confete.
  */
-const A = { field:'#1C1C1C', chip:'#2A2A2A', text:'#FFFFFF', muted:'#A3A3A3',
+const A = { field:'#1E2024', chip:'#2A2D33', text:'#FFFFFF', muted:'#A3A3A3',
   faint:'#737373', btn:'#FFFFFF', btnText:'#000000' };
 const switchProps=(v:boolean)=>({trackColor:{false:A.chip,true:A.btn},
   thumbColor:v?A.btnText:A.text});

@@ -1,36 +1,25 @@
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { Megaphone, Search, Settings, SquarePen, Users, VolumeX } from 'lucide-react-native';
+import { ChevronDown, Megaphone, Search, Settings, SquarePen, Users, VolumeX } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import { absUrl, createRoom, dmRequestAction, fetchRooms } from '@/api/client';
+import { createRoom, dmRequestAction, fetchRooms, normalizeRoom } from '@/api/client';
 import { showToast } from '@/components/Toast';
 import { safePushAfterClose } from '@/state/nav';
 import type { Room } from '@/api/types';
-import { Avatar, EmptyState, SealIcon, Seals, Sheet, isEmpresaRoom } from '@/components/ui';
+import { Avatar, Dropdown, EmptyState, SealIcon, Seals, Sheet, isEmpresaRoom } from '@/components/ui';
+import { SpaceSheet } from '@/components/SpaceSheet';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 
-/** Normaliza a sala do servidor (campos podem vir com nomes variantes). */
-function normRoom(r:any):Room{
-  const members=Array.isArray(r?.memberIds)?r.memberIds.map(String)
-    :Array.isArray(r?.members)?r.members.map((m:any)=>String(m?.id??m)):[];
-  return { id:String(r?.id??''), kind:(r?.kind??r?.type)==='channel'?'channel':'group',
-    name:String(r?.name??r?.title??'Sala'), handle:r?.handle, description:r?.description??'',
-    avatarUrl:absUrl(r?.avatarUrl??r?.avatar??undefined), ownerId:r?.ownerId?String(r.ownerId):undefined,
-    memberIds:members, memberCount:r?.memberCount??members.length,
-    isMember:!!(r?.isMember??r?.joined), myRole:r?.myRole??r?.role,
-    verified:r?.verified, unread:r?.unread??0,
-    lastMessage:typeof r?.lastMessage==='string'?r.lastMessage:r?.lastMessage?.text,
-    updatedAt:r?.updatedAt??r?.lastMessageAt, messages:Array.isArray(r?.messages)?r.messages:undefined };
-}
 type Item={key:string;at:number;conv?:any;room?:Room};
 
 /** Bate-papo único: DMs + grupos/canais misturados por atualização, sem linhas. */
 export default function Mensagens(){
-  const {theme}=useTheme(); const {state,error,refresh,signedIn}=useAppState();
-  const [tab,setTab]=useState<'tudo'|'solicitacoes'>('tudo'); const [q,setQ]=useState('');
+  const {theme}=useTheme(); const {state,error,refresh,signedIn,loading}=useAppState();
+  const [tab,setTab]=useState<'tudo'|'naolidas'|'grupos'|'canais'|'solicitacoes'>('tudo'); const [q,setQ]=useState('');
+  const [filterOpen,setFilterOpen]=useState(false); const [spaceId,setSpaceId]=useState<string|null>(null);
   const [rooms,setRooms]=useState<Room[]>([]); const [roomsError,setRoomsError]=useState(false);
   // um modal por vez: 'menu' (nova/criar) ou 'form' (grupo/canal) no mesmo Sheet
   const [sheet,setSheet]=useState<null|'menu'|'form'>(null);
@@ -38,28 +27,41 @@ export default function Mensagens(){
   const [name,setName]=useState(''); const [desc,setDesc]=useState('');
   const [busy,setBusy]=useState(false); const [notice,setNotice]=useState<string|null>(null);
   const loadRooms=useCallback(async()=>{
-    try{ const raw=await fetchRooms(); setRooms((raw??[]).map(normRoom).filter(r=>r.id)); setRoomsError(false); }
+    try{ const raw=await fetchRooms(); setRooms((raw??[]).map((r:any)=>normalizeRoom(r)).filter(r=>r.id)); setRoomsError(false); }
     catch{ setRoomsError(true); }
   },[]);
   useFocusEffect(useCallback(()=>{ loadRooms(); },[loadRooms]));
   const query=q.trim().toLowerCase();
   const isRequest=(c:any)=>!!(c.isRequest&&c.requestForUserId===state.me?.id);
   const requests=state.conversations.filter(isRequest);
+  const typingFresh=(ids?:string[],at?:string,who?:string)=>{
+    if(!who||!(ids??[]).includes(who)) return false;
+    const t=at?Date.parse(at):NaN;
+    // eslint-disable-next-line react-hooks/purity -- frescor do digitando
+    return Number.isNaN(t)||Date.now()-t<20000; };
   const items:Item[]=[
-    ...state.conversations
-      .filter(c=>(tab==='tudo'||isRequest(c))&&(!query||c.user.name.toLowerCase().includes(query)||c.user.username.toLowerCase().includes(query)))
-      .map(c=>({key:`dm-${c.id}`,at:Date.parse(c.updatedAt??'')||0,conv:c})),
-    ...(tab==='tudo'?rooms
-      .filter(r=>!query||r.name.toLowerCase().includes(query)||(r.handle??'').toLowerCase().includes(query))
-      .map(r=>({key:`room-${r.id}`,at:Date.parse(r.updatedAt??'')||0,room:r})):[]),
+    ...(tab==='grupos'||tab==='canais'?[]:state.conversations
+      .filter(c=>(tab==='tudo'||tab==='naolidas'&&!!c.unread||tab==='solicitacoes'&&isRequest(c))
+        &&(!query||c.user.name.toLowerCase().includes(query)||c.user.username.toLowerCase().includes(query)))
+      .map(c=>({key:`dm-${c.id}`,at:Date.parse(c.updatedAt??'')||0,conv:c}))),
+    ...(tab==='solicitacoes'?[]:rooms
+      .filter(r=>(tab==='tudo'||tab==='naolidas'&&!!r.unread
+          ||tab==='grupos'&&r.kind==='group'||tab==='canais'&&r.kind==='channel')
+        &&(!query||r.name.toLowerCase().includes(query)||(r.handle??'').toLowerCase().includes(query)))
+      .map(r=>({key:`room-${r.id}`,at:Date.parse(r.updatedAt??'')||0,room:r}))),
   ].sort((a,b)=>b.at-a.at);
+  const FILTERS:{key:typeof tab;label:string}[]=[
+    {key:'tudo',label:'Tudo'},{key:'naolidas',label:'Não lidas'},
+    {key:'grupos',label:'Grupos'},{key:'canais',label:'Canais'},
+    {key:'solicitacoes',label:requests.length?`Solicitações · ${requests.length}`:'Solicitações'}];
+  const liveNow=state.spaces.filter(sp=>sp.status==='live');
   const create=async()=>{
     if(!name.trim()) return;
     if(!signedIn){ setSheet(null); safePushAfterClose('/login'); return; }
     setBusy(true); setNotice(null);
     try{
       const r:any=await createRoom(kind,name.trim(),desc.trim());
-      const room=normRoom(r?.room??r); setName(''); setDesc(''); setSheet(null);
+      const room=normalizeRoom(r?.room??r); setName(''); setDesc(''); setSheet(null);
       await loadRooms();
       if(room.id) safePushAfterClose(`/sala/${room.id}`);
       else setNotice(kind==='channel'?'Canal criado.':'Grupo criado.');
@@ -71,12 +73,6 @@ export default function Mensagens(){
       showToast(action==='accept'?'Solicitação aceita.':'Solicitação recusada.');
       if(action==='accept') router.push(`/conversa/${convId}` as any);
     }catch(e:any){ showToast(e?.message??'Não foi possível agora.'); } };
-  const seg=(key:'tudo'|'solicitacoes',label:string)=>(
-    <Pressable key={key} onPress={()=>setTab(key)} accessibilityLabel={label}
-      style={{flex:1,height:38,borderRadius:radius.pill,alignItems:'center',justifyContent:'center',
-        backgroundColor:tab===key?theme.publish:'transparent'}}>
-      <Text style={{color:tab===key?theme.publishText:theme.muted,fontWeight:'700',fontSize:14}}>{label}</Text>
-    </Pressable>);
   const menuRow=(icon:React.ReactNode,label:string,sub:string,fn:()=>void)=>(
     <Pressable onPress={fn} style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,paddingVertical:13,opacity:pressed?0.6:1})}>
       <View style={{width:44,height:44,borderRadius:999,backgroundColor:theme.surfaceMuted,alignItems:'center',justifyContent:'center'}}>{icon}</View>
@@ -96,9 +92,31 @@ export default function Mensagens(){
         <TextInput value={q} onChangeText={setQ} placeholder="Buscar bate-papo" placeholderTextColor={theme.faint}
           style={{flex:1,color:theme.text,paddingVertical:12,fontSize:14.5}}/>
       </View>
-      <View style={{flexDirection:'row',backgroundColor:theme.surface,borderRadius:radius.pill,padding:4}}>
-        {seg('tudo','Tudo')}{seg('solicitacoes',requests.length?`Solicitações · ${requests.length}`:'Solicitações')}
-      </View>
+      <Pressable onPress={()=>setFilterOpen(true)} accessibilityRole="button"
+        accessibilityLabel="Filtrar bate-papo"
+        style={{alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:5,
+          backgroundColor:theme.surface,borderRadius:radius.pill,height:38,paddingHorizontal:16}}>
+        <Text style={{color:theme.text,fontWeight:'800',fontSize:14.5}}>
+          {FILTERS.find(f=>f.key===tab)?.label??'Tudo'}</Text>
+        <ChevronDown size={16} color={theme.text}/>
+      </Pressable>
+      {liveNow.length&&tab==='tudo'&&!query?<View style={{gap:8}}>
+        <Text style={{color:theme.muted,fontWeight:'800',fontSize:13}}>Agora</Text>
+        <View style={{flexDirection:'row',gap:14}}>
+          {liveNow.slice(0,6).map(sp=>{ const host=state.users.find(u=>u.id===sp.hostId);
+            return <Pressable key={sp.id} onPress={()=>setSpaceId(sp.id)}
+              accessibilityRole="button" accessibilityLabel={`Space ao vivo de ${host?.name??'alguém'}`}
+              style={{alignItems:'center',gap:4,width:56}}>
+              <View>
+                <Avatar user={host} size={50}/>
+                <View style={{position:'absolute',right:0,bottom:0,width:13,height:13,borderRadius:7,
+                  backgroundColor:'#E5484D',borderWidth:2,borderColor:theme.bg}}/>
+              </View>
+              <Text numberOfLines={1} style={{color:theme.muted,fontSize:11.5,maxWidth:56}}>
+                {host?.username?`@${host.username}`:'Ao vivo'}</Text>
+            </Pressable>; })}
+        </View>
+      </View>:null}
       {notice?<Pressable onPress={()=>setNotice(null)}><Text style={{color:theme.muted,fontSize:13.5}}>{notice}</Text></Pressable>:null}
       {roomsError?<Pressable onPress={loadRooms}><Text style={{color:theme.muted,fontSize:13.5}}>Grupos e canais não carregaram. Toque para tentar de novo.</Text></Pressable>:null}
     </View>
@@ -115,8 +133,10 @@ export default function Mensagens(){
               <View style={{flexDirection:'row',gap:4,alignItems:'center'}}>
                 <Text numberOfLines={1} style={{color:theme.text,fontWeight:'800'}}>{r.name}</Text>
                 {official?<SealIcon size={16} kind="empresa"/>:null}</View>
-              <Text numberOfLines={1} style={{color:r.unread?theme.text:theme.muted}}>
-                {r.lastMessage??`${r.kind==='channel'?'Canal':'Grupo'} · ${r.memberCount??r.memberIds.length} membros`}</Text>
+              {(r.typingUserIds??[]).some(id=>id!==state.me?.id)&&typingFresh(r.typingUserIds,r.typingAt,(r.typingUserIds??[]).find(id=>id!==state.me?.id))
+                ?<Text numberOfLines={1} style={{color:'#7856FF',fontWeight:'700'}}>está digitando…</Text>
+                :<Text numberOfLines={1} style={{color:r.unread?theme.text:theme.muted}}>
+                  {r.lastMessage??`${r.kind==='channel'?'Canal':'Grupo'} · ${r.memberCount??r.memberIds.length} membros`}</Text>}
             </View>
             {r.unread?<View style={{backgroundColor:theme.text,borderRadius:999,minWidth:22,height:22,alignItems:'center',justifyContent:'center',paddingHorizontal:8}}>
               <Text style={{color:theme.bg,fontWeight:'800',fontSize:13}}>{r.unread}</Text></View>:null}
@@ -132,7 +152,9 @@ export default function Mensagens(){
               {isRequest(c)?<View style={{backgroundColor:theme.surfaceMuted,borderRadius:999,paddingHorizontal:8,paddingVertical:2}}>
                 <Text style={{color:theme.muted,fontSize:13,fontWeight:'700'}}>Solicitação</Text></View>:null}
             </View>
-            <Text numberOfLines={1} style={{color:c.unread?theme.text:theme.muted}}>{c.lastMessage??`@${c.user.username}`}</Text>
+            {typingFresh(c.typingUserIds,c.typingAt,c.user.id)
+              ?<Text numberOfLines={1} style={{color:'#7856FF',fontWeight:'700'}}>está digitando…</Text>
+              :<Text numberOfLines={1} style={{color:c.unread?theme.text:theme.muted}}>{c.lastMessage??`@${c.user.username}`}</Text>}
           </View>
           {isRequest(c)?<View style={{flexDirection:'row',gap:8}}>
             <Pressable accessibilityRole="button" accessibilityLabel={`Aceitar solicitação de @${c.user.username}`}
@@ -147,8 +169,15 @@ export default function Mensagens(){
           :c.unread?<View style={{backgroundColor:theme.text,borderRadius:999,minWidth:22,height:22,alignItems:'center',justifyContent:'center',paddingHorizontal:8}}>
             <Text style={{color:theme.bg,fontWeight:'800',fontSize:13}}>{c.unread}</Text></View>:null}
         </Pressable>; }}
-      ListEmptyComponent={<View>
-        <EmptyState title={tab==='tudo'?'Nenhum bate-papo ainda':'Sem solicitações'}
+      ListEmptyComponent={loading&&!items.length?<View style={{paddingHorizontal:spacing.lg,gap:18,paddingTop:14}}>
+        {[0,1,2,3,4].map(i=><View key={i} style={{flexDirection:'row',gap:12,alignItems:'center'}}>
+          <View style={{width:48,height:48,borderRadius:24,backgroundColor:theme.skeleton}}/>
+          <View style={{flex:1,gap:8}}>
+            <View style={{height:13,width:'45%',borderRadius:7,backgroundColor:theme.skeleton}}/>
+            <View style={{height:13,width:'75%',borderRadius:7,backgroundColor:theme.skeleton}}/>
+          </View></View>)}
+      </View>:<View>
+        <EmptyState title={tab==='tudo'?'Nenhum bate-papo ainda':tab==='solicitacoes'?'Sem solicitações':'Nada neste filtro'}
           body="Converse no privado, crie um grupo ou acompanhe um canal."/>
         <View style={{alignItems:'center',gap:12}}>
           <Pressable onPress={()=>setSheet('menu')}
@@ -183,5 +212,8 @@ export default function Mensagens(){
           <Text style={{color:theme.muted,fontWeight:'600'}}>Voltar</Text></Pressable>
       </View>}
     </Sheet>
+    <Dropdown visible={filterOpen} onClose={()=>setFilterOpen(false)}
+      items={FILTERS.map(f=>({label:f.label,selected:tab===f.key,onPress:()=>setTab(f.key)}))}/>
+    <SpaceSheet spaceId={spaceId} initialMode="full" onClose={()=>setSpaceId(null)}/>
   </SafeAreaView>;
 }

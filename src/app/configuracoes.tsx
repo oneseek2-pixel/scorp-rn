@@ -17,7 +17,7 @@ import { spacing, useTheme } from '@/theme';
  * sem contorno/linha divisória, primário branco texto preto, sem azul,
  * sem confete. Cada opção abre a página dela; "Mais" absorve o menu.
  */
-const A = { bg: '#000000', field: '#1C1C1C', chip: '#2A2A2A', text: '#FFFFFF',
+const A = { bg: '#111214', field: '#1E2024', chip: '#2A2D33', text: '#FFFFFF',
   muted: '#A3A3A3', faint: '#737373', btn: '#FFFFFF', btnText: '#000000', danger: '#F4212E' };
 
 const MORE:{label:string;sub:string;href:string;Icon:any}[]=[

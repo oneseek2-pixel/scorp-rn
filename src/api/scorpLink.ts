@@ -22,3 +22,17 @@ export function stripScorpVideoLink(text?: string | null): string {
   if (!text) return '';
   return text.replace(new RegExp(RE.source, 'gi'), '').replace(/\n{3,}/g, '\n\n').trim();
 }
+
+/** Link de Space colado em post/comentário/DM: vira card do Space. */
+export interface ScorpSpaceLink { id: string; url: string; }
+const SPACE_RE = /(?:https?:\/\/)?(?:scorpx\.pages\.dev|scorp-teste\.pages\.dev)\/#\/(?:space|spaces)\/([A-Za-z0-9_-]+)/i;
+export function parseScorpSpaceLink(text?: string | null): ScorpSpaceLink | null {
+  if (!text) return null;
+  const m = text.match(SPACE_RE);
+  return m ? { id: m[1], url: m[0] } : null;
+}
+export function stripScorpSpaceLink(text?: string | null): string {
+  if (!text) return '';
+  return text.replace(new RegExp(SPACE_RE.source, 'gi'), '').replace(/\n{3,}/g, '\n\n').trim();
+}
+export const spaceShareUrl = (id: string) => `https://scorpx.pages.dev/#/space/${id}`;

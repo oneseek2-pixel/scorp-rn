@@ -166,7 +166,7 @@ export default function ArtigoEditor() {
             </Pressable>
             {/^https?:\/\//.test(cover.trim())
               ? <Image source={{ uri: cover.trim() }} contentFit="cover"
-                  style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 16, backgroundColor: '#000' }} />
+                  style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 16, backgroundColor: '#111214' }} />
               : null}
           </View>
           <View style={{ gap: 8 }}>

@@ -117,7 +117,7 @@ export function MediaFullscreen({ uri, user, post, caption, onClose }:
   const text = caption ?? post?.text;
   return (
     <Modal visible={!!uri} transparent={false} animationType="fade" onRequestClose={close} statusBarTranslucent>
-      <View style={{ flex: 1, backgroundColor: '#000' }}>
+      <View style={{ flex: 1, backgroundColor: '#111214' }}>
         <ScrollView style={{ flex: 1 }}
           contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center' }}
           maximumZoomScale={4} minimumZoomScale={1} centerContent

@@ -121,7 +121,7 @@ export function Avatar({user,size=40,onPress}:{user?:User|null;size?:number;onPr
   const logoAvatar=/(^|\/)assets\/(logo|scorpe_avatar)\.(svg|png)/i.test(user?.avatarUrl??'')||
     (uname==='s'&&(!user?.avatarUrl||failed||/default_avatar/i.test(user?.avatarUrl??'')));
   const inner=logoAvatar
-    ? <View style={{width:size,height:size,borderRadius:rad,backgroundColor:'#000',alignItems:'center',justifyContent:'center'}}>
+    ? <View style={{width:size,height:size,borderRadius:rad,backgroundColor:'#111214',alignItems:'center',justifyContent:'center'}}>
         <Logo size={size*0.62} color="#FFFFFF"/></View>
     : user?.avatarUrl&&!failed
     ? <Image source={{uri:user.avatarUrl}} onError={()=>setFailedUrl(user.avatarUrl??null)} style={{width:size,height:size,borderRadius:rad,backgroundColor:theme.surfaceMuted}} contentFit="cover"/>
@@ -183,7 +183,7 @@ export function GlassSurface({children,style,corner=999,fallbackBg}:
   {children?:React.ReactNode;style?:any;corner?:number;fallbackBg?:string}){
   const {theme,liquidGlass}=useTheme();
   if(!liquidGlass) return <View style={[{backgroundColor:fallbackBg??theme.button,borderRadius:corner},style]}>{children}</View>;
-  const glassBg=theme.name==='preto'?'rgba(20,21,24,0.94)':theme.dark?'rgba(47,51,58,0.94)':'rgba(255,255,255,0.95)';
+  const glassBg=theme.name==='preto'?'rgba(30,32,36,0.94)':theme.dark?'rgba(47,51,58,0.94)':'rgba(255,255,255,0.95)';
   if(Platform.OS!=='ios') return <View
     style={[{borderRadius:corner,overflow:'hidden',backgroundColor:glassBg},style]}>{children}</View>;
   return <BlurView intensity={theme.dark?42:55} tint={theme.dark?'dark':'light'}
@@ -370,3 +370,29 @@ export function Dropdown({visible,onClose,items,anchor='bottom'}:
     </Pressable></Modal>;
 }
 export const styles=StyleSheet.create({ row:{flexDirection:'row',alignItems:'center'} });
+
+/** Folha do selo: "Conta verificada", tipo do selo, desde quando
+ * (só com data real do servidor) e upgrade Premium p/ quem não é. */
+export function SealSheet({user,visible,onClose,onUpgrade}:
+  {user:User|null;visible:boolean;onClose:()=>void;onUpgrade?:()=>void}){
+  const {theme}=useTheme();
+  const kind=sealKind(user);
+  const since=user?.verifiedSince?new Date(user.verifiedSince):null;
+  const sinceText=since&&!Number.isNaN(since.getTime())
+    ?since.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):null;
+  return <Sheet visible={visible&&!!kind} onClose={onClose}>
+    {kind&&user?<View style={{alignItems:'center',gap:10,paddingTop:8}}>
+      <SealIcon kind={kind} size={54}/>
+      <Text style={{color:theme.text,fontWeight:'800',fontSize:20}}>Conta verificada</Text>
+      <Text style={{color:theme.muted,fontWeight:'700',fontSize:14}}>{SEAL_CATALOG[kind].title}</Text>
+      <Text style={{color:theme.muted,textAlign:'center',lineHeight:20,paddingHorizontal:12}}>
+        @{user.username} · {SEAL_CATALOG[kind].body}</Text>
+      {sinceText?<Text style={{color:theme.muted,fontSize:14}}>Verificada desde {sinceText}</Text>:null}
+      {onUpgrade?<Pressable onPress={onUpgrade} accessibilityRole="button" accessibilityLabel="Assinar o Premium"
+        style={{alignSelf:'stretch',backgroundColor:theme.publish,borderRadius:radius.pill,height:52,
+          alignItems:'center',justifyContent:'center',marginTop:6}}>
+        <Text style={{color:theme.publishText,fontWeight:'800',fontSize:15}}>Assinar o Premium</Text>
+      </Pressable>:null}
+    </View>:null}
+  </Sheet>;
+}

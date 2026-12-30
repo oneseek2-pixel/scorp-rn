@@ -5,7 +5,7 @@ export type SealKind='empresa'|'politico'|'premium';
 export interface User { id:string; name:string; username:string; avatarUrl?:string; bannerUrl?:string;
   bio?:string; location?:string; website?:string; joinedDate?:string; email?:string; birthDate?:string;
   followers?:number; following?:number; postsCount?:number;
-  verified?:SealKind|boolean; verifiedHidden?:boolean; humanReal?:boolean; premium?:boolean; premiumExpiresAt?:string|null;
+  verified?:SealKind|boolean; verifiedHidden?:boolean; verifiedSince?:string; createdAt?:string; humanReal?:boolean; premium?:boolean; premiumExpiresAt?:string|null;
   profileSticker?:{type:'logo'|'star'|'affiliate';handle?:string}|null; fanTeam?:{name:string;color:string}|null;
   /** Afiliacao oficial (ex.: 's'); servidor v38+ manda affiliatedTo/affiliateHandle. */
   affiliatedTo?:string|null; }
@@ -26,21 +26,32 @@ export interface ShortVideo { id:string; author:User; caption?:string; videoUrl?
   originalPostId?:string; originalAuthorId?:string; }
 export interface AppNotification { id:string; text:string; createdAt?:string; actor?:User; read?:boolean; postId?:string; collabPostId?:string; }
 export interface Message { id:string; text:string; mine:boolean; senderId?:string; createdAt?:string; read?:boolean;
-  mediaUrl?:string; mediaType?:'image'|'video'; replyToId?:string;
+  mediaUrl?:string; mediaType?:'image'|'video'|'audio'; replyToId?:string; durationSec?:number; waveform?:number[];
   reactions:{userId:string;emoji:string}[]; deleted?:boolean; }
 export interface Conversation { id:string; user:User; participantIds:string[]; messages:Message[];
   lastMessage?:string; updatedAt?:string; unread?:number; isRequest?:boolean; requestForUserId?:string;
-  mutedByIds:string[]; }
+  mutedByIds:string[]; typingUserIds?:string[]; typingAt?:string; pinnedMessageIds?:string[]; }
+export interface RoomMessage { id:string;text:string;senderId?:string;mine?:boolean;createdAt?:string;deleted?:boolean;
+  mediaUrl?:string;mediaType?:string;durationSec?:number;waveform?:number[];
+  reactions?:{userId:string;emoji:string}[] }
 export interface Room { id:string; kind:'group'|'channel'; name:string; handle?:string; description?:string;
   avatarUrl?:string; ownerId?:string; memberIds:string[]; memberCount?:number; isMember?:boolean;
-  myRole?:string; verified?:string; pinnedMessageId?:string; lastMessage?:string; updatedAt?:string; unread?:number;
-  messages?:{id:string;text:string;senderId?:string;mine?:boolean;createdAt?:string;deleted?:boolean;
-    mediaUrl?:string;mediaType?:string;reactions?:{userId:string;emoji:string}[]}[]; }
+  myRole?:string; verified?:string; pinnedMessageId?:string; pinnedMessageIds?:string[];
+  lastMessage?:string; updatedAt?:string; unread?:number;
+  adminIds?:string[]; nicknames?:Record<string,string>; theme?:string; background?:string;
+  disappearing?:string; screenshotBlock?:boolean; mutedByIds?:string[];
+  inviteLink?:string; inviteCode?:string; typingUserIds?:string[]; typingAt?:string;
+  messages?:RoomMessage[]; }
 export interface Community { id:string; name:string; description?:string; ownerId?:string; memberIds:string[]; createdAt?:string; bannerUrl?:string; avatarUrl?:string; rules?:string; privacy?:string; category?:string; }
 export interface SpaceSharedPost { id:string; postId:string; senderId?:string; createdAt?:string; }
 export interface SpaceRoom { id:string; title:string; hostId?:string; participantIds:string[]; speakerIds:string[]; requestedSpeakerIds:string[];
   status:string; createdAt?:string; sharedPosts:SpaceSharedPost[];
-  messages:{id:string;senderId?:string;text:string;createdAt?:string}[]; }
+  messages:{id:string;senderId?:string;text:string;createdAt?:string}[];
+  /** Campos defensivos (servidor em paralelo): UI funciona sem eles. */
+  anonymousParticipantIds?:string[]; anonymousCount?:number; listenerCount?:number;
+  reactions?:{userId?:string;emoji:string;createdAt?:string}[];
+  rules?:string|string[]; description?:string;
+  captions?:{id?:string;speakerId?:string;text:string;createdAt?:string}[]; }
 export interface UserList { id:string; name:string; description?:string; ownerId?:string; memberIds:string[]; pinned?:boolean; }
 export interface Draft { id:string; text:string; createdAt?:string; scheduledAt?:string; }
 export interface ScorpState { me?:User|null; users:User[]; posts:Post[]; allPosts:Post[]; followingPosts:Post[];

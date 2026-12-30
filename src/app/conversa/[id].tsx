@@ -11,6 +11,7 @@ import type { Message } from '@/api/types';
 import { Avatar, GlassSheetSurface, Seals, Sheet } from '@/components/ui';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
 import { FeedVideo } from '@/components/FeedVideo';
+import { VoiceMessage } from '@/components/VoiceMessage';
 import { useAppState } from '@/state/AppState';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { radius, spacing, useTheme } from '@/theme';
@@ -28,11 +29,11 @@ type ModalKind=null|'message'|'options'|'details'|'plus'|'call'|'confirmBlock'|'
  * ou "linear-gradient(...)" — o mesmo texto que o site usa. */
 const BG_PRESETS:{label:string;value:string|null}[]=[
   {label:'Padrão',value:null},
-  {label:'Preto',value:'#000000'},
+  {label:'Preto',value:'#111214'},
   {label:'Branco',value:'#FFFFFF'},
   {label:'Cinza escuro',value:'#202327'},
   {label:'Cinza claro',value:'#E9EEF1'},
-  {label:'Preto e cinza',value:'linear-gradient(180deg,#000000,#2A2E35)'},
+  {label:'Preto e cinza',value:'linear-gradient(180deg,#111214,#2A2E35)'},
   {label:'Branco e cinza',value:'linear-gradient(180deg,#FFFFFF,#D9DEE3)'},
   {label:'Grafite',value:'linear-gradient(160deg,#16181C,#3A3F44)'},
   {label:'Névoa',value:'linear-gradient(160deg,#F7F9FA,#C9D1D9)'},
@@ -62,7 +63,7 @@ function Glass({children,style}:{children:React.ReactNode;style?:any}){
   const {theme}=useTheme();
   return <GlassSheetSurface intensity={22}
     style={[{borderRadius:radius.pill,overflow:'hidden',
-      backgroundColor:theme.dark?'rgba(38,41,47,0.92)':'rgba(255,255,255,0.94)'},style]}>
+      backgroundColor:theme.dark?'rgba(36,39,44,0.92)':'rgba(255,255,255,0.94)'},style]}>
     {children}</GlassSheetSurface>;
 }
 
@@ -186,6 +187,8 @@ export default function Conversa(){
                     <Image source={{uri:item.mediaUrl}} style={{width:220,height:220,borderRadius:14,backgroundColor:theme.surfaceMuted}} contentFit="cover"/></Pressable>:null}
                 {item.mediaUrl&&item.mediaType==='video'
                   ?<View style={{width:220}}><FeedVideo url={item.mediaUrl} inline/></View>:null}
+                {item.mediaUrl&&(item.mediaType==='audio')
+                  ?<VoiceMessage url={item.mediaUrl} durationSec={item.durationSec} waveform={item.waveform} mine={item.mine&&!bg}/>:null}
                 {item.text?<Text style={{color:bg?(item.mine?(darkBg?'#000000':'#FFFFFF'):onBg):(item.mine?theme.bg:theme.text),lineHeight:20}}>{item.text}</Text>:null}
               </>}
           </Pressable>
@@ -241,7 +244,7 @@ export default function Conversa(){
             ?<Pressable onPress={send} hitSlop={6} accessibilityLabel="Enviar"
               style={{width:40,height:40,borderRadius:999,backgroundColor:theme.publish,alignItems:'center',justifyContent:'center'}}>
               <ArrowUp size={19} color={theme.publishText}/></Pressable>
-            :<Pressable onPress={()=>setNotice('Mensagem de voz ainda não está disponível neste app.')} hitSlop={6}
+            :<Pressable onPress={()=>setNotice('Gravar mensagem de voz ainda não está disponível neste app (falta o módulo de áudio). Vozes recebidas tocam aqui.')} hitSlop={6}
               accessibilityLabel="Mensagem de voz"
               style={{width:40,height:40,borderRadius:999,alignItems:'center',justifyContent:'center'}}>
               <Mic size={20} color={theme.text}/></Pressable>}
