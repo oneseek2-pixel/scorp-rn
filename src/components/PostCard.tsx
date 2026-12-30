@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { BarChart3, Bookmark, Copy, EyeOff, Flag, Heart, Link2, MessageCircle, MoreHorizontal, Pin, Play, Quote, Repeat2, Rocket, Share as ShareIcon, ThumbsDown, Trash2, UserMinus, UserPlus, Users, VolumeX } from 'lucide-react-native';
+import { BarChart3, Bookmark, Copy, EyeOff, Flag, Heart, ImageDown, Link2, MessageCircle, MoreHorizontal, Pin, Play, Quote, Repeat2, Rocket, Share as ShareIcon, ThumbsDown, Trash2, UserMinus, UserPlus, Users, VolumeX } from 'lucide-react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { bookmarkPost, isEmptyPost, boostPost, deletePost, dislikePost, hidePost, likePost, postShareUrl, reportPost, repostPost, toggleBlockUser, toggleFollow, toggleMuteUser, togglePinPost, votePoll } from '@/api/client';
@@ -12,7 +12,7 @@ import { HEART_PINK, numericText, spacing, useTheme } from '@/theme';
 import { parseScorpVideoLink, stripScorpVideoLink } from '@/api/scorpLink';
 import { OriginalVideoChip } from './OriginalVideo';
 import { LikeHeartIcon, useLikePop } from './LikeHeart';
-import { Avatar, ConfirmSheet, GlassSheetSurface, Logo, OptionDivider, Seals, useModalMounted } from './ui';
+import { Avatar, ConfirmSheet, GlassSheetSurface, OptionDivider, Seals, useModalMounted } from './ui';
 import { ShareSheet } from './ShareSheet';
 import { safePush as navPush, safePushAfterClose } from '@/state/nav';
 import { FeedVideo } from './FeedVideo';
@@ -283,11 +283,8 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
               {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>{ setLightbox(null); setModal(null); setShareOpen(true); },'Compartilhar',true)}
             </>}
           </View>:null}
-          {/* print do post leva a marca: logo + domínio, discreto */}
-          <View style={{flexDirection:'row',alignItems:'center',gap:5,paddingTop:2,paddingBottom:2}}>
-            <Logo size={12} color={theme.faint}/>
-            <Text style={{color:theme.faint,fontSize:11,letterSpacing:0.3}}>scorpx.pages.dev</Text>
-          </View>
+          {/* Sem rodapé/marca fixa no post (Ítalo 29/12): logo+domínio+selo
+              só no card de salvar/compartilhar (PostShareCard). */}
         </View>
       </Animated.View>
     </GestureDetector>
@@ -301,6 +298,8 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
           if(post?.id) safeShare(postShareUrl(post.id)); return ''; })}
         {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
         {opt(<Bookmark size={21} color={theme.text}/>,saved?'Remover dos salvos':'Salvar',async()=>{ await doSave(); return saved?'Removido dos salvos.':'Salvo em Salvos.'; })}
+        {opt(<ImageDown size={21} color={theme.text}/>,'Salvar card com selo',async()=>{
+          setShareOpen(true); return ''; })}
         {opt(<Link2 size={21} color={theme.text}/>,'Copiar link do post',async()=>{
           if(post?.id) safeShare(postShareUrl(post.id)); return 'Link pronto para compartilhar.'; })}
         {opt(<Copy size={21} color={theme.text}/>,'Copiar texto',async()=>{
@@ -368,7 +367,7 @@ export function PostCard({post,onActionError,feed=false,detail=false}:{post:Post
         </Pressable>
       </View>:null}
     </GlassSheet>
-    <ShareSheet visible={shareOpen} onClose={()=>setShareOpen(false)}
+    <ShareSheet visible={shareOpen} onClose={()=>setShareOpen(false)} post={post}
       url={post?.id?postShareUrl(post.id):''} title="Compartilhar post" onDone={notify}/>
     <ConfirmSheet visible={unfollowOpen} danger
       title={`Deixar de seguir @${post.author?.username??''}?`}

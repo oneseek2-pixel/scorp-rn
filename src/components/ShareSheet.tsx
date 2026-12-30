@@ -7,6 +7,8 @@ import { isTestAccount, sendMessage, startConversation } from '@/api/client';
 import { useAppState } from '@/state/AppState';
 import { useTheme } from '@/theme';
 import { Avatar, OptionDivider, Seals, useModalMounted } from './ui';
+import { PostShareCard } from './PostShareCard';
+import type { Post } from '@/api/types';
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
@@ -17,9 +19,9 @@ const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u
  * @ 14 muted. Tocar numa pessoa envia o link na DM de verdade
  * (startConversation + sendMessage). Um modal por vez.
  */
-export function ShareSheet({ visible, onClose, url, title = 'Compartilhar', onDone }:
+export function ShareSheet({ visible, onClose, url, title = 'Compartilhar', onDone, post }:
   { visible: boolean; onClose: () => void; url: string; title?: string;
-    onDone?: (msg: string) => void }) {
+    onDone?: (msg: string) => void; post?: Post }) {
   const { theme } = useTheme(); const insets = useSafeAreaInsets();
   const { state, signedIn, loading } = useAppState();
   const [q, setQ] = useState(''); const [sending, setSending] = useState<string | null>(null);
@@ -78,6 +80,7 @@ export function ShareSheet({ visible, onClose, url, title = 'Compartilhar', onDo
             style={{ flex: 1, color: theme.text, fontSize: 15, paddingVertical: 8 }} />
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          {post ? <PostShareCard post={post} url={url} onDone={onDone} /> : null}
           {people.map(u => <Pressable key={u.id} disabled={!!sending}
             accessibilityRole="button" accessibilityLabel={`Enviar para @${u.username}`}
             onPress={() => sendTo(u.id, u.username)}

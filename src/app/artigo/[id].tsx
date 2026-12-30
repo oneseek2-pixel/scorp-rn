@@ -111,7 +111,7 @@ export default function ArtigoLeitura() {
         </Pressable>
         </View>
       </ScrollView>
-      <ShareSheet visible={shareOpen} onClose={() => setShareOpen(false)}
+      <ShareSheet visible={shareOpen} onClose={() => setShareOpen(false)} post={post}
         url={postShareUrl(post.id)} title="Compartilhar artigo" />
     </SafeAreaView>
   );

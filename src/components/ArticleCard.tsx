@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import type { Post } from '@/api/types';
-import { Avatar, Logo, Seals } from './ui';
+import { Avatar, Seals } from './ui';
 import { useTheme } from '@/theme';
 
 /** Artigo = post.article do site ou texto longo (>280, como no site). */
@@ -48,7 +48,6 @@ export function ArticleCard({ post, onDelete }: { post: Post; onDelete?: () => v
         : null}
       <View style={{ gap: 6, padding: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Logo size={13} />
           <Text style={{ color: theme.muted, fontSize: 12.5, fontWeight: '600' }}>
             Artigo · {readingMinutes(post)} min de leitura
           </Text>
