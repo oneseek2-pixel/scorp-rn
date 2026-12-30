@@ -1,0 +1,1 @@
+{"build":{"preview":{"android":{"buildType":"apk"},"distribution":"internal","env":{"EXPO_PUBLIC_API_BASE":"https://scorp-teste-api.oneseek2.workers.dev"}},"production":{"android":{"buildType":"app-bundle"},"env":{"EXPO_PUBLIC_API_BASE":"https://scorp-teste-api.oneseek2.workers.dev"}}},"cli":{"appVersionSource":"local","version":">= 12.0.0"}}
