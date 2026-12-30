@@ -52,6 +52,8 @@ export type ScorpVideoPlayerProps = {
   onDoubleTap?: (x: number, y: number) => void;
   /** Prévia muda do feed: sem controles/botão central (toque é do pai). */
   preview?: boolean;
+  /** Tempo assistido acumulado (s) + duração, p/ o algoritmo. */
+  onWatch?: (seconds: number, duration: number) => void;
 };
 
 export function ScorpVideoPlayer(props: ScorpVideoPlayerProps) {
@@ -98,7 +100,7 @@ export function ScorpVideoPlayer(props: ScorpVideoPlayerProps) {
 
 function ScorpVideoPlayerReady({
   src, poster, autoPlay = false, startMuted = false, loop = true,
-  contentFit = 'contain', active = true, controlsBottom = 0, onAspect, onDoubleTap, preview = false,
+  contentFit = 'contain', active = true, controlsBottom = 0, onAspect, onDoubleTap, preview = false, onWatch,
 }: ScorpVideoPlayerProps & { src: string }) {
   const insets = useSafeAreaInsets();
   const [playing, setPlaying] = useState(autoPlay && active);
@@ -107,6 +109,8 @@ function ScorpVideoPlayerReady({
   const [failed, setFailed] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
+  const watchRef = useRef<{ sec: number; last: number | null }>({ sec: 0, last: null });
+  const onWatchRef = useRef(onWatch); onWatchRef.current = onWatch;
   const [fullscreen, setFullscreen] = useState(false);
   const [rate, setRate] = useState(1);
   const [repeat, setRepeat] = useState(loop);
@@ -156,7 +160,18 @@ function ScorpVideoPlayerReady({
           if (typeof d === 'number' && d > 0) setDuration(d);
         }),
         player.addListener('timeUpdate', ({ currentTime }) => {
-          if (typeof currentTime === 'number' && Number.isFinite(currentTime)) setCurrent(currentTime);
+          if (typeof currentTime === 'number' && Number.isFinite(currentTime)) {
+            setCurrent(currentTime);
+            // tempo assistido de verdade (seek nao conta)
+            const last = watchRef.current.last;
+            if (last !== null) {
+              const d = currentTime - last;
+              if (d > 0 && d < 2) watchRef.current.sec += d;
+            }
+            watchRef.current.last = currentTime;
+            if (watchRef.current.sec >= 6)
+              onWatchRef.current?.(watchRef.current.sec, player.duration || 0);
+          }
           try { if (player.duration > 0) setDuration(player.duration); } catch {}
         }),
         player.addListener('mutedChange', ({ muted: m }) => setMuted(!!m)),
@@ -164,7 +179,11 @@ function ScorpVideoPlayerReady({
           applySize(videoTrack?.size?.width, videoTrack?.size?.height)),
       );
     } catch {}
-    return () => subs.forEach((sub) => { try { sub?.remove(); } catch {} });
+    return () => {
+      subs.forEach((sub) => { try { sub?.remove(); } catch {} });
+      if (watchRef.current.sec > 0)
+        onWatchRef.current?.(watchRef.current.sec, player.duration || 0);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [player]);
 

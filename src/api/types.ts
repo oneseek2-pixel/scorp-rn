@@ -35,7 +35,7 @@ export interface Post { id:string; author:User; text:string; createdAt?:string;
 export interface ShortVideo { id:string; author:User; caption?:string; videoUrl?:string; posterUrl?:string; likes:number; comments:number; reposts:number; views?:number; liked?:boolean; reposted?:boolean; bookmarked?:boolean;
   originalPostId?:string; originalAuthorId?:string;
   /** Pais/tema oficial: nos Curtos so video+descricao, sem @/foto/nome. */
-  categoryFeed?:boolean; category?:string; }
+  categoryFeed?:boolean; category?:string; createdAt?:string; }
 export interface AppNotification { id:string; text:string; createdAt?:string; actor?:User; read?:boolean; postId?:string; collabPostId?:string; }
 export interface Message { id:string; text:string; mine:boolean; senderId?:string; createdAt?:string; read?:boolean;
   /** kind='gif' + imageUrl = GIF da DM (contrato com o site); mediaUrl/

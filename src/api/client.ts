@@ -371,7 +371,7 @@ export function normalizeState(raw:any):ScorpState{
         videoUrl:p.videoUrl,posterUrl:p.imageUrl,likes:p.likes,comments:p.comments,reposts:p.reposts,views:p.views,
         liked:p.liked,reposted:p.reposted,bookmarked:p.bookmarked,
         originalPostId:p.originalPostId,originalAuthorId:p.originalAuthorId,
-        categoryFeed:p.categoryFeed,category:p.category})); })(),
+        categoryFeed:p.categoryFeed,category:p.category,createdAt:p.createdAt})); })(),
     notifications, conversations,
     suggestedUsers:users.filter(u=>u.id!==meId&&!isTestAccount(u)&&!(edges[meId]??[]).includes(u.id)),
     trends:(()=>{ const fromServer=arr(raw.trends).map((t:any)=>typeof t==='string'?t:String(t?.name??t?.title??t?.tag??'')).filter(Boolean);

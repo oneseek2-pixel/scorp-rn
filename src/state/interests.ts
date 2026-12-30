@@ -15,6 +15,8 @@ export interface Interests {
 }
 
 const KEY = 'scorp.interests.v1';
+const PERSONA_KEY = 'scorp.persona.v1';
+const SEEN_KEY = 'scorp.seen.v1';
 const STOP = new Set(('a o e de do da dos das em no na nos nas um uma uns umas que com por para pra ' +
   'se ao aos as os é ser foi são como mais muito já eu você ele ela isso esse essa este esta ' +
   'meu minha seu sua sobre entre depois antes também só não sim quando onde quem qual ' +
@@ -40,12 +42,21 @@ export function keywordsOf(text?: string | null): string[] {
 
 let cache: Interests | null = null;
 let loading: Promise<Interests> | null = null;
+let persona = '';
+let seen: Record<string, number> = {};
 
 export function loadInterests(): Promise<Interests> {
   if (cache) return Promise.resolve(cache);
   if (!loading) {
-    loading = AsyncStorage.getItem(KEY)
-      .then((v) => {
+    loading = Promise.all([
+      AsyncStorage.getItem(KEY),
+      AsyncStorage.getItem(PERSONA_KEY),
+      AsyncStorage.getItem(SEEN_KEY),
+    ]).then(([v, personaV, seenV]) => {
+        persona = personaV || Math.random().toString(36).slice(2) + Date.now().toString(36);
+        if (!personaV) AsyncStorage.setItem(PERSONA_KEY, persona).catch(() => {});
+        try { const j = seenV ? JSON.parse(seenV) : null;
+          seen = j && typeof j === 'object' ? j : {}; } catch { seen = {}; }
         try {
           const j = v ? JSON.parse(v) : null;
           cache = {
@@ -101,9 +112,6 @@ export function scorePost(post: Post, interests: Interests): number {
   if (post.reposted) score += 2;
   if (post.bookmarked) score += 2;
   if (post.disliked) score -= 6;
-  // frescor desempata sem atropelar o interesse
-  const t = Date.parse(post.createdAt ?? '');
-  if (Number.isFinite(t)) score += Math.max(0, 1 - (Date.now() - t) / (7 * 86400e3));
   return score;
 }
 
@@ -120,30 +128,110 @@ export const isBrasilPost = (p: Post) =>
   normKey(p?.category) === 'brasil' ||
   (p?.author?.username ?? '').replace(/^@/, '').toLowerCase() === 'scorpbrasil';
 
-export function interleaveFeed(posts: Post[], interests: Interests,
-  opts: { loggedOut?: boolean } = {}): Post[] {
-  const real = posts.filter((p) => !isCategoryPost(p));
-  const ranked = posts.filter(isCategoryPost)
-    .map((p, i) => ({ p, i, s: scorePost(p, interests) }))
-    .sort((a, b) => b.s - a.s || a.i - b.i)
-    .map((x) => x.p);
-  // Brasil com mais peso: 2 do Brasil p/ cada 1 de outro pais/tema
-  // dentro dos slots de categoria (cada lista por interesse).
-  const br = ranked.filter(isBrasilPost);
-  const other = ranked.filter((p) => !isBrasilPost(p));
-  const category: Post[] = [];
-  if (!br.length || !other.length) category.push(...ranked);
-  else {
-    let bi = 0, oi = 0;
-    while (bi < br.length || oi < other.length) {
-      for (let k = 0; k < 2 && bi < br.length; k++) category.push(br[bi++]);
-      if (oi < other.length) category.push(other[oi++]);
-      if (bi >= br.length) while (oi < other.length) category.push(other[oi++]);
-    }
+/* ---------- entrega diferente por pessoa (espelho do site) ----------
+ * O Para você NÃO é igual para todo mundo, nem no primeiro uso:
+ * semente própria por aparelho embaralha ordem/subconjunto
+ * (exploração, roda por dia) e os sinais da pessoa (tempo
+ * assistido > curtida > abertura; pulo rápido contra) moldam a
+ * entrega dela. Post recém-publicado NÃO cai de cara no feed de
+ * todos: liberação escalonada de até 6h por semente+post (autor,
+ * Seguindo e link direto veem na hora). */
+const hash01 = (str: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % 100000) / 100000;
+};
+const FRESH_HOLD_MS = 6 * 3600e3;
+type Deliverable = { id: string; createdAt?: string; categoryFeed?: boolean;
+  category?: string; text?: string; caption?: string;
+  author?: { id?: string; username?: string } };
+export function freshHeldForMe(post: Deliverable, meId = '', now = Date.now()): boolean {
+  if (!post || (meId && post.author?.id === meId)) return false;
+  const t = Date.parse(post.createdAt ?? '');
+  if (!Number.isFinite(t) || now - t >= FRESH_HOLD_MS) return false;
+  const releaseAt = t + hash01(`${meId || 'anon'}:${persona}|${post.id}`) * FRESH_HOLD_MS;
+  return now < releaseAt;
+}
+export function deliveryScore(post: Deliverable, interests: Interests,
+  meId = '', now = Date.now()): number {
+  const day = Math.floor(now / 86400e3);
+  const jitter = hash01(`${meId || 'anon'}:${persona}|${post.id}|${day}`) * 18;
+  const t = Date.parse(post.createdAt ?? '');
+  const ageH = Number.isFinite(t) ? Math.max(0, (now - t) / 3600e3) : 999;
+  const ageScore = ageH < 6 ? ageH * 0.5 : ageH < 48 ? 3
+    : Math.max(0, 3 - (ageH - 48) / 72);
+  const affinity = scorePost(
+    { ...post, text: post.text ?? post.caption } as Post, interests);
+  return affinity + jitter + ageScore - (seen[post.id] ?? 0) * 30;
+}
+/** Tempo assistido: sinal mais forte (metade/15s+ soma até o teto;
+ *  pulo <2s e <10% subtrai). Uma vez por post por sessão. */
+const watchSession = new Map<string, number>();
+export function recordWatch(post: Deliverable | null | undefined,
+  seconds: number, duration: number) {
+  if (!post?.id || !(seconds > 0)) return;
+  const ratio = duration > 0 ? Math.min(1, seconds / duration) : 0;
+  const level = ratio >= 0.5 || seconds >= 15 ? 3
+    : ratio >= 0.25 || seconds >= 6 ? 2
+    : seconds < 2 && ratio < 0.1 ? -1 : 1;
+  const prev = watchSession.get(post.id) ?? 0;
+  if (level <= prev) return;
+  watchSession.set(post.id, level);
+  const weights: Record<number, number> = { '-1': -1, 1: 0.6, 2: 1.8, 3: 3 };
+  const w = weights[level] - (weights[prev] ?? 0);
+  if (w) recordInterest({ ...post, text: post.text ?? post.caption } as Post, w);
+  if (ratio >= 0.5 || seconds >= 15) {
+    seen = { ...seen, [post.id]: Math.max(seen[post.id] ?? 0, Math.max(ratio, 0.5)) };
+    const keys = Object.keys(seen);
+    if (keys.length > 400) for (const k of keys.slice(0, keys.length - 400)) delete seen[k];
+    AsyncStorage.setItem(SEEN_KEY, JSON.stringify(seen)).catch(() => {});
   }
+}
+const brasilWeighted = <T extends Deliverable>(ranked: T[]): T[] => {
+  // Brasil com mais peso sem calar os outros temas: no máximo 2
+  // do Brasil seguidos; interesse forte de outro tema fura a fila.
+  const out: T[] = []; let run = 0;
+  const queue = [...ranked];
+  while (queue.length) {
+    let idx = 0;
+    if (run >= 2) {
+      const otherIdx = queue.findIndex((p) => !isBrasilPost(p as unknown as Post));
+      if (otherIdx > 0) idx = otherIdx;
+    }
+    const [item] = queue.splice(idx, 1);
+    run = isBrasilPost(item as unknown as Post) ? run + 1 : 0;
+    out.push(item);
+  }
+  return out;
+};
+const rankedCats = <T extends Deliverable>(posts: T[], interests: Interests,
+  meId: string, includeHeld = false): T[] => {
+  const now = Date.now();
+  return brasilWeighted(posts
+    .filter((p) => p.categoryFeed && (includeHeld || !freshHeldForMe(p, meId, now)))
+    .sort((a, b) => deliveryScore(b, interests, meId, now)
+      - deliveryScore(a, interests, meId, now)));
+};
+const rankedReal = <T extends Deliverable>(posts: T[], interests: Interests,
+  meId: string): T[] => {
+  const now = Date.now();
+  return posts.filter((p) => !p.categoryFeed).sort((a, b) => {
+    const ownA = meId && a.author?.id === meId ? 1 : 0;
+    const ownB = meId && b.author?.id === meId ? 1 : 0;
+    return ownB - ownA
+      || deliveryScore(b, interests, meId, now) - deliveryScore(a, interests, meId, now);
+  });
+};
+
+export function interleaveFeed(posts: Post[], interests: Interests,
+  opts: { loggedOut?: boolean; meId?: string } = {}): Post[] {
+  const meId = opts.meId ?? '';
+  const real = rankedReal(posts, interests, meId);
+  let category = rankedCats(posts, interests, meId);
+  if (!category.length && !real.length)
+    category = rankedCats(posts, interests, meId, true);
   if (!category.length) return real;
   if (!real.length) return category;
-  // Deslogado ve mais categoria: 1 a cada 2 reais (logado: 1/3).
   const every = opts.loggedOut ? 2 : 3;
   const slots = Math.max(1, Math.floor(real.length / every));
   const chosen = category.slice(0, slots);
@@ -153,7 +241,30 @@ export function interleaveFeed(posts: Post[], interests: Interests,
     out.push(p);
     if ((i + 1) % every === 0 && ci < chosen.length) out.push(chosen[ci++]);
   });
-  // 1–2 reais: o único de categoria entra no fim
   while (ci < chosen.length) out.push(chosen[ci++]);
+  return out;
+}
+
+/** Curtos na entrega desta pessoa; vídeo aberto direto (startId)
+ *  sempre presente, mesmo recém-publicado. */
+export function orderShorts<T extends Deliverable>(items: T[],
+  interests: Interests, opts: { loggedOut?: boolean; meId?: string; startId?: string } = {}): T[] {
+  const meId = opts.meId ?? '';
+  const real = rankedReal(items, interests, meId);
+  let cats = rankedCats(items, interests, meId);
+  if (!cats.length && !real.length) cats = rankedCats(items, interests, meId, true);
+  if (!cats.length) return real;
+  if (!real.length) return cats;
+  const every = opts.loggedOut ? 1 : 2;
+  const out: T[] = []; let ci = 0;
+  real.forEach((p, i) => {
+    out.push(p);
+    if ((i + 1) % every === 0 && ci < cats.length) out.push(cats[ci++]);
+  });
+  while (ci < cats.length) out.push(cats[ci++]);
+  if (opts.startId && !out.some((p) => p.id === opts.startId)) {
+    const start = items.find((p) => p.id === opts.startId);
+    if (start) out.unshift(start);
+  }
   return out;
 }

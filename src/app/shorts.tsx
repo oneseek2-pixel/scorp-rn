@@ -24,6 +24,7 @@ import type { ShortVideo } from '@/api/types';
 import { numericText, spacing, useTheme } from '@/theme';
 import { stripScorpVideoLink } from '@/api/scorpLink';
 import { OriginalVideoPreview } from '@/components/OriginalVideo';
+import { emptyInterests, loadInterests, orderShorts, recordWatch, type Interests } from '@/state/interests';
 
 /**
  * Só vídeos curtos, igual ao site: fullscreen de verdade sem borda
@@ -150,7 +151,8 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
         ? <ScorpVideoPlayer url={item.videoUrl} poster={item.posterUrl}
             autoPlay active={active} contentFit="cover"
             controlsBottom={insets.bottom + 88}
-            onDoubleTap={(x, y) => { burstHeart(x, y); doLike(true); }} />
+            onDoubleTap={(x, y) => { burstHeart(x, y); doLike(true); }}
+            onWatch={(sec, dur) => recordWatch(item, sec, dur)} />
         : null}
       {!item?.videoUrl
         ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
@@ -283,7 +285,15 @@ export default function Shorts() {
   const listRef = useRef<FlatList<ShortVideo>>(null);
   const jumped = useRef(false);
 
-  const shorts = (state.shorts ?? []).filter((s) => !!s?.id);
+  const [interests, setInterests] = useState<Interests>(emptyInterests());
+  useEffect(() => { loadInterests().then(setInterests).catch(() => {}); }, []);
+  const frozenShorts = useRef<ShortVideo[] | null>(null);
+  const shortsRaw = (state.shorts ?? []).filter((s) => !!s?.id);
+  if (!frozenShorts.current && shortsRaw.length)
+    frozenShorts.current = orderShorts(shortsRaw, interests, {
+      loggedOut: !state.me, meId: state.me?.id ?? '',
+      startId: params?.postId ?? '' });
+  const shorts = frozenShorts.current ?? shortsRaw;
   const found = params?.postId ? shorts.findIndex((s) => s.id === params.postId) : -1;
   const initialIndex = found > 0 ? found : 0;
   useEffect(() => {

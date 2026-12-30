@@ -104,7 +104,7 @@ export default function Home() {
         !prova.test((p.author?.username??'').replace(/^@/,''))));
     // Algoritmo local: categoria ordenada por interesse e intercalada
     // no maximo 1 a cada 3 posts reais (aba Seguindo fica cronologica).
-    return cat === 'seguindo' ? visible : interleaveFeed(visible, interests, { loggedOut: !state.me });
+    return cat === 'seguindo' ? visible : interleaveFeed(visible, interests, { loggedOut: !state.me, meId: state.me?.id ?? '' });
   }, [cat, state.posts, state.followingPosts, state.me?.id, receiveCategoryContent, interests]);
 
   // "Mostrar N posts": post novo que chega com o feed rolado nao empurra
