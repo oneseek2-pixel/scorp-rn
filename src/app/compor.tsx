@@ -101,7 +101,7 @@ export default function Compor(){
     {quoted?<View style={{marginHorizontal:spacing.lg,marginTop:12,backgroundColor:theme.surface,borderRadius:16,padding:16,gap:4}}>
       {!quoted.categoryFeed?<Text style={{color:theme.muted,fontSize:13,fontWeight:'700'}}>Citando @{quoted.author.username}</Text>:null}
       {quoted.text?<Text style={{color:theme.text,lineHeight:20}} numberOfLines={3}>{quoted.text}</Text>:null}
-      {quoted.videoUrl?<FeedVideo url={quoted.videoUrl} poster={quoted.imageUrl} inline autoMount/>
+      {quoted.videoUrl?<FeedVideo url={quoted.videoUrl} poster={quoted.posterUrl??quoted.imageUrl} inline autoMount/>
         :quoted.imageUrl?<Image source={{uri:quoted.imageUrl}} style={{width:'100%',aspectRatio:16/9,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/>:null}
     </View>:null}
     {pollOn?<View style={{paddingHorizontal:spacing.lg,paddingTop:12,gap:8}}>

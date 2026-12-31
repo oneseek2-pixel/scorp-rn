@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { safeBack, safePushAfterClose, safeReplaceAfterClose } from '@/state/nav';
-import { Bell, Bookmark, Building2, History, LayoutDashboard, List, LogOut, Megaphone, Newspaper, Radio, Settings, User, Users, UsersRound, X } from 'lucide-react-native';
+import { Bell, Bookmark, Building2, ChevronDown, ChevronUp, History, LayoutDashboard, List, LogOut, Megaphone, Mic, Newspaper, Radio, Settings, SunMoon, User, Users, UsersRound, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logout } from '@/api/client';
 import { Avatar, ConfirmSheet, PremiumLogo, Seals } from '@/components/ui';
@@ -15,9 +15,10 @@ import { useTheme } from '@/theme';
  * negrito e sem caixa no item tocado.
  */
 export default function Menu(){
-  const {theme}=useTheme(); const {state,setSignedIn,signedIn}=useAppState(); const me=state.me;
+  const {theme,themeName,setThemeName}=useTheme(); const {state,setSignedIn,signedIn}=useAppState(); const me=state.me;
   const [confirmOut,setConfirmOut]=useState(false);
   const [leaving,setLeaving]=useState(false);
+  const [more,setMore]=useState(false);
   // fecha o menu e navega com delay único + trava anti toque-duplo (nav.ts)
   const go=(href:string)=>{ safeBack(); safePushAfterClose(href); };
   const c=theme.text;
@@ -65,17 +66,30 @@ export default function Menu(){
 
       <ScrollView contentContainerStyle={{paddingBottom:32}} showsVerticalScrollIndicator={false}>
         {item(Megaphone,'Ads','/ads')}
-        {item(PremiumLogo,'Premium','/premium')}
+        {item((p:any)=><PremiumLogo {...p} color="#FFFFFF"/>,'Premium','/premium')}
         {item(Building2,'Empresas','/empresas')}
         {item(User,'Perfil','/(tabs)/perfil')}
         {item(Bell,'Notificações','/notificacoes')}
+        {item(Mic,'Sala','/spaces')}
         {item(Radio,'Ao vivo','/ao-vivo')}
-        {item(Newspaper,'Artigos','/artigos')}
-        {item(List,'Listas','/listas')}
-        {item(Bookmark,'Salvos','/salvos')}
         {item(Users,'Amigos','/(tabs)/amigos')}
         {item(UsersRound,'Comunidades','/comunidades')}
+        <Pressable onPress={()=>setMore(v=>!v)} accessibilityRole="button" accessibilityLabel={more?'Ver menos':'Ver mais'}
+          style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:20,paddingVertical:15,paddingLeft:20,paddingRight:20,opacity:pressed?0.55:1})}>
+          {more?<ChevronUp size={24} strokeWidth={1.8} color={c}/>:<ChevronDown size={24} strokeWidth={1.8} color={c}/>}
+          <Text style={{color:c,fontSize:20,fontWeight:'700'}}>{more?'Ver menos':'Ver mais'}</Text>
+        </Pressable>
+        {more?<>
+        {item(List,'Listas','/listas')}
         {item(History,'História','/historia')}
+        {item(Newspaper,'Artigos','/artigos')}
+        {item(Bookmark,'Itens salvos','/salvos')}
+        <Pressable onPress={()=>setThemeName(themeName==='branco'?'preto':'branco')} accessibilityRole="button" accessibilityLabel="Tema"
+          style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:20,paddingVertical:15,paddingLeft:20,paddingRight:20,opacity:pressed?0.55:1})}>
+          <SunMoon size={24} strokeWidth={1.8} color={c}/>
+          <Text style={{color:c,fontSize:20,fontWeight:'700'}}>Tema {themeName==='branco'?'Preto':'Branco'}</Text>
+        </Pressable>
+        </>:null}
         {item(LayoutDashboard,'Creator Studio','/creator-studio')}
         {item(Settings,'Configurações e privacidade','/configuracoes')}
         {item(LogOut,'Sair')}

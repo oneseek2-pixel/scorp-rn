@@ -233,6 +233,10 @@ export default function Conversa(){
                 {item.text?<Text style={{color:bubble.text,fontSize:15,lineHeight:20}}>{item.text}</Text>:null}
               </>}
           </Pressable>
+          {!item.deleted&&!isPending?<Pressable hitSlop={8} accessibilityLabel="Opções da mensagem"
+            onPress={()=>{ setSelected(item); setModal('message'); }}
+            style={{alignSelf:item.mine?'flex-end':'flex-start',paddingTop:2,paddingHorizontal:4}}>
+            <MoreHorizontal size={18} color={theme.muted}/></Pressable>:null}
           {isPending?<Text style={{color:bg?onBgMuted:theme.faint,fontSize:12.5,paddingTop:4,alignSelf:'flex-end'}}>Enviando</Text>:null}
           {Object.keys(grouped).length?<View style={{flexDirection:'row',gap:4,paddingTop:4,
               alignSelf:item.mine?'flex-end':'flex-start'}}>
@@ -322,7 +326,7 @@ export default function Conversa(){
         {row(<CornerUpLeft size={21} color={theme.text}/>,'Responder',()=>{ if(selected) setReplyTo(selected); setModal(null); })}
         {selected?.text?row(<Copy size={21} color={theme.text}/>,'Copiar texto',async()=>{
           setModal(null); await Share.share({message:selected.text}).catch(()=>{}); }):null}
-        {selected?.mine?row(<Trash2 size={21} color={theme.danger}/>,'Apagar mensagem',
+        {selected?.mine?row(<MoreHorizontal size={21} color={theme.danger}/>,'Apagar',
           ()=>setModal('confirmDelete'),true,'Apaga para você e para a outra pessoa'):null}
       </View>
       :modal==='pinned'?<View style={{gap:4}}>

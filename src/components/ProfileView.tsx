@@ -127,7 +127,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
     :cat==='Reposts'?allPosts.filter(p=>(p?.repostedByIds??[]).includes(user.id))
     :cat==='Mídia'?mine.filter(p=>p.imageUrl||p.videoUrl)
     :cat==='Destaques'?mine.filter(p=>p.highlighted)
-    :allPosts.filter(p=>(p?.likedByIds??[]).includes(user.id))).filter(p=>!isEmptyPost(p));
+    :allPosts.filter(p=>(p?.likedByIds??[]).includes(user.id))).filter(p=>!p.shortsOnly&&!isEmptyPost(p));
   const bannerOff=isMe&&bannerDisabledLocal!==null?bannerDisabledLocal:!!user.bannerDisabled;
   const editDirty=name!==(user.name??'')||bio!==(user.bio??'')||
     location!==(user.location??'')||website!==(user.website??'')||

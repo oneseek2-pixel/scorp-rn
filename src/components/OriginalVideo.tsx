@@ -77,7 +77,7 @@ export function OriginalVideoPreview({ text }: { text: string }) {
   return (
     <View style={{ marginTop: 10 }}>
       {/* sem postId: tocar toca aqui mesmo, sem sair do composer */}
-      <FeedVideo url={original.videoUrl} poster={original.imageUrl} inline autoMount />
+      <FeedVideo url={original.videoUrl} poster={original.posterUrl??original.imageUrl} inline autoMount />
       <OriginalVideoChip original={original} />
     </View>
   );

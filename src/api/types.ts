@@ -15,7 +15,7 @@ export interface User { id:string; name:string; username:string; avatarUrl?:stri
   bannerDisabled?:boolean;
   /** Receber conteúdos de categorias no feed (cadastro/configurações). */
   receiveCategoryContent?:boolean; }
-export interface PostMedia { type:'image'|'video'|'file'; url:string; width?:number; height?:number; }
+export interface PostMedia { type:'image'|'video'|'file'; url:string; width?:number; height?:number; poster?:string; }
 export interface PollOption { id:string; text:string; votes:number; voterIds:string[]; }
 export interface PostPoll { options:PollOption[]; votedOptionId?:string; endsAt?:string; }
 export interface Post { id:string; author:User; text:string; createdAt?:string;
@@ -31,11 +31,13 @@ export interface Post { id:string; author:User; text:string; createdAt?:string;
   /** Conteúdo de categoria: no feed só o conteúdo, sem foto/@/nome.
    *  Conta real continua normal; crédito da fonte só no detalhe. */
   categoryFeed?:boolean; category?:string;
+  /** Só Curtos: fora do feed/busca/perfil, dentro dos Curtos e detalhe. */
+  shortsOnly?:boolean; posterUrl?:string;
   sourceCredit?:string; sourceName?:string; sourceUrl?:string; }
 export interface ShortVideo { id:string; author:User; caption?:string; videoUrl?:string; posterUrl?:string; likes:number; comments:number; reposts:number; views?:number; liked?:boolean; reposted?:boolean; bookmarked?:boolean;
   originalPostId?:string; originalAuthorId?:string;
   /** Pais/tema oficial: nos Curtos so video+descricao, sem @/foto/nome. */
-  categoryFeed?:boolean; category?:string; createdAt?:string; }
+  categoryFeed?:boolean; category?:string; shortsOnly?:boolean; createdAt?:string; }
 export interface AppNotification { id:string; text:string; createdAt?:string; actor?:User; read?:boolean; postId?:string; collabPostId?:string; }
 export interface Message { id:string; text:string; mine:boolean; senderId?:string; createdAt?:string; read?:boolean;
   /** kind='gif' + imageUrl = GIF da DM (contrato com o site); mediaUrl/

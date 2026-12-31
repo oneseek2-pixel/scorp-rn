@@ -136,19 +136,20 @@ export function normalizeUser(raw:any,edges?:Record<string,string[]>):User{
 }
 function mediaOf(raw:any):PostMedia[]{
   const out:PostMedia[]=[];
-  const push=(type:string,url?:string,w?:any,h?:any)=>{ const u=absUrl(url); if(u&&!out.some(m=>m.url===u))
+  const push=(type:string,url?:string,w?:any,h?:any,poster?:string)=>{ const u=absUrl(url); if(u&&!out.some(m=>m.url===u))
     out.push({type:type==='video'?'video':type==='image'?'image':'file',url:u,
+      ...(absUrl(poster)?{poster:absUrl(poster)}:{}),
       ...(typeof w==='number'&&w>0&&typeof h==='number'&&h>0?{width:w,height:h}:{})}); };
   for(const m of arr(raw.media)){
     if(typeof m==='string'){ push(/\.(mp4|mov|webm)(\?|$)/i.test(m)?'video':'image',m); continue; }
     if(!m) continue;
     const url=str(m.url)??str(m.src)??str(m.uri);
     const kind=String(m.type??m.kind??m.mimeType??'').toLowerCase();
-    push(kind.includes('video')||/\.(mp4|mov|webm)(\?|$)/i.test(url??'')?'video':'image',url,m.width,m.height);
+    push(kind.includes('video')||/\.(mp4|mov|webm)(\?|$)/i.test(url??'')?'video':'image',url,m.width,m.height,str(m.poster)??str(m.thumbnail));
   }
   push('image',str(raw.imageUrl)??str(raw.image));
   push('video',str(raw.videoUrl)??str(raw.video),
-    raw.videoWidth??raw.mediaWidth,raw.videoHeight??raw.mediaHeight);
+    raw.videoWidth??raw.mediaWidth,raw.videoHeight??raw.mediaHeight,str(raw.poster)??str(raw.posterUrl));
   if(!out.length&&str(raw.mediaUrl)) push(/\.(mp4|mov|webm)(\?|$)/i.test(raw.mediaUrl)?'video':'image',raw.mediaUrl);
   return out;
 }
@@ -224,6 +225,9 @@ export function normalizePost(raw:any,usersById?:Map<string,any>,meId='',edges?:
       !!(raw.categoryFeed??raw.category_feed??raw.isCategoryFeed) ||
       String(raw.feedType??raw.kind??'').toLowerCase()==='category',
     category:str(raw.category)??str(raw.categoryName)??str(raw.categoryLabel)??derivedCat,
+    shortsOnly:!!(raw.shortsOnly??raw.shorts_only),
+    posterUrl:media.find(m=>m.type==='video')?.poster??absUrl(str(raw.poster)??str(raw.posterUrl))
+      ??(/^p_cat_[A-Za-z0-9_-]+$/.test(String(raw.id??''))?`https://scorpx.pages.dev/assets/posters/${String(raw.id)}.jpg`:undefined),
     sourceCredit:str(raw.sourceCredit)??str(raw.credit)??str(raw.source_credit),
     sourceName:str(raw.sourceName)??str(raw.source?.name)??str(raw.source),
     sourceUrl:str(raw.sourceUrl)??str(raw.source?.url)??str(raw.originalUrl) };
@@ -254,7 +258,7 @@ export function normalizeState(raw:any):ScorpState{
   for(const p of allPosts) p.comments=Math.max(p.comments,replyCount.get(p.id)??0);
   const hidden=new Set(ids(raw.hiddenPostIds));
   const mutedSet=new Set([...ids(raw.mutedUserIds),...ids(raw.blockedUserIds)]);
-  const posts=allPosts.filter(p=>!p.replyToId&&!isEmptyPost(p)&&!hidden.has(p.id)&&!(p.author.id!==meId&&mutedSet.has(p.author.id))&&!(p.author.id!==meId&&isTestAccount(p.author)));
+  const posts=allPosts.filter(p=>!p.replyToId&&!p.shortsOnly&&!isEmptyPost(p)&&!hidden.has(p.id)&&!(p.author.id!==meId&&mutedSet.has(p.author.id))&&!(p.author.id!==meId&&isTestAccount(p.author)));
   const followIds=new Set(edges[meId]??[]);
   const conversations:Conversation[]=dedupe(objs(raw.conversations??raw.chats)
     .filter((c:any)=>!meId||ids(c.participantIds??c.userIds).includes(meId))
@@ -368,7 +372,7 @@ export function normalizeState(raw:any):ScorpState{
           if((i+1)%every===0&&ci<weighted.length) ordered.push(weighted[ci++]); });
         while(ci<weighted.length) ordered.push(weighted[ci++]); }
       return ordered.map(p=>({id:p.id,author:p.author,caption:p.text,
-        videoUrl:p.videoUrl,posterUrl:p.imageUrl,likes:p.likes,comments:p.comments,reposts:p.reposts,views:p.views,
+        videoUrl:p.videoUrl,posterUrl:p.posterUrl??p.imageUrl,shortsOnly:p.shortsOnly,likes:p.likes,comments:p.comments,reposts:p.reposts,views:p.views,
         liked:p.liked,reposted:p.reposted,bookmarked:p.bookmarked,
         originalPostId:p.originalPostId,originalAuthorId:p.originalAuthorId,
         categoryFeed:p.categoryFeed,category:p.category,createdAt:p.createdAt})); })(),
@@ -976,7 +980,7 @@ export async function setLiveStudio(patch:Record<string,any>){
   // espalhar o mapa cru aqui corrompia o formato.
   await syncCollections({liveStudio:patch});
 }
-export const postShareUrl=(id:string)=>`https://scorpx.pages.dev/#post/${id}`;
+export const postShareUrl=(id:string)=>`https://scorpx.pages.dev/p/${id}`;
 
 export const dislikePost=(id:string)=>toggleInPost(id,'dislike','dislikedByUserIds','dislikedByMe','dislikesCount');
 /** Votar na enquete (mesmo formato do site: poll.options[].voterIds/votes). */

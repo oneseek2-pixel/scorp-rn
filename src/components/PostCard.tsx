@@ -256,9 +256,9 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
                   <Image source={{uri:m.url}} onError={()=>setBrokenMedia(s=>new Set(s).add(m.url))} style={{width:'100%',aspectRatio:(post.media??[]).filter(x=>x?.type==='image'&&!!x.url).length>1?1:16/10,backgroundColor:theme.surface}} contentFit="cover"/>
                 </Pressable>))}
             </View>:null}
-          {!isArticle(post)&&post.videoUrl?<FeedVideo url={post.videoUrl} poster={post.imageUrl} postId={post.id} autoMount={detail} active={previewActive} naturalAspect={videoAspect(post)}/>:null}
+          {!isArticle(post)&&post.videoUrl?<FeedVideo url={post.videoUrl} poster={post.posterUrl??post.imageUrl} postId={post.id} autoMount={detail} active={previewActive} naturalAspect={videoAspect(post)}/>:null}
           {!isArticle(post)&&!post.videoUrl&&original?.videoUrl
-            ?<FeedVideo url={original.videoUrl} poster={original.imageUrl} postId={original.id} autoMount={detail} active={previewActive} naturalAspect={videoAspect(original)}/>:null}
+            ?<FeedVideo url={original.videoUrl} poster={original.posterUrl??original.imageUrl} postId={original.id} autoMount={detail} active={previewActive} naturalAspect={videoAspect(original)}/>:null}
           {!isArticle(post)&&original&&!hideAuthor?<OriginalVideoChip original={original}/>:null}
           {post.poll?<View style={{gap:8,marginTop:12}}>
             {(post.poll.options??[]).map(o=>{ const total=(post.poll!.options??[]).reduce((a,x)=>a+num(x?.votes),0);
@@ -287,7 +287,7 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
                 {q.author?<Seals user={q.author}/>:null}
                 <Text numberOfLines={1} style={{color:theme.muted,fontSize:13,flexShrink:1}}>@{q.author?.username??''}</Text></View>:null}
               {q.text?<Text style={{color:theme.text,fontSize:15,lineHeight:20}} numberOfLines={4}>{q.text}</Text>:null}
-              {q.videoUrl?<FeedVideo url={q.videoUrl} poster={q.imageUrl} postId={q.id} active={previewActive} naturalAspect={videoAspect(q)}/>
+              {q.videoUrl?<FeedVideo url={q.videoUrl} poster={q.posterUrl??q.imageUrl} postId={q.id} active={previewActive} naturalAspect={videoAspect(q)}/>
                 :q.imageUrl?<Pressable onPress={()=>{ if(!modal) setLightbox(q.imageUrl??null); }}><Image source={{uri:q.imageUrl}} style={{width:'100%',aspectRatio:16/9,borderRadius:12,backgroundColor:theme.surface}} contentFit="cover"/></Pressable>:null}
             </Pressable>; })():null}
           {showMetrics?<View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',height:38,marginTop:2}}>

@@ -19,7 +19,7 @@ export default function ListaDetalhe(){
   const list=state.lists.find(l=>l.id===id);
   if(!list) return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title="Lista"/><EmptyState title="Lista não encontrada" body="Confira e tente de novo."/></SafeAreaView>;
-  const posts=state.allPosts.filter(p=>!p.replyToId&&list.memberIds.includes(p.author.id));
+  const posts=state.allPosts.filter(p=>!p.shortsOnly&&!p.replyToId&&list.memberIds.includes(p.author.id));
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <ScreenHeader title={list.name} subtitle={`${list.memberIds.length} membros`}/>
     {list.description?<Text style={{color:theme.muted,paddingHorizontal:spacing.lg,paddingBottom:12,lineHeight:19}}>{list.description}</Text>:null}

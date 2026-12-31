@@ -8,13 +8,13 @@
  */
 export interface ScorpVideoLink { id: string; kind: 'curtos' | 'post'; url: string; }
 
-const RE = /(?:https?:\/\/)?(?:scorpx\.pages\.dev|scorp-teste\.pages\.dev)\/#\/(curtos|post)\/([A-Za-z0-9_-]+)/i;
+const RE = /(?:https?:\/\/)?(?:scorpx\.pages\.dev|scorp-teste\.pages\.dev)(?:\/#\/(curtos|post)|\/(p))\/([A-Za-z0-9_-]+)/i;
 
 export function parseScorpVideoLink(text?: string | null): ScorpVideoLink | null {
   if (!text) return null;
   const m = text.match(RE);
   if (!m) return null;
-  return { kind: m[1].toLowerCase() as 'curtos' | 'post', id: m[2], url: m[0] };
+  return { kind: (m[1]??'post').toLowerCase() as 'curtos' | 'post', id: m[3], url: m[0] };
 }
 
 /** Texto sem a URL crua do vídeo da Scorp (o chip/vídeo mostra o original). */

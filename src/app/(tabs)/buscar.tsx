@@ -35,7 +35,7 @@ export default function Buscar(){
   const query=norm(q.trim()); const bare=query.replace(/^[@#]/,'');
   const users=useMemo(()=>state.users.filter(u=>(u.id===state.me?.id||!isTestAccount(u))&&(!bare||norm(u.name).includes(bare)||norm(u.username).includes(bare)||norm(u.bio??'').includes(bare))),[state,bare]);
   const posts=useMemo(()=>{
-    let list=state.allPosts.filter(p=>!isEmptyPost(p)&&(p.author.id===state.me?.id||!isTestAccount(p.author))&&(!bare
+    let list=state.allPosts.filter(p=>!p.shortsOnly&&!isEmptyPost(p)&&(p.author.id===state.me?.id||!isTestAccount(p.author))&&(!bare
       ||norm(p.text).includes(bare)||norm(p.articleTitle??'').includes(bare)
       ||norm(p.articleBody??'').includes(bare)
       ||norm(p.author.username).includes(bare)||norm(p.author.name).includes(bare)));
