@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, Pressable, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { Bell, Eye, Play } from 'lucide-react-native';
-import { Image } from 'expo-image';
+import { Bell } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PostCard } from '@/components/PostCard';
 import { SpaceSheet } from '@/components/SpaceSheet';
@@ -32,17 +31,6 @@ export default function Home() {
   const { state, loading, error, fromCache, refresh } = useAppState();
   const [cat, setCat] = useState<FeedCat>('feed');
   const vis = useVisiblePosts();
-  const winW = useWindowDimensions().width;
-  // "Explorar mais vídeos" SÓ no feed (ordem 02/01): prateleira
-  // horizontal com vídeos aleatórios; botão Vídeos abre Curtos direto.
-  const [shelfSeed] = useState(() => Math.floor(Math.random() * 100000));
-  const shelfVideos = useMemo(() => {
-    const vids = (state.shorts ?? []).filter(v => !!v?.id && !!v.videoUrl);
-    // aleatório por abertura do app, estável entre renders
-    const keyed = vids.map((v, i) => ({ v, k: (shelfSeed * 2654435761 + i * 40503) % 100000 }));
-    return keyed.sort((a, b) => a.k - b.k).slice(0, 12).map(x => x.v);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.shorts?.length, shelfSeed]);
   const [spaceId, setSpaceId] = useState<string | null>(null);
   const listRef = useRef<FlatList>(null);
   // Pull-refresh: logo fixa na topbar, sem descer/spin/deslocar —
@@ -186,40 +174,6 @@ export default function Home() {
           reportFeedScroll(y); setAtTop(y < 80); }}
         onScrollEndDrag={pullRefresh.onScrollEndDrag}
         onViewableItemsChanged={vis.onViewableItemsChanged} viewabilityConfig={vis.viewabilityConfig}
-        ListHeaderComponent={cat === 'feed' && shelfVideos.length ? <View style={{ gap: 10, paddingTop: 14, paddingBottom: 18 }}>
-          <Text style={{ color: theme.muted, fontSize: 13, fontWeight: '700',
-            paddingHorizontal: spacing.lg }}>Explorar mais vídeos</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 12 }}>
-            {shelfVideos.map(v => <Pressable key={v.id}
-              onPress={() => safePush(`/shorts?postId=${encodeURIComponent(v.id)}`)}
-              accessibilityRole="button" accessibilityLabel={v.caption || 'Vídeo'}
-              style={({ pressed }) => ({ width: Math.min(240, winW * 0.62),
-                opacity: pressed ? 0.75 : 1 })}>
-              <View style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 14,
-                overflow: 'hidden', backgroundColor: theme.surfaceMuted,
-                alignItems: 'center', justifyContent: 'center' }}>
-                {v.posterUrl ? <Image source={{ uri: v.posterUrl }} contentFit="cover"
-                  style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
-                <View style={{ width: 38, height: 38, borderRadius: 999,
-                  backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center',
-                  justifyContent: 'center' }}>
-                  <Play size={17} color="#fff" fill="#fff" />
-                </View>
-                {!!v.views ? <View style={{ position: 'absolute', left: 8, bottom: 8,
-                  flexDirection: 'row', alignItems: 'center', gap: 4,
-                  backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999,
-                  paddingHorizontal: 8, height: 22 }}>
-                  <Eye size={12} color="#fff" />
-                  <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{v.views}</Text>
-                </View> : null}
-              </View>
-              <Text numberOfLines={2} style={{ color: theme.text, fontSize: 13,
-                fontWeight: '600', lineHeight: 17, paddingTop: 7 }}>
-                {v.caption || 'Vídeo'}</Text>
-            </Pressable>)}
-          </ScrollView>
-        </View> : undefined}
         renderItem={({ item }) => <PostCard post={item} feed previewActive={vis.visible.has(item.id)} />}
         ListEmptyComponent={<EmptyState title={emptyTitle} body={emptyBody} />} />}
     {newCount > 0 && !atTop ? <View pointerEvents="box-none"

@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useTheme } from '@/theme';
 
 /** Botão Vídeos abre os Curtos direto (ordem do Ítalo 02/01).
- * A prateleira "Explorar mais vídeos" vive só no feed. */
+ * Sem prateleira "Explorar mais vídeos" (removida 02/01). */
 export default function Videos() {
   const { theme } = useTheme();
   useEffect(() => { router.replace('/shorts' as any); }, []);

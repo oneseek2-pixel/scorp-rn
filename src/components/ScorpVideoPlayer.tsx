@@ -331,8 +331,11 @@ function ScorpVideoPlayerReady({
             const x = e?.nativeEvent?.locationX;
             if (barW > 0 && typeof x === 'number') seekTo(x / barW);
           }}
-           style={{ height: shortsBar && !inFullscreen ? 12 : 18, justifyContent: 'center',
+           style={{ height: shortsBar && !inFullscreen ? 16 : 18,
+            justifyContent: shortsBar && !inFullscreen ? 'flex-start' : 'center',
             paddingHorizontal: shortsBar && !inFullscreen ? 0 : 12 }}>
+          {/* Curtos: linha de progresso COLADA no topo da barra preta,
+              de ponta a ponta, alinhada com ela (sem respiro). */}
           <View style={{ height: 3, borderRadius: shortsBar ? 0 : 999, backgroundColor: 'rgba(255,255,255,0.3)' }}>
             <View style={{ width: `${Math.round(ratio * 100)}%`, height: 3,
               borderRadius: shortsBar ? 0 : 999, backgroundColor: '#fff' }} />
@@ -343,10 +346,10 @@ function ScorpVideoPlayerReady({
             borderRadius: 999, backgroundColor: '#fff' }} />}
         </Pressable>
         <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center',
-          gap: shortsBar && !inFullscreen ? 18 : 6,
+          gap: shortsBar && !inFullscreen ? 20 : 6,
           paddingHorizontal: shortsBar && !inFullscreen ? 16 : 8,
-          paddingTop: shortsBar && !inFullscreen ? 6 : 0,
-          paddingBottom: shortsBar && !inFullscreen ? 4 : 6 }}>
+          paddingTop: shortsBar && !inFullscreen ? 2 : 0,
+          paddingBottom: shortsBar && !inFullscreen ? 6 : 6 }}>
           <Pressable onPress={toggle} hitSlop={8}
             accessibilityLabel={playing ? 'Pausar vídeo' : 'Tocar vídeo'}
             style={shortsBar && !inFullscreen

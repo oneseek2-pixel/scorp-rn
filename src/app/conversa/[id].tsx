@@ -2,13 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, Share, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { safeBack, safePushAfterClose } from '@/state/nav';
-import { Ban, Check, ChevronLeft, Copy, CornerUpLeft, ImagePlus, Palette, Phone, Smile, Trash2, UserRound, Video, Volume2, VolumeX, X } from 'lucide-react-native';
+import { Ban, Check, ChevronLeft, Copy, CornerUpLeft, ImagePlus, MoreHorizontal, Palette, Phone, Smile, Trash2, UserRound, Video, Volume2, VolumeX, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { deleteMessage, dmRequestAction, loadLocalDmBackgrounds, markConversationRead, reactMessage, saveDmBackground, sendMessage, toggleBlockUser, toggleMuteConversation, toggleMuteUser, uploadMedia } from '@/api/client';
 import type { GifItem, Message } from '@/api/types';
-import { Avatar, FullScreenSheet, Seals } from '@/components/ui';
+import { Avatar, FullScreenSheet, Seals, Sheet } from '@/components/ui';
 import { DmCircle, DmComposer, DmDayPill, DmGlass, DmPinnedBar, DmTopBar, dmBubble, dmDayKey, dmDayLabel, dmGlassBg, dmHairline, dmOn, dmOnMuted } from '@/components/DmChrome';
 import { DmEmojiPanel, DmGifPanel } from '@/components/DmComposerPanels';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
@@ -204,7 +204,16 @@ export default function Conversa(){
         for(const r of item.reactions) grouped[r.emoji]=(grouped[r.emoji]??0)+1;
         const isPending=item.id.startsWith('pending-');
         return <View
-          style={{alignSelf:item.mine?'flex-end':'flex-start',maxWidth:'82%'}}>
+          style={{alignSelf:item.mine?'flex-end':'flex-start',maxWidth:'88%',
+            flexDirection:item.mine?'row-reverse':'row',alignItems:'center',gap:2}}>
+          {/* Modal na DM só onde precisa: opções da mensagem (três
+              pontinhos ao lado da bolha ou segurar a mensagem). */}
+          {!item.deleted&&!isPending?<Pressable hitSlop={8}
+              accessibilityRole="button" accessibilityLabel="Opções da mensagem"
+              onPress={()=>{ setSelected(item); setModal('message'); }}
+              style={{width:28,height:28,alignItems:'center',justifyContent:'center'}}>
+              <MoreHorizontal size={18} color={bg?onBgMuted:theme.faint}/></Pressable>:null}
+          <View style={{flexShrink:1}}>
           <Pressable onLongPress={()=>{ if(!item.deleted&&!isPending){ setSelected(item); setModal('message'); } }} delayLongPress={280}
             style={{backgroundColor:bubble.bg,borderWidth:1,borderColor:bubble.border,
               borderRadius:22,paddingVertical:item.text&&!item.mediaUrl&&item.kind!=='gif'?9:10,
@@ -241,6 +250,7 @@ export default function Conversa(){
               <View key={emoji} style={{backgroundColor:dmGlassBg(darkBg),borderWidth:1,borderColor:dmHairline(darkBg),borderRadius:999,paddingHorizontal:8,paddingVertical:3,marginTop:-6}}>
                 <Text style={{fontSize:13,color:dmOn(darkBg)}}>{emoji}{n>1?` ${n}`:''}</Text></View>))}
           </View>:null}
+          </View>
         </View>; }}
       ListEmptyComponent={<View style={{paddingTop:40,alignItems:'center',gap:8,paddingHorizontal:24}}>
         <Text style={{color:bg?onBg:theme.text,fontWeight:'700',fontSize:17,textAlign:'center'}}>
@@ -307,10 +317,9 @@ export default function Conversa(){
         preview={pinnedMsgs[0].deleted?'Mensagem apagada':pinnedMsgs[0].text||mediaLabel(pinnedMsgs[0])}
         onPress={()=>setModal('pinned')}/>
     </View>:null}
-    {/* DM sem modal flutuando: pressionar abre TELA CHEIA (02/01) */}
-    <FullScreenSheet visible={!!modal&&modal!=='plus'} onClose={()=>setModal(null)}
-      title={modal==='message'?'Mensagem':modal==='details'?'Detalhes'
-        :modal==='background'?'Fundo da conversa':modal==='pinned'?'Fixadas':'Conversa'}>
+    {/* DM: modal SÓ onde precisa (opções/apagar mensagem e menu +,
+        folha pequena); detalhes/fundo/fixadas são TELA CHEIA. */}
+    <Sheet visible={modal==='message'||modal==='confirmDelete'} onClose={()=>setModal(null)}>
       {modal==='message'?<View style={{gap:4}}>
         <View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:12,paddingHorizontal:4}}>
           {REACTIONS.map(emoji=>(
@@ -327,6 +336,47 @@ export default function Conversa(){
         {selected?.mine?row(<Trash2 size={21} color={theme.danger}/>,'Apagar',
           ()=>setModal('confirmDelete'),true,'Apaga para você e para a outra pessoa'):null}
       </View>
+      :modal==='confirmDelete'&&selected?.mine?<View style={{gap:12}}>
+        <Text style={{color:theme.text,fontWeight:'800',fontSize:18}}>Apagar mensagem?</Text>
+        <Text style={{color:theme.muted,lineHeight:20}}>
+          Apaga para você{conv?` e para @${conv.user.username}`:' e para a outra pessoa'}. Não dá para desfazer.</Text>
+        <Pressable disabled={busy} onPress={async()=>{ const m=selected; setModal(null);
+            if(!id||!m) return;
+            setHiddenIds(prev=>new Set(prev).add(m.id));
+            try{ await deleteMessage(id,m.id); showToast('Mensagem apagada.'); await refresh(true); }
+            catch(e:any){ setHiddenIds(prev=>{ const next=new Set(prev); next.delete(m.id); return next; });
+              setNotice(e?.message??'Não foi possível apagar agora.'); } }}
+          style={{backgroundColor:theme.danger,borderRadius:radius.pill,height:50,
+            alignItems:'center',justifyContent:'center',opacity:busy?0.6:1}}>
+          <Text style={{color:'#fff',fontWeight:'700',fontSize:15}}>Apagar</Text></Pressable>
+        <Pressable onPress={()=>setModal('message')} style={{alignItems:'center',paddingVertical:6}}>
+          <Text style={{color:theme.muted,fontWeight:'600'}}>Cancelar</Text></Pressable>
+      </View>
+      :null}
+    </Sheet>
+    <FullScreenSheet visible={!!modal&&modal!=='plus'&&modal!=='message'&&modal!=='confirmDelete'}
+      onClose={()=>setModal(null)}
+      title={modal==='details'?'Detalhes'
+        :modal==='background'?'Fundo da conversa':modal==='pinned'?'Fixadas':'Conversa'}>
+      {modal==='options'&&conv?<View style={{gap:4}}>
+        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>
+          Conversa com @{conv.user.username}</Text>
+        {row(<UserRound size={21} color={theme.text}/>,'Ver perfil',()=>{ setModal(null); safePushAfterClose(`/perfil/${conv.user.username}`); })}
+        {row(<Phone size={21} color={theme.text}/>,'Reunião por voz',()=>openCall('audio'))}
+        {row(<Palette size={21} color={theme.text}/>,'Fundo da conversa',()=>setModal('background'),
+          false,'Só você vê, nesta conversa')}
+        {row(mutedConv?<Volume2 size={21} color={theme.text}/>:<VolumeX size={21} color={theme.text}/>,
+          mutedConv?'Dessilenciar conversa':'Silenciar conversa',async()=>{ setModal(null); if(!id) return;
+            await run(async()=>(await toggleMuteConversation(id))?'Conversa silenciada.':'Conversa dessilenciada.'); })}
+        {row(mutedUser?<Volume2 size={21} color={theme.text}/>:<VolumeX size={21} color={theme.text}/>,
+          mutedUser?`Dessilenciar @${conv.user.username}`:`Silenciar @${conv.user.username}`,async()=>{ setModal(null);
+            await run(async()=>(await toggleMuteUser(conv.user.id))?`@${conv.user.username} silenciado.`:`@${conv.user.username} dessilenciado.`); })}
+        {row(<Ban size={21} color={theme.danger}/>,
+          blockedUser?`Desbloquear @${conv.user.username}`:`Bloquear @${conv.user.username}`,async()=>{
+            if(blockedUser){ setModal(null);
+              await run(async()=>(await toggleBlockUser(conv.user.id))?`@${conv.user.username} desbloqueado.`:''); }
+            else setModal('confirmBlock'); },true)}
+</View>
       :modal==='pinned'?<View style={{gap:4}}>
         <Text style={{color:theme.text,fontWeight:'800',fontSize:18,paddingBottom:6}}>
           {pinnedMsgs.length} {pinnedMsgs.length===1?'mensagem fixada':'mensagens fixadas'}</Text>
@@ -413,43 +463,9 @@ export default function Conversa(){
             alignItems:'center',justifyContent:'center'}}>
           <Text style={{color:theme.publishText,fontWeight:'700',fontSize:15}}>Pronto</Text></Pressable>
       </View>
-      :modal==='confirmDelete'&&selected?.mine?<View style={{gap:12}}>
-        <Text style={{color:theme.text,fontWeight:'800',fontSize:18}}>Apagar mensagem?</Text>
-        <Text style={{color:theme.muted,lineHeight:20}}>
-          Apaga para você{conv?` e para @${conv.user.username}`:' e para a outra pessoa'}. Não dá para desfazer.</Text>
-        <Pressable disabled={busy} onPress={async()=>{ const m=selected; setModal(null);
-            if(!id||!m) return;
-            setHiddenIds(prev=>new Set(prev).add(m.id));
-            try{ await deleteMessage(id,m.id); showToast('Mensagem apagada.'); await refresh(true); }
-            catch(e:any){ setHiddenIds(prev=>{ const next=new Set(prev); next.delete(m.id); return next; });
-              setNotice(e?.message??'Não foi possível apagar agora.'); } }}
-          style={{backgroundColor:theme.danger,borderRadius:radius.pill,height:50,
-            alignItems:'center',justifyContent:'center',opacity:busy?0.6:1}}>
-          <Text style={{color:'#fff',fontWeight:'700',fontSize:15}}>Apagar</Text></Pressable>
-        <Pressable onPress={()=>setModal('message')} style={{alignItems:'center',paddingVertical:6}}>
-          <Text style={{color:theme.muted,fontWeight:'600'}}>Cancelar</Text></Pressable>
-      </View>
-      :conv?<View style={{gap:4}}>
-        <Text style={{color:theme.muted,fontWeight:'700',fontSize:13,paddingBottom:8}}>
-          Conversa com @{conv.user.username}</Text>
-        {row(<UserRound size={21} color={theme.text}/>,'Ver perfil',()=>{ setModal(null); safePushAfterClose(`/perfil/${conv.user.username}`); })}
-        {row(<Phone size={21} color={theme.text}/>,'Reunião por voz',()=>openCall('audio'))}
-        {row(<Palette size={21} color={theme.text}/>,'Fundo da conversa',()=>setModal('background'),
-          false,'Só você vê, nesta conversa')}
-        {row(mutedConv?<Volume2 size={21} color={theme.text}/>:<VolumeX size={21} color={theme.text}/>,
-          mutedConv?'Dessilenciar conversa':'Silenciar conversa',async()=>{ setModal(null); if(!id) return;
-            await run(async()=>(await toggleMuteConversation(id))?'Conversa silenciada.':'Conversa dessilenciada.'); })}
-        {row(mutedUser?<Volume2 size={21} color={theme.text}/>:<VolumeX size={21} color={theme.text}/>,
-          mutedUser?`Dessilenciar @${conv.user.username}`:`Silenciar @${conv.user.username}`,async()=>{ setModal(null);
-            await run(async()=>(await toggleMuteUser(conv.user.id))?`@${conv.user.username} silenciado.`:`@${conv.user.username} dessilenciado.`); })}
-        {row(<Ban size={21} color={theme.danger}/>,
-          blockedUser?`Desbloquear @${conv.user.username}`:`Bloquear @${conv.user.username}`,async()=>{
-            if(blockedUser){ setModal(null);
-              await run(async()=>(await toggleBlockUser(conv.user.id))?`@${conv.user.username} desbloqueado.`:''); }
-            else setModal('confirmBlock'); },true)}
-      </View>:null}
+      :null}
     </FullScreenSheet>
-    <FullScreenSheet visible={modal==='plus'} onClose={()=>setModal(null)} title="Enviar">
+    <Sheet visible={modal==='plus'} onClose={()=>setModal(null)}>
       <View style={{gap:4}}>
         {([
           [<Smile key="i" size={22} color={theme.text}/>,'Emoji',()=>openPanel('emoji')],
@@ -467,7 +483,7 @@ export default function Conversa(){
             <Text style={{color:theme.text,fontWeight:'600',fontSize:16}}>{label}</Text>
           </Pressable>))}
       </View>
-    </FullScreenSheet>
+    </Sheet>
     <MediaFullscreen uri={modal?null:full} user={conv?.user} onClose={()=>setFull(null)}/>
     {id?<CallScreen visible={callOpen} conversationId={id} peer={conv?.user} kind={callKind}
       onClose={()=>setCallOpen(false)}/>:null}

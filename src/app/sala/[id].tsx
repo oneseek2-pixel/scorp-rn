@@ -3,14 +3,14 @@ import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable,
 import { useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { safeBack, safePushAfterClose } from '@/state/nav';
-import { Archive, ArrowUp, Bell, BellOff, CameraOff, Check, ChevronLeft, ChevronRight, Copy, FileText, ImagePlus, Link2, LogIn, LogOut, Megaphone, Palette, Pin, PinOff, Search, ShieldCheck, Timer, Trash2, UserPlus, Users } from 'lucide-react-native';
+import { Archive, ArrowUp, Bell, BellOff, CameraOff, Check, ChevronLeft, ChevronRight, Copy, FileText, ImagePlus, Link2, LogIn, LogOut, Megaphone, MoreHorizontal, Palette, Pin, PinOff, Search, ShieldCheck, Timer, Trash2, UserPlus, Users } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { addRoomMember, deleteRoomMessage, fetchRoom, joinRoom, leaveRoom, normalizeRoom, pinRoomMessage, startConversation, unpinRoomMessage, updateRoom, uploadMedia, sendRoomMessage } from '@/api/client';
 import { showToast } from '@/components/Toast';
 import type { Room, RoomMessage, User } from '@/api/types';
-import { Avatar, EmptyState, FullScreenSheet, LoadingLogo, SealIcon, Seals, isEmpresaRoom } from '@/components/ui';
+import { Avatar, EmptyState, FullScreenSheet, LoadingLogo, SealIcon, Seals, Sheet, isEmpresaRoom } from '@/components/ui';
 import { DmCircle, DmComposer, DmDayPill, DmGlass, DmPinnedBar, DmTopBar, dmBubble, dmDayKey, dmDayLabel, dmGlassBg, dmHairline, dmOn, dmOnMuted } from '@/components/DmChrome';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
 import { FeedVideo } from '@/components/FeedVideo';
@@ -390,6 +390,7 @@ export default function Sala() {
                       ? <Text style={{ color: onBgMuted, fontSize: 11, fontWeight: '800' }}>Admin</Text> : null}
                   </View> : null}
                 <Pressable onLongPress={() => { if (!item.deleted) { setSelected(item); setModal('message'); } }} delayLongPress={280}
+                  accessibilityLabel="Mensagem. Segure para opções"
                   style={{ backgroundColor: item.deleted ? bubble.bg
                       : mine && themed ? roomTheme.mine
                       : !mine && themed ? roomTheme.other
@@ -410,8 +411,15 @@ export default function Sala() {
                         fg={mine && themed ? (roomTheme.id === 'grafite' ? '#0F1419' : '#FFFFFF') : bubble.text} /> : null}
                       {item.text ? <Text style={{ color: mine && themed
                           ? (roomTheme.id === 'grafite' ? '#0F1419' : '#FFFFFF')
-                          : bubble.text, fontSize: 15, lineHeight: 20 }}>{item.text}</Text> : null}
+                          : bubble.text, fontSize: 15, lineHeight: 20,
+                          paddingRight: item.deleted ? 0 : 22 }}>{item.text}</Text> : null}
                     </>}
+                  {!item.deleted ? <Pressable hitSlop={8}
+                      accessibilityRole="button" accessibilityLabel="Opções da mensagem"
+                      onPress={() => { setSelected(item); setModal('message'); }}
+                      style={{ position: 'absolute', top: 4, right: 6, width: 26, height: 26,
+                        alignItems: 'center', justifyContent: 'center' }}>
+                      <MoreHorizontal size={17} color={bubble.muted} /></Pressable> : null}
                 </Pressable>
                 {item.id.startsWith('pending-')
                   ? <Text style={{ color: onBgMuted, fontSize: 12.5, alignSelf: 'flex-end' }}>Enviando</Text> : null}
@@ -468,9 +476,9 @@ export default function Sala() {
             : pinnedMsgs[0].mediaType === 'audio' ? 'Mensagem de voz' : 'Foto')}
         onPress={() => setModal('pinned')} />
     </View> : null}
-    <FullScreenSheet visible={!!modal && modal !== 'plus'} onClose={() => setModal(null)}
-      title={modal === 'message' ? 'Mensagem' : modal === 'details' ? 'Detalhes'
-        : modal === 'options' ? 'Opções da sala' : modal === 'pinned' ? 'Fixadas' : 'Sala'}>
+    {/* DM/grupo: modal SÓ onde precisa (opções/apagar mensagem e
+        menu +, folha pequena); resto é TELA CHEIA. */}
+    <Sheet visible={modal === 'message'} onClose={() => setModal(null)}>
       {modal === 'message' ? <View>
         {selected?.text ? row(<Copy size={21} color={theme.text} />, 'Copiar texto', async () => {
           setModal(null); await Share.share({ message: selected.text }).catch(() => {}); }) : null}
@@ -490,7 +498,13 @@ export default function Sala() {
             try { await deleteRoomMessage(id, m.id); await load(); showToast('Mensagem apagada.'); }
             catch (e: any) { showToast(e?.message ?? 'Não foi possível apagar agora.'); } }, true) : null}
       </View>
-      : modal === 'pinned' ? <View style={{ gap: 4 }}>
+      : null}
+    </Sheet>
+    <FullScreenSheet visible={!!modal && modal !== 'plus' && modal !== 'message'}
+      onClose={() => setModal(null)}
+      title={modal === 'details' ? 'Detalhes'
+        : modal === 'options' ? 'Opções da sala' : modal === 'pinned' ? 'Fixadas' : 'Sala'}>
+      {modal === 'pinned' ? <View style={{ gap: 4 }}>
         <Text style={{ color: theme.text, fontWeight: '800', fontSize: 18, paddingBottom: 8 }}>
           {pinnedMsgs.length} {pinnedMsgs.length === 1 ? 'mensagem fixada' : 'mensagens fixadas'}</Text>
         {pinnedMsgs.map((m, i) => (
@@ -659,7 +673,7 @@ export default function Sala() {
       </View>
       : room ? infoView() : null}
     </FullScreenSheet>
-    <FullScreenSheet visible={modal === 'plus'} onClose={() => setModal(null)} title="Enviar">
+    <Sheet visible={modal === 'plus'} onClose={() => setModal(null)}>
       <Pressable onPress={async () => { setModal(null); await pickMedia(); }}
         accessibilityRole="button" accessibilityLabel="Carregar foto ou vídeo"
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16,
@@ -667,7 +681,7 @@ export default function Sala() {
         <ImagePlus size={22} color={theme.text} />
         <Text style={{ color: theme.text, fontWeight: '600', fontSize: 16 }}>Carregar</Text>
       </Pressable>
-    </FullScreenSheet>
+    </Sheet>
     <MediaFullscreen uri={modal ? null : full} onClose={() => setFull(null)} />
   </View>;
 }
