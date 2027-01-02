@@ -179,6 +179,45 @@ export const isCategoryPost = (p: Post) => !!p?.categoryFeed;
  * (conta nova), mostra só categoria ordenada — feed vazio não ajuda
  * ninguém; com 1–2 reais, entra 1 de categoria depois deles.
  */
+// País da pessoa (Ítalo 02/01): cada país no seu quadrado, feed
+// entrega primeiro o país detectado (idioma/fuso, sem localização).
+export const COUNTRIES = ['brasil','china','russia','argentina','mexico',
+  'colombia','chile','peru','uruguai','paraguai'];
+export const countryOfPost = (p: any): string => {
+  const cat = normKey(p?.category);
+  if (COUNTRIES.includes(cat)) return cat;
+  const uname = (p?.author?.username ?? '').replace(/^@/, '').toLowerCase();
+  const m = uname.match(/^scorp(.+)$/);
+  return m && COUNTRIES.includes(m[1]) ? m[1] : '';
+};
+let _country = '';
+export function detectedCountry(): string {
+  if (_country) return _country;
+  const codes: Record<string,string> = { BR:'brasil', CN:'china', RU:'russia',
+    AR:'argentina', MX:'mexico', CO:'colombia', CL:'chile', PE:'peru',
+    UY:'uruguai', PY:'paraguai' };
+  try {
+    const region = (Intl as any).Locale
+      ? new (Intl as any).Locale(Intl.DateTimeFormat().resolvedOptions().locale || '').region
+      : '';
+    if (codes[region]) return (_country = codes[region]);
+  } catch {}
+  let tz = '';
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch {}
+  const byTz: [RegExp,string][] = [
+    [/Sao_Paulo|Fortaleza|Manaus|Belem|Recife|Bahia|Cuiaba|Campo_Grande|Noronha/, 'brasil'],
+    [/Shanghai|Urumqi|Harbin|Chongqing/, 'china'],
+    [/Moscow|Kaliningrad|Samara|Yekaterinburg|Novosibirsk|Vladivostok/, 'russia'],
+    [/Argentina|Buenos_Aires|Cordoba|Mendoza|Salta|Tucuman/, 'argentina'],
+    [/Mexico_City|Cancun|Merida|Monterrey|Tijuana/, 'mexico'],
+    [/Bogota/, 'colombia'], [/Santiago|Punta_Arenas/, 'chile'],
+    [/Lima/, 'peru'], [/Montevideo/, 'uruguai'], [/Asuncion/, 'paraguai'],
+  ];
+  const hit = byTz.find(([re]) => re.test(tz));
+  return (_country = hit ? hit[1] : 'brasil');
+}
+export const isHomeCountryPost = (p: any) =>
+  countryOfPost(p) === detectedCountry();
 export const isBrasilPost = (p: Post) =>
   normKey(p?.category) === 'brasil' ||
   (p?.author?.username ?? '').replace(/^@/, '').toLowerCase() === 'scorpbrasil';
@@ -221,7 +260,12 @@ export function deliveryScore(post: Deliverable, interests: Interests,
   const eng = ((post as any).likes ?? 0) * 3 + ((post as any).comments ?? 0) * 4 +
     ((post as any).reposts ?? 0) * 3 + ((post as any).views ?? 0) / 50;
   const quality = Math.min(6, Math.log10(1 + Math.max(0, eng)) * 1.6);
-  return affinity + quality + jitter + ageScore - (seen[post.id] ?? 0) * 30;
+  const pc = countryOfPost(post);
+  const countryBoost = !pc ? 0
+    : pc === detectedCountry() ? 16
+    : pc === 'brasil' ? 2 : -14;
+  return affinity + quality + jitter + ageScore + countryBoost
+    - (seen[post.id] ?? 0) * 30;
 }
 /** Tempo assistido: sinal mais forte (metade/15s+ soma até o teto;
  *  pulo <2s e <10% subtrai). Uma vez por post por sessão. */
@@ -254,11 +298,11 @@ const brasilWeighted = <T extends Deliverable>(ranked: T[]): T[] => {
   while (queue.length) {
     let idx = 0;
     if (run >= 2) {
-      const otherIdx = queue.findIndex((p) => !isBrasilPost(p as unknown as Post));
+      const otherIdx = queue.findIndex((p) => !isHomeCountryPost(p));
       if (otherIdx > 0) idx = otherIdx;
     }
     const [item] = queue.splice(idx, 1);
-    run = isBrasilPost(item as unknown as Post) ? run + 1 : 0;
+    run = isHomeCountryPost(item) ? run + 1 : 0;
     out.push(item);
   }
   return out;
