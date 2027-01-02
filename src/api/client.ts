@@ -14,7 +14,7 @@ import { emptyState, type Conversation, type GifItem, type Post, type PostMedia,
 // sem env, produção na Vercel. Trocar a env exige novo build.
 export const API_BASE = (process.env.EXPO_PUBLIC_API_BASE ?? 'https://scorp-teste-api.oneseek2.workers.dev').replace(/\/$/, '');
 export const ENDPOINTS = {
-  health: '/api/health', state: '/api/state?compact=1', me: '/api/auth/me',
+  health: '/api/health', state: '/api/state?shortsLimit=300', me: '/api/auth/me',
   directory: '/api/users/directory', byHandle: (h:string)=>`/api/users/by-handle/${encodeURIComponent(h)}`,
   sync: '/api/sync', login: '/api/auth/login', register: '/api/auth/register',
   logout: '/api/auth/logout', logoutAll: '/api/auth/logout-all',
@@ -79,6 +79,13 @@ export function absUrl(u?:string):string|undefined{
     if(u.startsWith('data:video/')) return u;
     return u.length>1_500_000?undefined:u;
   }
+  // Servidor de midia separado (site 01/01): video/poster de release
+  // e upload saem por scorpx/media (video/mp4 inline, Range, cache),
+  // nunca da API de posts/contas nem direto do GitHub.
+  const gh=u.match(/^https:\/\/github\.com\/oneseek2-pixel\/scorp-rn\/releases\/download\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)$/);
+  if(gh) return `https://scorpx.pages.dev/media/${gh[1]}/${gh[2]}${/\.(mp4|m4v)$/i.test(gh[2])?'?v=hq1':''}`;
+  const up=u.match(/\/api\/uploads\/([A-Za-z0-9._-]+)$/);
+  if(up) return `https://scorpx.pages.dev/media/uploads/${up[1]}`;
   if(u.startsWith('http://')||u.startsWith('https://')) return u;
   const clean=u.replace(/^\.\//,'/').replace(/^\/scorp-teste(?=\/api\/)/,'');
   return `${API_BASE}${clean.startsWith('/')?'':'/'}${clean}`;
@@ -1140,3 +1147,34 @@ export async function createAd(input:CreateAdInput):Promise<{ok:boolean;ad:Scorp
 }
 export const deleteAd=(id:string)=>
   apiFetch(`/api/ads/${encodeURIComponent(id)}`,{method:'DELETE',body:'{}'});
+
+
+/** Visualizacoes reais (site 31/12): conta 1x por conta/sessao. */
+export async function recordViews(ids:string[]){
+  const clean=[...new Set(ids.filter(Boolean))].slice(0,50);
+  if(!clean.length) return;
+  try{ await apiFetch('/api/posts/views',{method:'POST',body:JSON.stringify({postIds:clean})}); }catch{}
+}
+/** Senha da DM (site 31/12): trava de interface, hash no servidor. */
+export async function dmPasswordStatus():Promise<boolean>{
+  try{ const r:any=await apiFetch(ENDPOINTS.me); return !!r?.user?.dmPasswordSet; }catch{ return false; }
+}
+export async function setDmPassword(password:string,accountPassword?:string){
+  return apiFetch('/api/dm/password',{method:'POST',body:JSON.stringify({password,accountPassword})});
+}
+export async function verifyDmPassword(password:string){
+  return apiFetch('/api/dm/password/verify',{method:'POST',body:JSON.stringify({password})});
+}
+/** Excluir conversa: some so p/ quem excluiu (API v61). */
+export async function deleteConversation(conversationId:string){
+  return apiFetch('/api/dm/conversations',{method:'DELETE',body:JSON.stringify({conversationId})});
+}
+/** Pagina extra de Curtos/feed (5.103 videos sem baixar tudo). */
+export async function fetchPostsPage(kind:'shorts'|'feed',offset:number,limit=300){
+  const r:any=await apiFetch(`/api/posts/page?kind=${kind}&limit=${limit}&offset=${offset}`);
+  const rawPosts=objs(r?.posts??r?.items);
+  const usersById=new Map(objs(lastRawState?.users).map((u:any)=>[String(u.id??''),u]));
+  return { posts:rawPosts.map((x:any)=>normalizePost(x,usersById,myId(),lastRawState?.followEdges)),
+    nextOffset:typeof r?.nextOffset==='number'?r.nextOffset:null,
+    total:typeof r?.shortsTotal==='number'?r.shortsTotal:(typeof r?.total==='number'?r.total:null) };
+}

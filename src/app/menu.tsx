@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { safeBack, safePushAfterClose, safeReplaceAfterClose } from '@/state/nav';
-import { Bell, Bookmark, Building2, ChevronDown, ChevronUp, History, LayoutDashboard, List, LogOut, Megaphone, Mic, Newspaper, Radio, Settings, SunMoon, User, Users, UsersRound, X } from 'lucide-react-native';
+import { Bell, Bookmark, Building2, ChevronDown, ChevronUp, History, Download, Globe2, LayoutDashboard, List, Sparkles, LogOut, Megaphone, Mic, Newspaper, Radio, Settings, SunMoon, User, Users, UsersRound, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logout } from '@/api/client';
 import { Avatar, ConfirmSheet, PremiumLogo, Seals } from '@/components/ui';
@@ -65,21 +65,24 @@ export default function Menu(){
       </View>
 
       <ScrollView contentContainerStyle={{paddingBottom:32}} showsVerticalScrollIndicator={false}>
-        {item(Megaphone,'Ads','/ads')}
-        {item((p:any)=><PremiumLogo {...p} color="#FFFFFF"/>,'Premium','/premium')}
-        {item(Building2,'Empresas','/empresas')}
         {item(User,'Perfil','/(tabs)/perfil')}
+        {item(Building2,'Empresas','/empresas')}
+        {item(Megaphone,'Ads','/ads')}
+        {item(Sparkles,'Criadores','/criadores')}
+        {item(Globe2,'No mundo','/mundo')}
         {item(Bell,'Notificações','/notificacoes')}
-        {item(Mic,'Sala','/spaces')}
         {item(Radio,'Ao vivo','/ao-vivo')}
         {item(Users,'Amigos','/(tabs)/amigos')}
-        {item(UsersRound,'Comunidades','/comunidades')}
         <Pressable onPress={()=>setMore(v=>!v)} accessibilityRole="button" accessibilityLabel={more?'Ver menos':'Ver mais'}
           style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:20,paddingVertical:15,paddingLeft:20,paddingRight:20,opacity:pressed?0.55:1})}>
           {more?<ChevronUp size={24} strokeWidth={1.8} color={c}/>:<ChevronDown size={24} strokeWidth={1.8} color={c}/>}
           <Text style={{color:c,fontSize:20,fontWeight:'700'}}>{more?'Ver menos':'Ver mais'}</Text>
         </Pressable>
         {more?<>
+        {item(Mic,'Sala','/spaces')}
+        {item(UsersRound,'Comunidades','/comunidades')}
+        {item((p:any)=><PremiumLogo {...p} color={c}/>,'Premium','/premium')}
+        {item(Download,'Baixar o app','/informacoes')}
         {item(List,'Listas','/listas')}
         {item(History,'História','/historia')}
         {item(Newspaper,'Artigos','/artigos')}
@@ -93,6 +96,10 @@ export default function Menu(){
         {item(LayoutDashboard,'Creator Studio','/creator-studio')}
         {item(Settings,'Configurações e privacidade','/configuracoes')}
         {item(LogOut,'Sair')}
+        <View style={{paddingHorizontal:20,paddingTop:18,gap:6}}>
+          <Text style={{color:theme.muted,fontSize:13}}>Privacidade · LGPD · Termos · Sobre · Ajuda · Cookies · Regras</Text>
+          <Text style={{color:theme.muted,fontSize:13}}>© 2027 Scorp · v1.2.0</Text>
+        </View>
       </ScrollView>
     </SafeAreaView>
     <Pressable style={{flex:1}} onPress={()=>safeBack()} accessibilityLabel="Fechar menu"/>

@@ -16,7 +16,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Avatar, EmptyState, GlassSheetSurface, Seals, useModalMounted, ModalBackdrop } from '@/components/ui';
 import { ShareSheet } from '@/components/ShareSheet';
-import { createPost, likePost, postShareUrl, repostPost, toggleFollow } from '@/api/client';
+import { createPost, fetchPostsPage, likePost, postShareUrl, recordViews, repostPost, toggleFollow } from '@/api/client';
 import { ScorpVideoPlayer } from '@/components/ScorpVideoPlayer';
 import { LikeHeartIcon, useBigHeart, useLikePop } from '@/components/LikeHeart';
 import { useAppState } from '@/state/AppState';
@@ -130,14 +130,12 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
   const openProfile = () => { if (username) safePush(`/perfil/${encodeURIComponent(username)}`); };
   // Botão da fileira de baixo: transparente sobre o vídeo, rótulo embaixo.
   const btn = (icon: React.ReactNode, label: string, onPress: () => void, a11y: string) => (
-    <Pressable onPress={() => { try { onPress(); } catch {} }} hitSlop={6} accessibilityLabel={a11y}
-      style={({ pressed }) => ({ alignItems: 'center', gap: 2, flex: 1, opacity: pressed ? 0.6 : 1 })}>
-      <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-        {icon}
-      </View>
-      <Text numberOfLines={1} style={{ color: '#fff', fontSize: 11.5, fontWeight: '700',
-        textShadowColor: 'rgba(0,0,0,0.65)', textShadowOffset: { width: 0, height: 1 },
-        textShadowRadius: 3, ...(/^[0-9]/.test(label) ? numericText : {}) }}>{label}</Text>
+    <Pressable onPress={() => { try { onPress(); } catch {} }} hitSlop={4} accessibilityLabel={a11y}
+      style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: 999, marginHorizontal: 4,
+        backgroundColor: 'rgba(0,0,0,0.45)', flexDirection: 'row', alignItems: 'center',
+        justifyContent: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}>
+      {icon}
+      {label ? <Text numberOfLines={1} style={{ color: '#fff', fontSize: 13, fontWeight: '700', ...numericText }}>{label}</Text> : null}
     </Pressable>
   );
 
@@ -235,8 +233,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
       <View pointerEvents="box-none" style={{
         position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 12,
         flexDirection: 'row', alignItems: 'center',
-        backgroundColor: 'rgba(0,0,0,0.45)',
-        borderRadius: 999, paddingVertical: 10, paddingHorizontal: 8,
+        paddingHorizontal: 8,
       }}>
         {btn(<View><Animated.View style={railHeartAnim}><LikeHeartIcon liked={liked} size={25} idleColor="#fff" /></Animated.View>{likeBurst}</View>,
           String(likes || ''),
@@ -293,7 +290,20 @@ export default function Shorts() {
     frozenShorts.current = orderShorts(shortsRaw, interests, {
       loggedOut: !state.me, meId: state.me?.id ?? '',
       startId: params?.postId ?? '' });
-  const shorts = frozenShorts.current ?? shortsRaw;
+  const [extraShorts,setExtraShorts]=useState<ShortVideo[]>([]);
+  const pageRef=useRef({offset:300,loading:false,done:false});
+  const baseShorts = frozenShorts.current ?? shortsRaw;
+  const shorts = [...baseShorts,...extraShorts.filter(x=>!baseShorts.some(y=>y.id===x.id))];
+  const loadMoreShorts=React.useCallback(async()=>{
+    const pg=pageRef.current; if(pg.loading||pg.done) return; pg.loading=true;
+    try{ const r=await fetchPostsPage('shorts',pg.offset,300);
+      if(!r.posts.length){ pg.done=true; return; }
+      pg.offset=r.nextOffset??(pg.offset+r.posts.length);
+      setExtraShorts(prev=>[...prev,...r.posts.filter(x=>x.videoUrl).map(x=>({id:x.id,author:x.author,caption:x.text,videoUrl:x.videoUrl,posterUrl:x.posterUrl??x.imageUrl,shortsOnly:x.shortsOnly,likes:x.likes,comments:x.comments,reposts:x.reposts,views:x.views,liked:x.liked,reposted:x.reposted,bookmarked:x.bookmarked,originalPostId:x.originalPostId,originalAuthorId:x.originalAuthorId,categoryFeed:x.categoryFeed,category:x.category,createdAt:x.createdAt}))]);
+    }catch{}finally{ pg.loading=false; }
+  },[]);
+  useEffect(()=>{ const cur=shorts[index]; if(cur?.id) recordViews([cur.id]);
+    if(index>=shorts.length-20) loadMoreShorts(); },[index,shorts.length]);
   const found = params?.postId ? shorts.findIndex((s) => s.id === params.postId) : -1;
   const initialIndex = found > 0 ? found : 0;
   useEffect(() => {
@@ -365,6 +375,7 @@ export default function Shorts() {
               onViewableItemsChanged={onView}
               viewabilityConfig={{ itemVisiblePercentThreshold: 70 }}
               onScrollToIndexFailed={() => {}}
+              onEndReached={loadMoreShorts} onEndReachedThreshold={2}
               renderItem={({ item, index: i }) => (
                 <ShortItem item={item} height={boxH} active={i === index}
                   near={Math.abs(i - index) <= 1} onComments={setCommentsFor}

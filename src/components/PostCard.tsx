@@ -259,8 +259,7 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
           {!isArticle(post)&&post.videoUrl?<FeedVideo url={post.videoUrl} poster={post.posterUrl??post.imageUrl} postId={post.id} autoMount={detail} active={previewActive} naturalAspect={videoAspect(post)}/>:null}
           {!isArticle(post)&&!post.videoUrl&&original?.videoUrl
             ?<FeedVideo url={original.videoUrl} poster={original.posterUrl??original.imageUrl} postId={original.id} autoMount={detail} active={previewActive} naturalAspect={videoAspect(original)}/>:null}
-          {!isArticle(post)&&original&&!hideAuthor?<OriginalVideoChip original={original}/>:null}
-          {post.poll?<View style={{gap:8,marginTop:12}}>
+                    {post.poll?<View style={{gap:8,marginTop:12}}>
             {(post.poll.options??[]).map(o=>{ const total=(post.poll!.options??[]).reduce((a,x)=>a+num(x?.votes),0);
               const pct=total?Math.round(num(o.votes)/total*100):0; const mine=voted===o.id;
               return <Pressable key={o.id} disabled={!!voted} onPress={()=>once('poll',async()=>{
@@ -297,6 +296,7 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
               {action(<View><Animated.View style={heartAnim}><LikeHeartIcon liked={liked} size={18} idleColor={theme.muted}/></Animated.View>{likeBurst}</View>,likes,doLike,liked?'Descurtir':'Curtir')}
               {action(<MessageCircle size={18} color={theme.muted}/>,num(post.comments),openPost,'Comentar')}
               {action(<Repeat2 size={20} color={reposted?theme.text:theme.muted}/>,reposts,()=>openModal('repost'),'Repostar')}
+              {action(<BarChart3 size={18} color={theme.muted}/>,num(post.views),openPost,'Visualizações')}
               {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>{ setLightbox(null); setModal(null); setShareOpen(true); },'Compartilhar',true)}
               {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
               {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,null,doSave,saved?'Remover dos salvos':'Salvar',true)}
@@ -306,6 +306,7 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
               {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
               {action(<View><Animated.View style={heartAnim}><LikeHeartIcon liked={liked} size={18} idleColor={theme.muted}/></Animated.View>{likeBurst}</View>,likes,doLike,liked?'Descurtir':'Curtir')}
               {/* eslint-disable-next-line react-hooks/refs -- handler de toque, não render */}
+              {action(<BarChart3 size={18} color={theme.muted}/>,num(post.views),openPost,'Visualizações')}
               {action(<Bookmark size={18} color={saved?theme.text:theme.muted} fill={saved?theme.text:'transparent'}/>,null,doSave,saved?'Remover dos salvos':'Salvar',true)}
               {action(<ShareIcon size={18} color={theme.muted}/>,null,()=>{ setLightbox(null); setModal(null); setShareOpen(true); },'Compartilhar',true)}
             </>}

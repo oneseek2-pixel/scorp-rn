@@ -5,7 +5,6 @@ import { Building2, Check, Clock, Gift, KeyRound, Landmark, LayoutDashboard, Meg
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ConfirmSheet, PremiumLogo, SEAL_CATALOG, SEAL_ORDER, SealIcon, Sheet, type SealKind } from '@/components/ui';
 import { activatePremiumToken, joinPremiumWaitlist } from '@/api/client';
-import { InviteModal } from '@/components/InviteModal';
 import { useAppState } from '@/state/AppState';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -35,7 +34,6 @@ export default function Premium() {
   const [confirmRedeem, setConfirmRedeem] = useState(false);
   const [sealsOpen, setSealsOpen] = useState(false);
   const [seg, setSeg] = useState<'codigo'|'fila'|'selos'|'beneficios'>('codigo');
-  const [inviteOpen, setInviteOpen] = useState(false);
 
   const run = async (fn: () => Promise<string>) => {
     setBusy(true); setMsg(null);
@@ -135,17 +133,6 @@ export default function Premium() {
             <Text style={{ color: theme.muted, fontSize: 13 }}>{per} de Premium</Text>
           </Pressable>))}
       </View>
-      <View style={card}>
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <Gift size={19} strokeWidth={1.8} color={theme.text} />
-          <Text style={{ color: theme.text, fontWeight: '700', fontSize: 17 }}>
-            Convidar e ganhar Premium de graça</Text>
-        </View>
-        <Text style={{ color: theme.muted, lineHeight: 20 }}>
-          Seu código tem 6 dígitos. Você ativa o código de outra pessoa,
-          ela ativa o seu — os perfis aparecem e os dois ganham 30 dias.</Text>
-        {whiteBtn('Convidar', () => setInviteOpen(true))}
-      </View>
       {seg === 'beneficios' ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {benefit('selo', <SealIcon kind="premium" size={28} />, 'Verificação',
           'Selo ao lado do seu nome em todo o app.',
@@ -228,7 +215,6 @@ export default function Premium() {
       confirmLabel="Ativa agora" busy={busy}
       onConfirm={redeem} onClose={() => setConfirmRedeem(false)} />
 
-    <InviteModal visible={inviteOpen} onClose={() => setInviteOpen(false)} />
     <Sheet visible={sealsOpen} onClose={() => setSealsOpen(false)}>
       <View style={{ gap: 14 }}>
         <Text style={{ color: theme.text, fontWeight: '700', fontSize: 19 }}>Os selos da Scorp</Text>

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Bell, Gift, Plus } from 'lucide-react-native';
+import { Bell } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PostCard } from '@/components/PostCard';
 import { SpaceSheet } from '@/components/SpaceSheet';
@@ -12,7 +12,6 @@ import {
   type ExtraTabId, type FeedCat,
 } from '@/components/FeedPickerSheet';
 import { Avatar, EmptyState, LoadingLogo, Logo, SkeletonPosts, mixColor } from '@/components/ui';
-import { InviteModal } from '@/components/InviteModal';
 import { usePullRefresh } from '@/state/pullRefresh';
 import { useVisiblePosts } from '@/state/useVisiblePosts';
 import { useAppState } from '@/state/AppState';
@@ -37,7 +36,6 @@ export default function Home() {
   const { state, loading, error, fromCache, refresh } = useAppState();
   const [cat, setCat] = useState<FeedCat>('feed');
   const [picker, setPicker] = useState(false);
-  const [inviteOpen, setInviteOpen] = useState(false);
   const [extraTabs, setExtraTabs] = useState<ExtraTabId[]>([]);
   const vis = useVisiblePosts();
   const [spaceId, setSpaceId] = useState<string | null>(null);
@@ -150,16 +148,6 @@ export default function Home() {
         </Pressable>
       </View>
       <View style={{ flex: 1 }} />
-      {/* Convidar no lugar do selo (dono 29/12): ganhar Premium de
-          graça com código mútuo de 6 dígitos; abre o modal pontilhado. */}
-      <Pressable onPress={() => setInviteOpen(true)} hitSlop={6}
-        accessibilityRole="button" accessibilityLabel="Convidar e ganhar Premium de graça"
-        style={({ pressed }) => ({ height: 32, paddingHorizontal: 13, borderRadius: 999,
-          backgroundColor: theme.publish, flexDirection: 'row', gap: 6,
-          alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
-        <Gift size={16} color={theme.publishText} />
-        <Text style={{ color: theme.publishText, fontWeight: '800', fontSize: 14 }}>Convidar</Text>
-      </Pressable>
       <Pressable onPress={() => safePush('/notificacoes')} hitSlop={10}
         accessibilityRole="button" accessibilityLabel="Notificações"
         style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
@@ -187,23 +175,6 @@ export default function Home() {
               backgroundColor: on ? theme.text : 'transparent' }} />
           </View>
         </Pressable>; })}
-      {EXTRA_TABS.filter(t => extraTabs.includes(t.id) && t.route).map(t => (
-        <Pressable key={t.id} accessibilityRole="tab" accessibilityLabel={t.label}
-          onPress={() => safePush(t.route!)}
-          style={({ pressed }) => ({ alignItems: 'center', paddingTop: 14, paddingHorizontal: 16,
-            opacity: pressed ? 0.6 : 1 })}>
-          <View style={{ alignItems: 'center' }}>
-            <Text style={{ color: theme.muted, fontSize: 15, fontWeight: '500' }}>{t.label}</Text>
-            <View style={{ marginTop: 15, width: '100%', height: 1,
-              backgroundColor: 'transparent' }} />
-          </View>
-        </Pressable>))}
-      <Pressable accessibilityRole="button" accessibilityLabel="Adicionar abas"
-        onPress={() => setPicker(true)}
-        style={({ pressed }) => ({ alignItems: 'center', justifyContent: 'center',
-          paddingHorizontal: 14, opacity: pressed ? 0.6 : 1 })}>
-        <Plus size={20} color={theme.muted} />
-      </Pressable>
     </ScrollView>
     {liveStudio.isLive ? <Pressable onPress={() => safePush('/ao-vivo')}
         accessibilityRole="button" accessibilityLabel="Abrir live"
@@ -278,6 +249,5 @@ export default function Home() {
       onOpenRoute={route => { setPicker(false); safePushAfterClose(route); }}
       onTop={() => { setPicker(false); scrollTop(); }} />
     <SpaceSheet spaceId={spaceId} initialMode="full" onClose={() => setSpaceId(null)} />
-    <InviteModal visible={inviteOpen} onClose={() => setInviteOpen(false)} />
   </SafeAreaView>;
 }

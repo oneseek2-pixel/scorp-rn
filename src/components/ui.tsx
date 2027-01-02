@@ -20,11 +20,12 @@ export type { SealKind };
 export const LOGO_PATH='M475 1 L468 0 L165 264 L160 264 L155 260 L153 256 L155 224 L159 212 L166 201 L197 172 L206 168 L228 163 L253 149 L336 74 L337 70 L335 66 L320 55 L304 47 L279 39 L252 36 L210 39 L173 48 L135 65 L107 85 L82 109 L68 127 L53 152 L46 168 L38 194 L33 230 L33 253 L40 303 L40 356 L35 385 L25 419 L0 474 L0 480 L2 483 L10 484 L173 338 L306 221 L313 221 L317 224 L319 228 L319 240 L316 270 L305 291 L276 318 L263 324 L246 327 L236 331 L216 344 L148 407 L148 416 L154 422 L172 433 L207 446 L240 450 L265 449 L300 443 L328 433 L355 419 L371 408 L388 393 L414 363 L422 350 L434 326 L444 295 L449 259 L449 232 L447 208 L439 161 L439 138 L447 88 L463 41 L477 11 L477 4 Z';
 export function Logo({size=30,color}:{size?:number;color?:string;cutColor?:string}){
   const {theme}=useTheme();
-  return <Svg width={size} height={size} viewBox="0 0 512 512" accessibilityLabel="Scorp">
-    <G transform="translate(25 24) scale(0.96)">
-      <Path fill={color??theme.logo} d={LOGO_PATH}/>
-    </G>
-  </Svg>;
+  // Logo nova da imagem do dono (site 31/12), antiga apagada:
+  // branca no Preto, preta no Branco (tint sobre o PNG transparente).
+  return <Image source={require('../../assets/logo-new.png')}
+    accessibilityLabel="Scorp" contentFit="contain"
+    tintColor={color??theme.logo}
+    style={{width:size,height:size}}/>;
 }
 /** Mistura duas cores #RRGGBB (t=0 -> a, t=1 -> b). */
 export function mixColor(a:string,b:string,t:number){
