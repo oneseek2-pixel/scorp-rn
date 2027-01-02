@@ -14,6 +14,7 @@ import { DmEmojiPanel, DmGifPanel } from '@/components/DmComposerPanels';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
 import { FeedVideo } from '@/components/FeedVideo';
 import { VoiceMessage } from '@/components/VoiceMessage';
+import { CallScreen } from '@/components/CallScreen';
 import { useAppState } from '@/state/AppState';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { radius, spacing, useTheme } from '@/theme';
@@ -23,7 +24,7 @@ import { useKeyboardHeight } from '@/state/keyboard';
 const pendingId = () => `pending-${Date.now()}`;
 const mediaName = (ext:string) => `dm-${Date.now()}.${ext}`;
 const REACTIONS=['❤️','😂','😮','😢','👍','🔥'];
-type ModalKind=null|'message'|'options'|'details'|'plus'|'call'|'confirmBlock'|'background'|'confirmDelete'|'pinned';
+type ModalKind=null|'message'|'options'|'details'|'plus'|'confirmBlock'|'background'|'confirmDelete'|'pinned';
 /** Painel acima do composer (menu +): um por vez, fora do modal. */
 type ComposerPanel=null|'emoji'|'gif';
 /** Rótulo curto de mídia p/ citação/resposta/prévia. */
@@ -84,6 +85,7 @@ export default function Conversa(){
   const [modal,setModal]=useState<ModalKind>(null);
   const [panel,setPanel]=useState<ComposerPanel>(null);
   const [callKind,setCallKind]=useState<'video'|'audio'>('video');
+  const [callOpen,setCallOpen]=useState(false);
   const [full,setFull]=useState<string|null>(null);
   const [pending,setPending]=useState<Message[]>([]);
   const [bgOverride,setBgOverride]=useState<string|null|undefined>(undefined);
@@ -166,7 +168,8 @@ export default function Conversa(){
   };
   const insertEmoji=(emoji:string)=>setText(v=>v+emoji);
   const backspace=()=>setText(v=>Array.from(v).slice(0,-1).join(''));
-  const openCall=(k:'video'|'audio')=>{ setCallKind(k); setModal('call'); };
+  /** Reunião real (WebRTC) na conversa: CallScreen, signaling dm:<id>. */
+  const openCall=(k:'video'|'audio')=>{ setCallKind(k); setModal(null); setPanel(null); Keyboard.dismiss(); setCallOpen(true); };
   const quoted=(m:Message)=>m.replyToId?conv?.messages.find(x=>x.id===m.replyToId):undefined;
   const pinnedMsgs=(conv?.pinnedMessageIds??[])
     .map(pid=>conv?.messages.find(m=>m.id===pid)).filter(Boolean) as Message[];
@@ -344,18 +347,6 @@ export default function Conversa(){
           </View>))}
         {!pinnedMsgs.length?<Text style={{color:theme.muted}}>Nenhuma mensagem fixada.</Text>:null}
       </View>
-      :modal==='call'?<View style={{alignItems:'center',gap:10,paddingVertical:8}}>
-        <Avatar user={conv?.user} size={76}/>
-        <View style={{flexDirection:'row',gap:5,alignItems:'center'}}>
-          <Text style={{color:theme.text,fontWeight:'800',fontSize:19}}>{conv?.user.name}</Text>
-          {conv?<Seals user={conv.user}/>:null}</View>
-        <Text style={{color:theme.muted,textAlign:'center',lineHeight:20,paddingHorizontal:12}}>
-          Reunião por {callKind==='video'?'vídeo':'voz'}: a chamada real ainda não está ligada neste app —
-          nada de áudio ou câmera é aberto por aqui por enquanto.</Text>
-        <Pressable onPress={()=>setModal(null)}
-          style={{backgroundColor:theme.publish,borderRadius:radius.pill,height:48,paddingHorizontal:32,justifyContent:'center',marginTop:6}}>
-          <Text style={{color:theme.publishText,fontWeight:'700',fontSize:15}}>Entendi</Text></Pressable>
-      </View>
       :modal==='details'&&conv?<View style={{alignItems:'center',gap:8,paddingVertical:4}}>
         <Avatar user={conv.user} size={76}/>
         <View style={{flexDirection:'row',gap:5,alignItems:'center'}}>
@@ -480,5 +471,7 @@ export default function Conversa(){
       </DmGlass>
     </>:null}
     <MediaFullscreen uri={modal?null:full} user={conv?.user} onClose={()=>setFull(null)}/>
+    {id?<CallScreen visible={callOpen} conversationId={id} peer={conv?.user} kind={callKind}
+      onClose={()=>setCallOpen(false)}/>:null}
   </View>;
 }

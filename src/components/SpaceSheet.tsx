@@ -12,6 +12,7 @@ import { useAppState } from '@/state/AppState';
 import { HEART_PINK, numericText, radius, spacing, useTheme } from '@/theme';
 import { Avatar, GlassSheetSurface, Seals, useModalMounted, ModalBackdrop } from './ui';
 import { SpaceCard, spaceListenerCount } from './SpaceCard';
+import { SpaceAudio } from './CallScreen';
 import { safePushAfterClose } from '@/state/nav';
 import { GrayBtn, Notice } from './common';
 
@@ -525,6 +526,9 @@ export function SpaceSheet({ spaceId, onClose, initialMode = 'preview' }:
   const captions = space.captions ?? [];
   return (
     <Modal visible={!!spaceId} animationType="slide" onRequestClose={() => setMode('preview')} statusBarTranslucent>
+      {live && signedIn ? <SpaceAudio room={`space:${space.id}`}
+        canSpeak={iSpeak || isHost} muted={muted}
+        onError={() => setNotice('Permita o microfone para falar na Sala.')} /> : null}
       <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, paddingHorizontal: spacing.lg, height: 52 }}>
           <Pressable hitSlop={8} accessibilityLabel="Compartilhar Space" onPress={() => go('share', 'full')}>
@@ -551,7 +555,7 @@ export function SpaceSheet({ spaceId, onClose, initialMode = 'preview' }:
             </View>
             <Text style={{ color: theme.text, fontWeight: '800', fontSize: 23, lineHeight: 29, textAlign: 'center' }}>{space.title}</Text>
             <Text style={{ color: theme.muted, fontSize: 13, textAlign: 'center', lineHeight: 18 }}>
-              Presença, pedidos, posts e comentários são reais. O áudio ao vivo ainda não tem canal no app.</Text>
+              Presença, pedidos, posts, comentários e áudio ao vivo são reais.</Text>
           </View>
           <Notice text={notice} onClose={() => setNotice(null)} />
           {captionsOn ? <View style={{ backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 6 }}>

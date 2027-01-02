@@ -1,16 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Bell } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PostCard } from '@/components/PostCard';
 import { SpaceSheet } from '@/components/SpaceSheet';
 import { spaceListenerCount } from '@/components/SpaceCard';
-import {
-  EXTRA_TABS, FeedPickerSheet, feedLabel, postInFeed,
-  type ExtraTabId, type FeedCat,
-} from '@/components/FeedPickerSheet';
+import { postInFeed, type FeedCat } from '@/components/FeedPickerSheet';
 import { Avatar, EmptyState, LoadingLogo, Logo, SkeletonPosts, mixColor } from '@/components/ui';
 import { usePullRefresh } from '@/state/pullRefresh';
 import { useVisiblePosts } from '@/state/useVisiblePosts';
@@ -20,7 +16,6 @@ import { safePush, safePushAfterClose } from '@/state/nav';
 import { spacing, useTheme } from '@/theme';
 import { emptyInterests, interleaveFeed, isCategoryPost, loadInterests, type Interests } from '@/state/interests';
 
-const EXTRA_KEY = 'scorp.extraTabs';
 
 /**
  * Home igual ao site atual (SW v242, dono1837): topbar limpa de 58px,
@@ -35,8 +30,6 @@ export default function Home() {
   const { theme, receiveCategoryContent, receiveCategoryContentSet, setReceiveCategoryContent } = useTheme();
   const { state, loading, error, fromCache, refresh } = useAppState();
   const [cat, setCat] = useState<FeedCat>('feed');
-  const [picker, setPicker] = useState(false);
-  const [extraTabs, setExtraTabs] = useState<ExtraTabId[]>([]);
   const vis = useVisiblePosts();
   const [spaceId, setSpaceId] = useState<string | null>(null);
   const listRef = useRef<FlatList>(null);
@@ -59,28 +52,6 @@ export default function Home() {
       setReceiveCategoryContent(serverReceive);
   }, [receiveCategoryContentSet, serverReceive, setReceiveCategoryContent]);
 
-  useEffect(() => {
-    AsyncStorage.getItem(EXTRA_KEY).then(v => {
-      try {
-        const ids = JSON.parse(v ?? '[]');
-        if (Array.isArray(ids)) {
-          // migração do site: aba "videos" virou "curtos"
-          const clean = [...new Set(ids.map((x: string) => x === 'videos' ? 'curtos' : x))]
-            .filter((x): x is ExtraTabId => EXTRA_TABS.some(t => t.id === x));
-          setExtraTabs(clean);
-        }
-      } catch {}
-    }).catch(() => {});
-  }, []);
-
-  const toggleExtra = (id: ExtraTabId) => {
-    const next = extraTabs.includes(id)
-      ? extraTabs.filter(x => x !== id) : [...extraTabs, id];
-    setExtraTabs(next);
-    AsyncStorage.setItem(EXTRA_KEY, JSON.stringify(next)).catch(() => {});
-    // tirou a aba que estava ativa: volta pro Feed, nunca fica preso
-    if (id === cat && !next.includes(id)) setCat('feed');
-  };
 
   const scrollTop = () => {
     resetChrome();
@@ -127,10 +98,10 @@ export default function Home() {
 
   const emptyTitle = cat === 'feed' ? 'Nada por aqui ainda'
     : cat === 'seguindo' ? 'Você ainda não segue ninguém por aqui'
-    : `Nada de ${feedLabel(cat)} no feed agora`;
+    : 'Nada por aqui ainda';
   const emptyBody = cat === 'feed' ? 'Quando houver posts, eles aparecem aqui.'
     : cat === 'seguindo' ? 'Posts de quem você segue aparecem aqui.'
-    : 'Posts são classificados pelo texto; sem categoria, caem em Feed.';
+    : 'Quando houver posts, eles aparecem aqui.';
 
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.bg }}>
     <View style={{ height: 58, flexDirection: 'row', alignItems: 'center',
@@ -139,8 +110,8 @@ export default function Home() {
       {/* logo no centro de verdade, maior, sem espremer avatar/sino */}
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: 0,
         height: 58, alignItems: 'center', justifyContent: 'center' }}>
-        <Pressable onPress={() => setPicker(true)} hitSlop={8}
-          accessibilityRole="button" accessibilityLabel="Scorp · Escolher feed"
+        <Pressable onPress={scrollTop} hitSlop={8}
+          accessibilityRole="button" accessibilityLabel="Scorp · Voltar ao topo"
           style={({ pressed }) => ({ width: 64, height: 58, alignItems: 'center',
             justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
           {loading ? <LoadingLogo size={44} />
@@ -160,8 +131,7 @@ export default function Home() {
     <ScrollView horizontal showsHorizontalScrollIndicator={false}
       style={{ flexGrow: 0, borderBottomWidth: 1, borderBottomColor: theme.border }}
       contentContainerStyle={{ paddingHorizontal: 8 }}>
-      {([['feed','Para você'],['seguindo','Seguindo'],['politica','Política'],
-         ['noticias','Notícias'],['esportes','Esportes']] as const).map(([id,label]) => {
+      {([['feed','Para você'],['seguindo','Seguindo']] as const).map(([id,label]) => {
         const on = cat === id;
         return <Pressable key={id} accessibilityRole="tab"
           accessibilityState={{ selected: on }} accessibilityLabel={label}
@@ -242,12 +212,6 @@ export default function Home() {
           Mostrar {newCount} {newCount === 1 ? 'post' : 'posts'}</Text>
       </Pressable>
     </View> : null}
-    <FeedPickerSheet visible={picker} active={cat} extraTabs={extraTabs}
-      onClose={() => setPicker(false)}
-      onPick={c => { setPicker(false); setCat(c); setSnapshotIds(null); setAtTop(true); requestAnimationFrame(scrollTop); }}
-      onToggleExtra={toggleExtra}
-      onOpenRoute={route => { setPicker(false); safePushAfterClose(route); }}
-      onTop={() => { setPicker(false); scrollTop(); }} />
     <SpaceSheet spaceId={spaceId} initialMode="full" onClose={() => setSpaceId(null)} />
   </SafeAreaView>;
 }

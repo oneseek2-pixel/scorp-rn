@@ -137,15 +137,6 @@ export default function Premium() {
         {benefit('selo', <SealIcon kind="premium" size={28} />, 'Verificação',
           'Selo ao lado do seu nome em todo o app.',
           () => setSealsOpen(true))}
-        {benefit('ads', <Megaphone size={28} strokeWidth={1.7} color={theme.text} />, 'Ads',
-          'Anuncie na Scorp para pessoas de verdade.',
-          () => router.push('/ads' as any))}
-        {benefit('empresas', <Building2 size={28} strokeWidth={1.7} color={theme.text} />, 'Empresas',
-          'Selo dourado e afiliados para a sua empresa.',
-          () => router.push('/empresas' as any))}
-        {benefit('studio', <LayoutDashboard size={28} strokeWidth={1.7} color={theme.text} />, 'Creator Studio',
-          'Seus números reais e posts em destaque.',
-          () => router.push('/creator-studio' as any))}
       </View> : null}
       {seg === 'beneficios' ? <View style={card}>
         {['Selo azul de verificação ao lado do nome','Posts de até 1000 caracteres',

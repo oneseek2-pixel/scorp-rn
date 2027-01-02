@@ -21,9 +21,7 @@ const A = { bg: '#111214', field: '#1E2024', chip: '#2A2D33', text: '#FFFFFF',
   muted: '#A3A3A3', faint: '#737373', btn: '#FFFFFF', btnText: '#000000', danger: '#F4212E' };
 
 const MORE:{label:string;sub:string;href:string;Icon:any}[]=[
-  {label:'Ads',sub:'Anuncie na Scorp',href:'/ads',Icon:Megaphone},
   {label:'Premium',sub:'Selo azul por código ou fila gratuita',href:'/premium',Icon:PremiumLogo},
-  {label:'Empresas',sub:'Selo dourado e afiliados',href:'/empresas',Icon:Building2},
   {label:'Spaces',sub:'Salas de áudio ao vivo',href:'/spaces',Icon:AudioLines},
   {label:'Ao vivo',sub:'Lives e estúdio ao vivo',href:'/ao-vivo',Icon:Radio},
   {label:'Salvos',sub:'Posts que você guardou',href:'/salvos',Icon:Bookmark},
@@ -34,7 +32,6 @@ const MORE:{label:string;sub:string;href:string;Icon:any}[]=[
   {label:'Contas',sub:'Conta atual, secundária e sair',href:'/contas',Icon:UsersRound},
   {label:'Informações',sub:'Legal, transparência e confiança',href:'/informacoes',Icon:Info},
   {label:'Sobre',sub:'O que é a Scorp e a versão do app',href:'/sobre',Icon:Info},
-  {label:'Estúdio Criador',sub:'Posts e números reais',href:'/creator-studio',Icon:BarChart3},
 ];
 
 export default function Configuracoes(){

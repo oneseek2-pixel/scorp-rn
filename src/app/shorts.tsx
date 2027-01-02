@@ -6,7 +6,7 @@ import {
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { safeBack, safePush, safePushAfterClose } from '@/state/nav';
 import {
-  ChevronDown, ChevronUp, Heart, MessageCircle, MoreHorizontal, Repeat2,
+  Bookmark, ChevronDown, ChevronUp, Heart, MessageCircle, MoreHorizontal, Repeat2,
   Share as ShareIcon, X,
 } from 'lucide-react-native';
 import { Image } from 'expo-image';
@@ -16,7 +16,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Avatar, EmptyState, GlassSheetSurface, Seals, useModalMounted, ModalBackdrop } from '@/components/ui';
 import { ShareSheet } from '@/components/ShareSheet';
-import { createPost, fetchPostsPage, likePost, postShareUrl, recordViews, repostPost, toggleFollow } from '@/api/client';
+import { bookmarkPost, createPost, fetchPostsPage, likePost, postShareUrl, recordViews, repostPost, toggleFollow } from '@/api/client';
 import { ScorpVideoPlayer } from '@/components/ScorpVideoPlayer';
 import { LikeHeartIcon, useBigHeart, useLikePop } from '@/components/LikeHeart';
 import { useAppState } from '@/state/AppState';
@@ -98,6 +98,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
   const [liked, setLiked] = useState(!!item?.liked);
   const [likes, setLikes] = useState(num(item?.likes));
   const [reposted, setReposted] = useState(!!item?.reposted);
+  const [saved, setSaved] = useState(!!item?.bookmarked);
   const [reposts, setReposts] = useState(num(item?.reposts));
   const [followOverride, setFollowOverride] = useState<{ userId: string; value: boolean } | null>(null);
   const [captionOpen, setCaptionOpen] = useState(false);
@@ -131,11 +132,13 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
   // Botão da fileira de baixo: transparente sobre o vídeo, rótulo embaixo.
   const btn = (icon: React.ReactNode, label: string, onPress: () => void, a11y: string) => (
     <Pressable onPress={() => { try { onPress(); } catch {} }} hitSlop={4} accessibilityLabel={a11y}
-      style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: 999, marginHorizontal: 4,
-        backgroundColor: 'rgba(0,0,0,0.45)', flexDirection: 'row', alignItems: 'center',
-        justifyContent: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}>
+      style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 999, marginHorizontal: 3,
+        backgroundColor: 'rgba(20,22,26,0.62)', borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.14)', flexDirection: 'row', alignItems: 'center',
+        justifyContent: 'center', gap: 6, opacity: pressed ? 0.65 : 1,
+        transform: [{ scale: pressed ? 0.96 : 1 }] })}>
       {icon}
-      {label ? <Text numberOfLines={1} style={{ color: '#fff', fontSize: 13, fontWeight: '700', ...numericText }}>{label}</Text> : null}
+      {label ? <Text numberOfLines={1} style={{ color: '#fff', fontSize: 13.5, fontWeight: '800', ...numericText }}>{label}</Text> : null}
     </Pressable>
   );
 
@@ -250,7 +253,13 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
             try { await repostPost(item.id); }
             catch { setReposted(!next); setReposts((v) => Math.max(0, v + (next ? -1 : 1))); }
           }), 'Repostar')}
-        {btn(<ShareIcon size={23} color="#fff" />, 'Enviar',
+        {btn(<Bookmark size={23} color="#fff" fill={saved ? '#fff' : 'transparent'} />, '',
+          () => once('save', async () => {
+            if (!item?.id) return; const next = !saved; setSaved(next);
+            try { await bookmarkPost(item.id); } catch { setSaved(!next); }
+          }), saved ? 'Remover dos salvos' : 'Salvar')}
+        {btn(<ShareIcon size={23} color="#fff" />, '',
+
           () => { if (item?.id) onShare(item); }, 'Compartilhar')}
       </View>
     </View>

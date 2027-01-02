@@ -20,7 +20,7 @@ const PHASES=[
   {Icon:ShieldCheck,title:'Humano real, sem porcentagem',
    body:'Nada de robô fingindo ser gente: humano real aparece como tag no perfil. Os selos são três, um por conta — azul Premium, dourado empresas e branco políticos.'},
   {Icon:BadgeCheck,title:'Criador pequeno no centro',
-   body:'Premium que não se compra (fila gratuita ou código único), Ads e Empresas para marcas e o Creator Studio com os números reais de cada conta. A meta sempre foi a mesma: cerca de 20 pequenos criadores postando conteúdo de verdade todos os dias — e crescer a partir daí.'},
+   body:'Premium que não se compra (fila gratuita ou código único) e Criadores no Bate-papo. A meta sempre foi a mesma: cerca de 20 pequenos criadores postando conteúdo de verdade todos os dias — e crescer a partir daí.'},
 ];
 
 export default function Historia(){

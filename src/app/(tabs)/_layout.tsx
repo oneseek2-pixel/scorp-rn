@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { Tabs, router, usePathname } from 'expo-router';
-import { CircleUserRound, Clapperboard, Feather, FileText, Home, ImagePlus, Mail, Search, Users, X } from 'lucide-react-native';
+import { CircleUserRound, Clapperboard, Feather, FileText, Home, ImagePlus, Mail, Play, Search, X } from 'lucide-react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme';
@@ -11,7 +11,7 @@ import { resetChrome } from '@/state/scrollChrome';
 import { safePush } from '@/state/nav';
 import { Avatar, ModalBackdrop } from '@/components/ui';
 
-const LABELS:Record<string,string>={index:'Início',buscar:'Explorar',amigos:'Amigos',mensagens:'Mensagens',perfil:'Perfil'};
+const LABELS:Record<string,string>={index:'Início',buscar:'Explorar',videos:'Vídeos',mensagens:'Mensagens',perfil:'Perfil'};
 
 /**
  * Barra de navegação em dois estilos (Configurações/Aparência):
@@ -22,7 +22,7 @@ const LABELS:Record<string,string>={index:'Início',buscar:'Explorar',amigos:'Am
  */
 export default function TabsLayout(){
   const {theme,navStyle}=useTheme(); const insets=useSafeAreaInsets();
-  const classic=navStyle==='classico'; const barH=classic?48:62; const {state,signedIn}=useAppState(); const pathname=usePathname(); const showFab=signedIn&&!/(perfil|mensagens)/.test(pathname??'');
+  const classic=navStyle==='classico'; const barH=classic?48:62; const {state,signedIn}=useAppState(); const pathname=usePathname(); const showFab=signedIn&&!/(perfil|mensagens|videos)/.test(pathname??'');
   // FAB publicar: toque abre o compositor; APERTAR E SEGURAR abre o
   // menu de mais coisas (foto, GIF, vídeo curto, rascunhos) nascendo
   // do próprio FAB, para cima. Toque no fundo ou no X fecha sem sair.
@@ -90,7 +90,7 @@ export default function TabsLayout(){
       tabBarActiveTintColor:theme.text,tabBarInactiveTintColor:theme.muted}}>
       <Tabs.Screen name="index" options={{title:'Página Inicial',tabBarIcon:icon(Home)}}/>
       <Tabs.Screen name="buscar" options={{title:'Explorar',tabBarIcon:icon(Search)}}/>
-      <Tabs.Screen name="amigos" options={{title:'Amigos',tabBarIcon:icon(Users)}}/>
+      <Tabs.Screen name="videos" options={{title:'Vídeos',tabBarIcon:icon(Play)}}/>
       <Tabs.Screen name="mensagens" options={{title:'Mensagens',tabBarIcon:icon(Mail)}}/>
       <Tabs.Screen name="perfil" options={{title:'Perfil',tabBarIcon:()=>state.me
         ? <Avatar user={state.me} size={classic?22:26}/>
