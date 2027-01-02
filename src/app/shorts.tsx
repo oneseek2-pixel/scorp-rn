@@ -6,15 +6,13 @@ import {
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { safeBack, safePush, safePushAfterClose } from '@/state/nav';
 import {
-  Bookmark, ChevronDown, ChevronUp, Heart, MessageCircle, MoreHorizontal, Repeat2,
+  Bookmark, ChevronDown, ChevronLeft, ChevronUp, Heart, MessageCircle, MoreHorizontal, Repeat2,
   Share as ShareIcon, X,
 } from 'lucide-react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, {
-  useAnimatedStyle, useSharedValue, withSpring,
-} from 'react-native-reanimated';
-import { Avatar, EmptyState, GlassSheetSurface, Seals, useModalMounted, ModalBackdrop } from '@/components/ui';
+import Animated from 'react-native-reanimated';
+import { Avatar, EmptyState, Seals, Sheet } from '@/components/ui';
 import { ShareSheet } from '@/components/ShareSheet';
 import { bookmarkPost, createPost, fetchPostsPage, likePost, postShareUrl, recordViews, repostPost, toggleFollow } from '@/api/client';
 import { ScorpVideoPlayer } from '@/components/ScorpVideoPlayer';
@@ -43,44 +41,154 @@ import { emptyInterests, loadInterests, orderShorts, recordWatch, type Interests
  */
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 /* safePush vem de @/state/nav: trava anti toque-duplo, sem tela duplicada */
-function withAlpha(color: string, alpha: number): string {
-  const m = /^#([0-9a-f]{6})$/i.exec(color.trim());
-  if (!m) return color;
-  const n = parseInt(m[1], 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
-}
 
-/** Folha de vidro transparente: desfoque leve, sem contorno/linha. */
-function GlassSheet({ visible, onClose, children }: {
-  visible: boolean; onClose: () => void; children: React.ReactNode;
+/**
+ * Comentários dos Curtos igual ao print (02/01): folha que sobe por
+ * cima do vídeo — vídeo pequeno no topo, post (autor/legenda/
+ * contadores), respostas rolando e responder fixo embaixo.
+ * UM modal montado por vez: vários Modals montados juntos no
+ * Android faziam o modal dos três pontinhos não aparecer.
+ */
+function CommentsSheet({ item, replies, reply, setReply, busy, notice, onClose, onSend, onOpenPost, onOpenProfile }: {
+  item: ShortVideo;
+  replies: any[];
+  reply: string; setReply: (v: string) => void;
+  busy: boolean; notice: string | null;
+  onClose: () => void; onSend: () => void;
+  onOpenPost: () => void; onOpenProfile: (username: string) => void;
 }) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const y = useSharedValue(240);
-  useEffect(() => {
-    if (visible) { y.value = 240; y.value = withSpring(0, { damping: 26, stiffness: 260, mass: 0.9 }); setTimeout(()=>{try{y.value=0;}catch{}},220); }
-  }, [visible, y]);
-  const anim = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
-  const close = () => { try { onClose(); } catch {} };
-  const mounted = useModalMounted(visible); if (!mounted) return null;
+  const { state } = useAppState();
+  const [likedReplies, setLikedReplies] = useState<Record<string, boolean>>({});
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={0}
+    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <ModalBackdrop/><Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-            backgroundColor: theme.overlay }}
-          onPress={close} accessibilityLabel="Fechar" />
-        <Animated.View style={[{ maxHeight: '80%', marginHorizontal: 8,
-          marginBottom: insets.bottom + 8, borderRadius: 24, overflow: 'hidden',
-          backgroundColor: theme.modal, borderWidth: 0, elevation: 0, shadowOpacity: 0 }, anim]}>
-          <GlassSheetSurface
-            style={{ backgroundColor: theme.modal, paddingTop: 12 }}>
-            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, paddingTop: 8 }}>
-              {children}
-            </ScrollView>
-          </GlassSheetSurface>
-        </Animated.View>
+        <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+            backgroundColor: 'rgba(0,0,0,0.45)' }}
+          onPress={onClose} accessibilityLabel="Fechar comentários" />
+        <View style={{ height: '84%', backgroundColor: theme.bg,
+          borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden' }}>
+          <View style={{ alignItems: 'center', paddingTop: 10 }}>
+            <View style={{ width: 40, height: 4, borderRadius: 999,
+              backgroundColor: theme.dark ? '#3A3F44' : '#CFD9DE' }} />
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center',
+            paddingHorizontal: spacing.lg, paddingVertical: 10 }}>
+            <Text style={{ flex: 1, color: theme.text, fontWeight: '800', fontSize: 17 }}>
+              Respostas{replies.length ? ` · ${replies.length}` : ''}
+            </Text>
+            <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Fechar respostas"
+              style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
+              <X size={20} color={theme.text} />
+            </Pressable>
+          </View>
+          {/* Vídeo pequeno no topo + post */}
+          <Pressable onPress={onOpenPost} accessibilityRole="button"
+            accessibilityLabel="Abrir post completo"
+            style={({ pressed }) => ({ flexDirection: 'row', gap: 12,
+              paddingHorizontal: spacing.lg, paddingBottom: 14,
+              borderBottomWidth: 1, borderBottomColor: theme.border,
+              opacity: pressed ? 0.7 : 1 })}>
+            {item.posterUrl
+              ? <Image source={{ uri: item.posterUrl }} contentFit="cover"
+                  style={{ width: 54, height: 72, borderRadius: 10,
+                    backgroundColor: theme.surfaceMuted }} />
+              : <View style={{ width: 54, height: 72, borderRadius: 10,
+                  backgroundColor: '#111214', alignItems: 'center', justifyContent: 'center' }}>
+                  <MessageCircle size={20} color="#fff" /></View>}
+            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+              {!item.categoryFeed ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Avatar user={item.author ?? null} size={22} />
+                <Text numberOfLines={1} style={{ color: theme.text, fontWeight: '700',
+                  fontSize: 14.5, flexShrink: 1 }}>{item.author?.name ?? 'Scorp'}</Text>
+                {item.author ? <Seals user={item.author} /> : null}
+                {item.author?.username
+                  ? <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 13, flexShrink: 1 }}>
+                      @{item.author.username}</Text> : null}
+              </View> : null}
+              {item.caption
+                ? <Text style={{ color: theme.text, fontSize: 15, lineHeight: 20 }} numberOfLines={2}>
+                    {item.caption}</Text> : null}
+              <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center', paddingTop: 2 }}>
+                <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
+                  <MessageCircle size={16} color={theme.muted} />
+                  <Text style={{ color: theme.muted, fontSize: 13, ...numericText }}>{num(item.comments) || ''}</Text></View>
+                <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
+                  <Repeat2 size={17} color={theme.muted} />
+                  <Text style={{ color: theme.muted, fontSize: 13, ...numericText }}>{num(item.reposts) || ''}</Text></View>
+                <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
+                  <Heart size={16} color={theme.muted} />
+                  <Text style={{ color: theme.muted, fontSize: 13, ...numericText }}>{num(item.likes) || ''}</Text></View>
+              </View>
+            </View>
+          </Pressable>
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingVertical: 14, gap: 16 }}>
+            {replies.length === 0
+              ? <Text style={{ color: theme.muted, lineHeight: 20 }}>
+                  Sem respostas ainda. Seja a primeira pessoa a responder.
+                </Text>
+              : replies.map((r) => {
+                  const liked = likedReplies[r.id] ?? !!r.liked;
+                  return <View key={r.id} style={{ flexDirection: 'row', gap: 12 }}>
+                    <Avatar user={r.author ?? null} size={40}
+                      onPress={r.author?.username ? () => onOpenProfile(r.author.username) : undefined} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}>
+                        <Text numberOfLines={1} style={{ color: theme.text, fontWeight: '700', fontSize: 15, flexShrink: 1 }}>
+                          {r.author?.name ?? 'Scorp'}
+                        </Text>
+                        {r.author ? <Seals user={r.author} /> : null}
+                        {r.author?.username
+                          ? <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 13, flexShrink: 1 }}>
+                              @{r.author.username}
+                            </Text>
+                          : null}
+                      </View>
+                      <Text style={{ color: theme.text, fontSize: 15, lineHeight: 20 }}>{r.text ?? ''}</Text>
+                    </View>
+                    <Pressable hitSlop={8}
+                      accessibilityLabel={liked ? 'Descurtir resposta' : 'Curtir resposta'}
+                      onPress={async () => {
+                        setLikedReplies(o => ({ ...o, [r.id]: !liked }));
+                        try { await likePost(r.id); }
+                        catch { setLikedReplies(o => ({ ...o, [r.id]: liked })); }
+                      }}
+                      style={{ alignItems: 'center', gap: 2, paddingTop: 2 }}>
+                      <Heart size={18} color={liked ? '#F91880' : theme.muted}
+                        fill={liked ? '#F91880' : 'transparent'} />
+                      {num(r.likes) + (liked && !r.liked ? 1 : 0) > 0
+                        ? <Text style={{ color: theme.muted, fontSize: 12, ...numericText }}>
+                            {num(r.likes) + (liked && !r.liked ? 1 : 0)}</Text> : null}
+                    </Pressable>
+                  </View>;
+                })}
+            {notice ? <Text style={{ color: theme.muted, lineHeight: 19 }}>{notice}</Text> : null}
+          </ScrollView>
+          <View style={{ paddingHorizontal: spacing.lg, paddingTop: 8,
+            paddingBottom: insets.bottom + 10, gap: 8,
+            borderTopWidth: 1, borderTopColor: theme.border,
+            backgroundColor: theme.bg }}>
+            <OriginalVideoPreview text={reply} />
+            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+              <Avatar user={state.me ?? null} size={40} />
+              <TextInput value={reply} onChangeText={setReply} placeholder="Responder…"
+                placeholderTextColor={theme.faint} maxLength={280}
+                style={{ flex: 1, backgroundColor: theme.input, color: theme.text,
+                  borderRadius: 999, paddingHorizontal: 16, paddingVertical: 11, fontSize: 15 }} />
+              <Pressable onPress={onSend} disabled={busy || !reply.trim()}
+                accessibilityLabel="Enviar resposta"
+                style={{ backgroundColor: theme.publish, borderRadius: 999,
+                  paddingVertical: 11, paddingHorizontal: 18, opacity: !reply.trim() ? 0.45 : 1 }}>
+                {busy
+                  ? <ActivityIndicator color={theme.publishText} />
+                  : <Text style={{ color: theme.publishText, fontWeight: '700' }}>Enviar</Text>}
+              </Pressable>
+            </View>
+          </View>
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -130,13 +238,13 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
   const isMe = !!state.me && !!authorId && authorId === state.me.id;
   const openProfile = () => { if (username) safePush(`/perfil/${encodeURIComponent(username)}`); };
   // Botão da fileira de baixo: transparente sobre o vídeo, rótulo embaixo.
-  const btn = (icon: React.ReactNode, label: string, onPress: () => void, a11y: string) => (
+  const btn = (icon: React.ReactNode, label: string, onPress: () => void, a11y: string,
+    circle = false) => (
     <Pressable onPress={() => { try { onPress(); } catch {} }} hitSlop={4} accessibilityLabel={a11y}
-      style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 999, marginHorizontal: 3,
-        backgroundColor: 'rgba(20,22,26,0.62)', borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.14)', flexDirection: 'row', alignItems: 'center',
-        justifyContent: 'center', gap: 6, opacity: pressed ? 0.65 : 1,
-        transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+      style={({ pressed }) => ({ ...(circle ? { width: 46 } : { flex: 1 }),
+        height: 46, borderRadius: 999, marginHorizontal: 3,
+        backgroundColor: 'rgba(255,255,255,0.26)', flexDirection: 'row', alignItems: 'center',
+        justifyContent: 'center', gap: 6, opacity: pressed ? 0.65 : 1 })}>
       {icon}
       {label ? <Text numberOfLines={1} style={{ color: '#fff', fontSize: 13.5, fontWeight: '800', ...numericText }}>{label}</Text> : null}
     </Pressable>
@@ -150,8 +258,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
         : null}
       {item?.videoUrl && near
         ? <ScorpVideoPlayer url={item.videoUrl} poster={item.posterUrl}
-            autoPlay active={active} contentFit="cover"
-            controlsBottom={insets.bottom + 88}
+            autoPlay active={active} contentFit="cover" shortsBar
             onDoubleTap={(x, y) => { burstHeart(x, y); doLike(true); }}
             onWatch={(sec, dur) => recordWatch(item, sec, dur)} />
         : null}
@@ -165,7 +272,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
       <View pointerEvents="box-none" style={{
         position: 'absolute', left: 0, right: 0, bottom: 0,
         paddingLeft: spacing.lg, paddingRight: spacing.lg,
-        paddingBottom: insets.bottom + 152, gap: 10,
+        paddingBottom: insets.bottom + 128, gap: 10,
       }}>
         {/* Pais/tema oficial: sem foto/@/nome/seguir — so video+descricao */}
         {!item?.categoryFeed ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -199,10 +306,10 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
                   } catch { setFollowOverride({ userId: authorId, value: !next }); }
                 })}
                 style={{
-                  backgroundColor: following ? 'rgba(255,255,255,0.22)' : '#FFFFFF',
-                  borderRadius: 999, height: 32, paddingHorizontal: 16, justifyContent: 'center',
+                  backgroundColor: 'rgba(255,255,255,0.28)',
+                  borderRadius: 999, height: 36, paddingHorizontal: 18, justifyContent: 'center',
                 }}>
-                <Text style={{ color: following ? '#fff' : '#000', fontWeight: '700', fontSize: 13.5 }}>
+                <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>
                   {following ? 'Seguindo' : 'Seguir'}
                 </Text>
               </Pressable>
@@ -210,7 +317,7 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
         </View> : null}
         {(item?.originalPostId ? stripScorpVideoLink(item.caption ?? '') : item?.caption)
           ? <View style={{ gap: 2 }}>
-              <Text style={{ color: '#fff', fontSize: 15, lineHeight: 20,
+              <Text style={{ color: '#fff', fontSize: 15.5, lineHeight: 21, fontWeight: '700',
                   textShadowColor: 'rgba(0,0,0,0.65)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 }}
                   numberOfLines={captionOpen ? undefined : 2}>{item.originalPostId ? stripScorpVideoLink(item.caption ?? '') : item.caption}</Text>
               {(item.caption ?? '').length > 90
@@ -234,17 +341,12 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
           Android: translúcido sólido legível sobre qualquer vídeo),
           acima da barra de progresso e sem cobrir autor/legenda. */}
       <View pointerEvents="box-none" style={{
-        position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 12,
+        position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 62,
         flexDirection: 'row', alignItems: 'center',
-        paddingHorizontal: 8,
       }}>
-        {btn(<View><Animated.View style={railHeartAnim}><LikeHeartIcon liked={liked} size={25} idleColor="#fff" /></Animated.View>{likeBurst}</View>,
-          String(likes || ''),
-          // eslint-disable-next-line react-hooks/refs -- handler de toque, não render
-          () => doLike(), liked ? 'Descurtir' : 'Curtir')}
-        {btn(<MessageCircle size={24} color="#fff" />, String(num(item?.comments) || ''),
+        {btn(<MessageCircle size={23} color="#fff" />, String(num(item?.comments) || ''),
           () => { if (item?.id) onComments(item); }, 'Comentários')}
-        {btn(<Repeat2 size={25} color={reposted ? '#fff' : '#fff'} fill={reposted ? '#fff' : 'transparent'} />, String(reposts || ''),
+        {btn(<Repeat2 size={24} color="#fff" fill={reposted ? '#fff' : 'transparent'} />, String(reposts || ''),
           // eslint-disable-next-line react-hooks/refs -- handler de toque, não render
           () => once('repost', async () => {
             if (!item?.id) return;
@@ -253,14 +355,17 @@ function ShortItem({ item, height, active, near, onComments, onShare }: {
             try { await repostPost(item.id); }
             catch { setReposted(!next); setReposts((v) => Math.max(0, v + (next ? -1 : 1))); }
           }), 'Repostar')}
-        {btn(<Bookmark size={23} color="#fff" fill={saved ? '#fff' : 'transparent'} />, '',
+        {btn(<View><Animated.View style={railHeartAnim}><LikeHeartIcon liked={liked} size={24} idleColor="#fff" /></Animated.View>{likeBurst}</View>,
+          String(likes || ''),
+          // eslint-disable-next-line react-hooks/refs -- handler de toque, não render
+          () => doLike(), liked ? 'Descurtir' : 'Curtir')}
+        {btn(<Bookmark size={22} color="#fff" fill={saved ? '#fff' : 'transparent'} />, '',
           () => once('save', async () => {
             if (!item?.id) return; const next = !saved; setSaved(next);
             try { await bookmarkPost(item.id); } catch { setSaved(!next); }
-          }), saved ? 'Remover dos salvos' : 'Salvar')}
-        {btn(<ShareIcon size={23} color="#fff" />, '',
-
-          () => { if (item?.id) onShare(item); }, 'Compartilhar')}
+          }), saved ? 'Remover dos salvos' : 'Salvar', true)}
+        {btn(<ShareIcon size={22} color="#fff" />, '',
+          () => { if (item?.id) onShare(item); }, 'Compartilhar', true)}
       </View>
     </View>
   );
@@ -390,148 +495,67 @@ export default function Shorts() {
                   near={Math.abs(i - index) <= 1} onComments={setCommentsFor}
                   onShare={(it) => { setCommentsFor(null); setShareFor(it); }} />
               )} />}
-      <Pressable onPress={() => { try { safeBack(); } catch {} }} hitSlop={10} accessibilityLabel="Fechar vídeos curtos"
+      <Pressable onPress={() => { try { safeBack(); } catch {} }} hitSlop={10} accessibilityLabel="Voltar"
         style={{ position: 'absolute', top: insets.top + 10, left: 16,
-          backgroundColor: shorts.length ? 'rgba(0,0,0,0.45)' : theme.surfaceMuted,
-          borderRadius: 999, padding: 8 }}>
-        <X size={22} color={shorts.length ? '#fff' : theme.text} />
+          width: 40, height: 40, alignItems: 'center', justifyContent: 'center',
+          backgroundColor: shorts.length ? 'rgba(255,255,255,0.26)' : theme.surfaceMuted,
+          borderRadius: 999 }}>
+        <ChevronLeft size={24} color={shorts.length ? '#fff' : theme.text} />
       </Pressable>
       {shorts.length ? <Pressable hitSlop={10} accessibilityLabel="Opções do vídeo"
         onPress={() => { setCommentsFor(null); setShareFor(null);
           setOptionsFor(shorts[Math.min(index, shorts.length - 1)] ?? null); }}
         style={{ position: 'absolute', top: insets.top + 10, right: 16,
-          backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 999, padding: 8 }}>
+          width: 40, height: 40, alignItems: 'center', justifyContent: 'center',
+          backgroundColor: 'rgba(255,255,255,0.26)', borderRadius: 999 }}>
         <MoreHorizontal size={22} color="#fff" />
       </Pressable> : null}
 
-      {/* Comentários por cima do vídeo, vidro transparente, um modal só */}
-      <GlassSheet visible={!!commentsFor} onClose={() => { setCommentsFor(null); setNotice(null); }}>
-        <View style={{ gap: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text style={{ flex: 1, color: theme.text, fontWeight: '800', fontSize: 17 }}>
-              Respostas{replies.length ? ` · ${replies.length}` : ''}
-            </Text>
-            <Pressable onPress={() => { setCommentsFor(null); setNotice(null); }} hitSlop={10}
-              accessibilityLabel="Fechar respostas"
-              style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
-              <X size={20} color={theme.text} />
-            </Pressable>
-          </View>
-          {commentsFor ? <View style={{ borderWidth: 1, borderColor: theme.border,
-              borderRadius: 16, padding: 12, gap: 6 }}>
-            {!commentsFor.categoryFeed ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Avatar user={commentsFor.author ?? null} size={24} />
-              <Text numberOfLines={1} style={{ color: theme.text, fontWeight: '700', fontSize: 14, flexShrink: 1 }}>
-                {commentsFor.author?.name ?? 'Scorp'}</Text>
-              {commentsFor.author ? <Seals user={commentsFor.author} /> : null}
-              {commentsFor.author?.username
-                ? <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 13, flexShrink: 1 }}>
-                    @{commentsFor.author.username}</Text> : null}
-            </View> : null}
-            {commentsFor.caption
-              ? <Text style={{ color: theme.text, fontSize: 15, lineHeight: 20 }} numberOfLines={4}>
-                  {commentsFor.caption}</Text> : null}
-            <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
-              <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-                <MessageCircle size={16} color={theme.muted} />
-                <Text style={{ color: theme.muted, fontSize: 13, ...numericText }}>{num(commentsFor.comments) || ''}</Text></View>
-              <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-                <Repeat2 size={17} color={theme.muted} />
-                <Text style={{ color: theme.muted, fontSize: 13, ...numericText }}>{num(commentsFor.reposts) || ''}</Text></View>
-              <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-                <Heart size={16} color={theme.muted} />
-                <Text style={{ color: theme.muted, fontSize: 13, ...numericText }}>{num(commentsFor.likes) || ''}</Text></View>
-            </View>
-          </View> : null}
-          {replies.length === 0
-            ? <Text style={{ color: theme.muted, lineHeight: 20 }}>
-                Sem respostas ainda. Seja a primeira pessoa a responder.
-              </Text>
-            : replies.map((r) => (
-                <View key={r.id} style={{ flexDirection: 'row', gap: 12 }}>
-                  <Avatar user={r.author ?? null} size={40}
-                    onPress={r.author?.username
-                      ? () => { setCommentsFor(null);
-                          safePushAfterClose(`/perfil/${encodeURIComponent(r.author.username)}`); }
-                      : undefined} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}>
-                      <Text numberOfLines={1} style={{ color: theme.text, fontWeight: '700', fontSize: 15, flexShrink: 1 }}>
-                        {r.author?.name ?? 'Scorp'}
-                      </Text>
-                      {r.author ? <Seals user={r.author} /> : null}
-                      {r.author?.username
-                        ? <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 13, flexShrink: 1 }}>
-                            @{r.author.username}
-                          </Text>
-                        : null}
-                    </View>
-                    <Text style={{ color: theme.text, fontSize: 15, lineHeight: 20 }}>{r.text ?? ''}</Text>
-                  </View>
-                </View>
-              ))}
-          {notice ? <Text style={{ color: theme.muted, lineHeight: 19 }}>{notice}</Text> : null}
-          <OriginalVideoPreview text={reply} />
-          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            <Avatar user={state.me ?? null} size={40} />
-            <TextInput value={reply} onChangeText={setReply} placeholder="Responder…"
-              placeholderTextColor={theme.faint} maxLength={280}
-              style={{
-                flex: 1, backgroundColor: withAlpha(theme.input, theme.dark ? 0.55 : 0.7), color: theme.text, borderRadius: 999,
-                paddingHorizontal: 16, paddingVertical: 11, fontSize: 15,
-              }} />
-            <Pressable onPress={() => { sendReply().catch(() => {}); }}
-              disabled={busy || !reply.trim()}
-              accessibilityLabel="Enviar resposta"
-              style={{
-                backgroundColor: theme.publish, borderRadius: 999, paddingVertical: 11,
-                paddingHorizontal: 18, opacity: !reply.trim() ? 0.45 : 1,
-              }}>
-              {busy
-                ? <ActivityIndicator color={theme.publishText} />
-                : <Text style={{ color: theme.publishText, fontWeight: '700' }}>Enviar</Text>}
-            </Pressable>
-          </View>
-          {commentsFor?.id
-            ? <Pressable
-                onPress={() => { const id = commentsFor.id; setCommentsFor(null);
+      {/* UM modal montado por vez (Android): comentários OU três
+          pontinhos OU compartilhar — modal fantasma montado junto
+          fazia o dos três pontinhos não aparecer. */}
+      {commentsFor
+        ? <CommentsSheet item={commentsFor} replies={replies}
+            reply={reply} setReply={setReply} busy={busy} notice={notice}
+            onClose={() => { setCommentsFor(null); setNotice(null); }}
+            onSend={() => { sendReply().catch(() => {}); }}
+            onOpenPost={() => { const id = commentsFor.id; setCommentsFor(null);
+              safePushAfterClose(`/post/${encodeURIComponent(id)}`); }}
+            onOpenProfile={(u) => { setCommentsFor(null);
+              safePushAfterClose(`/perfil/${encodeURIComponent(u)}`); }} />
+        : optionsFor
+        ? <Sheet visible onClose={() => setOptionsFor(null)}>
+            <View style={{ gap: 4 }}>
+              {optionsFor.author?.username && !optionsFor.categoryFeed ? <Pressable
+                onPress={() => { const u = optionsFor.author.username; setOptionsFor(null);
+                  safePushAfterClose(`/perfil/${encodeURIComponent(u)}`); }}
+                style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+                <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15.5 }}>
+                  Ver perfil de @{optionsFor.author.username}</Text></Pressable> : null}
+              {optionsFor.id ? <Pressable
+                onPress={() => { const id = optionsFor.id; setOptionsFor(null);
                   safePushAfterClose(`/post/${encodeURIComponent(id)}`); }}
-                style={{ alignSelf: 'flex-start', paddingVertical: 4 }}>
-                <Text style={{ color: theme.muted, fontWeight: '600', fontSize: 13.5 }}>Abrir post completo</Text>
+                style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+                <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15.5 }}>Abrir post completo</Text>
+              </Pressable> : null}
+              <Pressable
+                onPress={() => { const it = optionsFor; setOptionsFor(null);
+                  setTimeout(() => setShareFor(it), 280); }}
+                style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+                <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15.5 }}>Compartilhar vídeo</Text>
               </Pressable>
-            : null}
-        </View>
-      </GlassSheet>
-
+            </View>
+          </Sheet>
+        : shareFor
+        ? <ShareSheet visible onClose={() => setShareFor(null)}
+            url={shareFor.id ? postShareUrl(shareFor.id) : ''} title="Compartilhar vídeo"
+            onDone={setNotice} />
+        : null}
       {notice && !commentsFor ? <Pressable onPress={() => setNotice(null)}
         style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 196,
           backgroundColor: theme.modal, borderRadius: 16, padding: 14 }}>
         <Text style={{ color: theme.text, textAlign: 'center', fontWeight: '600' }}>{notice}</Text>
       </Pressable> : null}
-      <GlassSheet visible={!!optionsFor} onClose={() => setOptionsFor(null)}>
-        <View style={{ gap: 4 }}>
-          {optionsFor?.author?.username && !optionsFor.categoryFeed ? <Pressable
-            onPress={() => { const u = optionsFor.author.username; setOptionsFor(null);
-              safePushAfterClose(`/perfil/${encodeURIComponent(u)}`); }}
-            style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
-            <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15.5 }}>
-              Ver perfil de @{optionsFor.author.username}</Text></Pressable> : null}
-          {optionsFor?.id ? <Pressable
-            onPress={() => { const id = optionsFor.id; setOptionsFor(null);
-              safePushAfterClose(`/post/${encodeURIComponent(id)}`); }}
-            style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
-            <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15.5 }}>Abrir post completo</Text>
-          </Pressable> : null}
-          {optionsFor ? <Pressable
-            onPress={() => { const it = optionsFor; setOptionsFor(null); setShareFor(it); }}
-            style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
-            <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15.5 }}>Compartilhar vídeo</Text>
-          </Pressable> : null}
-        </View>
-      </GlassSheet>
-      <ShareSheet visible={!!shareFor} onClose={() => setShareFor(null)}
-        url={shareFor?.id ? postShareUrl(shareFor.id) : ''} title="Compartilhar vídeo"
-        onDone={setNotice} />
     </View>
   );
 }

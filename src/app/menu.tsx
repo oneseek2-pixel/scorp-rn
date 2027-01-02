@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { safeBack, safePushAfterClose, safeReplaceAfterClose } from '@/state/nav';
-import { Bell, Bookmark, ChevronDown, ChevronUp, History, Download, Globe2, List, LogOut, Mic, Newspaper, Radio, Settings, SunMoon, User, Play, UsersRound, X } from 'lucide-react-native';
+import { Bell, Bookmark, ChevronDown, ChevronUp, History, Globe2, List, LogOut, Mic, Newspaper, Radio, Settings, Sparkles, SunMoon, User, Play, UsersRound, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logout } from '@/api/client';
 import { Avatar, ConfirmSheet, PremiumLogo, Seals } from '@/components/ui';
@@ -66,7 +66,8 @@ export default function Menu(){
 
       <ScrollView contentContainerStyle={{paddingBottom:32}} showsVerticalScrollIndicator={false}>
         {item(User,'Perfil','/(tabs)/perfil')}
-        {item(Play,'Vídeos','/(tabs)/videos')}
+        {item(Play,'Vídeos','/shorts')}
+        {item(Sparkles,'Criadores','/criadores')}
         {item(Globe2,'No mundo','/mundo')}
         {item(Bell,'Notificações','/notificacoes')}
         {item(Radio,'Ao vivo','/ao-vivo')}
@@ -79,7 +80,6 @@ export default function Menu(){
         {item(Mic,'Sala','/spaces')}
         {item(UsersRound,'Comunidades','/comunidades')}
         {item((p:any)=><PremiumLogo {...p} color={c}/>,'Premium','/premium')}
-        {item(Download,'Baixar o app','/informacoes')}
         {item(List,'Listas','/listas')}
         {item(History,'História','/historia')}
         {item(Newspaper,'Artigos','/artigos')}
@@ -92,9 +92,8 @@ export default function Menu(){
         </>:null}
         {item(Settings,'Configurações e privacidade','/configuracoes')}
         {item(LogOut,'Sair')}
-        <View style={{paddingHorizontal:20,paddingTop:18,gap:6}}>
-          <Text style={{color:theme.muted,fontSize:13}}>Privacidade · LGPD · Termos · Sobre · Ajuda · Cookies · Regras</Text>
-          <Text style={{color:theme.muted,fontSize:13}}>© 2027 Scorp · v1.3.1</Text>
+        <View style={{paddingHorizontal:20,paddingTop:18}}>
+          <Text style={{color:theme.muted,fontSize:13}}>© 2027 Scorp · v1.4.0</Text>
         </View>
       </ScrollView>
     </SafeAreaView>

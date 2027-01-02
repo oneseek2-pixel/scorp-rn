@@ -14,6 +14,7 @@ import { Avatar, GlassSheetSurface, Seals, useModalMounted, ModalBackdrop } from
 import { SpaceCard, spaceListenerCount } from './SpaceCard';
 import { SpaceAudio } from './CallScreen';
 import { safePushAfterClose } from '@/state/nav';
+import { getBackgroundSpace, setBackgroundSpace } from '@/state/spaceBackground';
 import { GrayBtn, Notice } from './common';
 
 export { SpaceCard };
@@ -86,6 +87,7 @@ export function SpaceSheet({ spaceId, onClose, initialMode = 'preview' }:
   const safeRefresh = () => { try { refresh(true).catch(() => {}); } catch {} };
   useEffect(() => {
     if (!spaceId) return;
+    if (getBackgroundSpace()?.spaceId === spaceId) setBackgroundSpace(null);
     safeRefresh();
     AsyncStorage.getItem(CAPTIONS_KEY).then(v => setCaptionsOn(v === '1')).catch(() => {});
     AsyncStorage.getItem(WELCOME_KEY).then(v => {
@@ -152,8 +154,15 @@ export function SpaceSheet({ spaceId, onClose, initialMode = 'preview' }:
   };
   const leave = () => run(async () => {
     try { await leaveSpace(space.id); } catch {}
+    if (getBackgroundSpace()?.spaceId === space.id) setBackgroundSpace(null);
     setAnonymous(false); close(); return '';
   });
+  // Descer = segundo plano: nao sai da sala, audio continua e o
+  // icone fica na DM (Bate-papo > Agora). Sem faixa no feed.
+  const minimize = () => {
+    setBackgroundSpace({ spaceId: space.id, canSpeak: iSpeak || isHost, muted });
+    close();
+  };
   const react = () => {
     setLocalReactions(c => c + 1);
     if (signedIn && !anonymous) reactSpace(space.id).then(safeRefresh).catch(() => {});
@@ -506,12 +515,15 @@ export function SpaceSheet({ spaceId, onClose, initialMode = 'preview' }:
   const restCount = Math.max(0, gridPeople.length - shownGrid.length) + anonCount;
   const captions = space.captions ?? [];
   return (
-    <Modal visible={!!spaceId} animationType="slide" onRequestClose={() => setMode('preview')} statusBarTranslucent>
+    <Modal visible={!!spaceId} animationType="slide" onRequestClose={minimize} statusBarTranslucent>
       {live && signedIn ? <SpaceAudio room={`space:${space.id}`}
         canSpeak={iSpeak || isHost} muted={muted}
         onError={() => setNotice('Permita o microfone para falar na Sala.')} /> : null}
       <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, paddingHorizontal: spacing.lg, height: 52 }}>
+          <Pressable hitSlop={8} accessibilityLabel="Descer a Sala — continua ouvindo em segundo plano"
+            onPress={minimize}>
+            <ChevronDown size={24} color={theme.text} /></Pressable>
           <Pressable hitSlop={8} accessibilityLabel="Compartilhar Space" onPress={() => go('share', 'full')}>
             <ShareIcon size={21} color={theme.text} /></Pressable>
           <Pressable hitSlop={8} accessibilityLabel="Opções do Space" onPress={() => go('menu', 'full')}>

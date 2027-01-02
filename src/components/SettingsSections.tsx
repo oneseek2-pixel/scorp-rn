@@ -27,8 +27,6 @@ export const SETTINGS_META:SettingsMeta[]=[
   {key:'personalizacao',Icon:Palette,title:'Aparência',sub:'Preto ou Branco, barra de navegação Clássico ou Novo, cor de destaque e texto',href:'/personalizacao'},
   {key:'categorias',Icon:Newspaper,title:'Conteúdos de categorias',sub:'Receber posts de temas no feed ou só de pessoas'},
   {key:'liquid-glass',Icon:Droplets,title:'Liquid Glass',sub:'Barra arredondada e botões de vidro — desativado por padrão'},
-  {key:'lgpd',Icon:FileLock2,title:'Privacidade e seus dados (LGPD)',sub:'Exportar dados e consentimentos',href:'/lgpd'},
-  {key:'ajuda',Icon:CircleHelp,title:'Central de Ajuda',sub:'FAQ, status e chamados',href:'/ajuda'},
 ];
 export const settingsMeta=(key:string)=>SETTINGS_META.find(s=>s.key===key);
 

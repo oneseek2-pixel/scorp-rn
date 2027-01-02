@@ -2,13 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, Share, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { safeBack, safePushAfterClose } from '@/state/nav';
-import { Ban, Check, ChevronLeft, Copy, CornerUpLeft, ImagePlus, MoreHorizontal, Palette, Phone, Smile, Trash2, UserRound, Video, Volume2, VolumeX, X } from 'lucide-react-native';
+import { Ban, Check, ChevronLeft, Copy, CornerUpLeft, ImagePlus, Palette, Phone, Smile, Trash2, UserRound, Video, Volume2, VolumeX, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { deleteMessage, dmRequestAction, loadLocalDmBackgrounds, markConversationRead, reactMessage, saveDmBackground, sendMessage, toggleBlockUser, toggleMuteConversation, toggleMuteUser, uploadMedia } from '@/api/client';
 import type { GifItem, Message } from '@/api/types';
-import { Avatar, Seals, Sheet } from '@/components/ui';
+import { Avatar, FullScreenSheet, Seals } from '@/components/ui';
 import { DmCircle, DmComposer, DmDayPill, DmGlass, DmPinnedBar, DmTopBar, dmBubble, dmDayKey, dmDayLabel, dmGlassBg, dmHairline, dmOn, dmOnMuted } from '@/components/DmChrome';
 import { DmEmojiPanel, DmGifPanel } from '@/components/DmComposerPanels';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
@@ -16,7 +16,6 @@ import { FeedVideo } from '@/components/FeedVideo';
 import { VoiceMessage } from '@/components/VoiceMessage';
 import { CallScreen } from '@/components/CallScreen';
 import { useAppState } from '@/state/AppState';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { radius, spacing, useTheme } from '@/theme';
 import { showToast } from '@/components/Toast';
 import { useKeyboardHeight } from '@/state/keyboard';
@@ -204,8 +203,7 @@ export default function Conversa(){
         const grouped:Record<string,number>={};
         for(const r of item.reactions) grouped[r.emoji]=(grouped[r.emoji]??0)+1;
         const isPending=item.id.startsWith('pending-');
-        return <Animated.View
-          entering={isPending?FadeInDown.duration(280).springify().damping(20):undefined}
+        return <View
           style={{alignSelf:item.mine?'flex-end':'flex-start',maxWidth:'82%'}}>
           <Pressable onLongPress={()=>{ if(!item.deleted&&!isPending){ setSelected(item); setModal('message'); } }} delayLongPress={280}
             style={{backgroundColor:bubble.bg,borderWidth:1,borderColor:bubble.border,
@@ -236,10 +234,6 @@ export default function Conversa(){
                 {item.text?<Text style={{color:bubble.text,fontSize:15,lineHeight:20}}>{item.text}</Text>:null}
               </>}
           </Pressable>
-          {!item.deleted&&!isPending?<Pressable hitSlop={8} accessibilityLabel="Opções da mensagem"
-            onPress={()=>{ setSelected(item); setModal('message'); }}
-            style={{alignSelf:item.mine?'flex-end':'flex-start',paddingTop:2,paddingHorizontal:4}}>
-            <MoreHorizontal size={18} color={theme.muted}/></Pressable>:null}
           {isPending?<Text style={{color:bg?onBgMuted:theme.faint,fontSize:12.5,paddingTop:4,alignSelf:'flex-end'}}>Enviando</Text>:null}
           {Object.keys(grouped).length?<View style={{flexDirection:'row',gap:4,paddingTop:4,
               alignSelf:item.mine?'flex-end':'flex-start'}}>
@@ -247,7 +241,7 @@ export default function Conversa(){
               <View key={emoji} style={{backgroundColor:dmGlassBg(darkBg),borderWidth:1,borderColor:dmHairline(darkBg),borderRadius:999,paddingHorizontal:8,paddingVertical:3,marginTop:-6}}>
                 <Text style={{fontSize:13,color:dmOn(darkBg)}}>{emoji}{n>1?` ${n}`:''}</Text></View>))}
           </View>:null}
-        </Animated.View>; }}
+        </View>; }}
       ListEmptyComponent={<View style={{paddingTop:40,alignItems:'center',gap:8,paddingHorizontal:24}}>
         <Text style={{color:bg?onBg:theme.text,fontWeight:'700',fontSize:17,textAlign:'center'}}>
           {conv?'Nenhuma mensagem ainda':'Conversa não encontrada'}</Text>
@@ -305,7 +299,6 @@ export default function Conversa(){
       left={circleBtn('Voltar',<ChevronLeft size={22} color={dmOn(darkBg)}/>,()=>safeBack())}
       right={<>
         {circleBtn('Reunião por vídeo',<Video size={20} color={dmOn(darkBg)}/>,()=>openCall('video'))}
-        {circleBtn('Opções da conversa',<MoreHorizontal size={22} color={dmOn(darkBg)}/>,()=>conv&&setModal('options'))}
       </>}/>
     {pinnedMsgs.length?<View pointerEvents="box-none"
         style={{position:'absolute',top:insets.top+74,left:0,right:0}}>
@@ -314,8 +307,10 @@ export default function Conversa(){
         preview={pinnedMsgs[0].deleted?'Mensagem apagada':pinnedMsgs[0].text||mediaLabel(pinnedMsgs[0])}
         onPress={()=>setModal('pinned')}/>
     </View>:null}
-    {/* UM modal por vez */}
-    <Sheet visible={!!modal&&modal!=='plus'} onClose={()=>setModal(null)}>
+    {/* DM sem modal flutuando: pressionar abre TELA CHEIA (02/01) */}
+    <FullScreenSheet visible={!!modal&&modal!=='plus'} onClose={()=>setModal(null)}
+      title={modal==='message'?'Mensagem':modal==='details'?'Detalhes'
+        :modal==='background'?'Fundo da conversa':modal==='pinned'?'Fixadas':'Conversa'}>
       {modal==='message'?<View style={{gap:4}}>
         <View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:12,paddingHorizontal:4}}>
           {REACTIONS.map(emoji=>(
@@ -329,7 +324,7 @@ export default function Conversa(){
         {row(<CornerUpLeft size={21} color={theme.text}/>,'Responder',()=>{ if(selected) setReplyTo(selected); setModal(null); })}
         {selected?.text?row(<Copy size={21} color={theme.text}/>,'Copiar texto',async()=>{
           setModal(null); await Share.share({message:selected.text}).catch(()=>{}); }):null}
-        {selected?.mine?row(<MoreHorizontal size={21} color={theme.danger}/>,'Apagar',
+        {selected?.mine?row(<Trash2 size={21} color={theme.danger}/>,'Apagar',
           ()=>setModal('confirmDelete'),true,'Apaga para você e para a outra pessoa'):null}
       </View>
       :modal==='pinned'?<View style={{gap:4}}>
@@ -360,6 +355,15 @@ export default function Conversa(){
               await run(async()=>(await toggleMuteConversation(id))?'Conversa silenciada.':'Conversa dessilenciada.'); })}
           {row(<Palette size={21} color={theme.text}/>,'Fundo da conversa',()=>setModal('background'),
             false,'Só você vê, nesta conversa')}
+          {row(<Phone size={21} color={theme.text}/>,'Reunião por voz',()=>openCall('audio'))}
+          {row(mutedUser?<Volume2 size={21} color={theme.text}/>:<VolumeX size={21} color={theme.text}/>,
+            mutedUser?`Dessilenciar @${conv.user.username}`:`Silenciar @${conv.user.username}`,async()=>{ setModal(null);
+              await run(async()=>(await toggleMuteUser(conv.user.id))?`@${conv.user.username} silenciado.`:`@${conv.user.username} dessilenciado.`); })}
+          {row(<Ban size={21} color={theme.danger}/>,
+            blockedUser?`Desbloquear @${conv.user.username}`:`Bloquear @${conv.user.username}`,async()=>{
+              if(blockedUser){ setModal(null);
+                await run(async()=>(await toggleBlockUser(conv.user.id))?`@${conv.user.username} desbloqueado.`:''); }
+              else setModal('confirmBlock'); },true)}
         </View>
       </View>
       :modal==='confirmBlock'&&conv?<View style={{gap:12}}>
@@ -444,32 +448,26 @@ export default function Conversa(){
               await run(async()=>(await toggleBlockUser(conv.user.id))?`@${conv.user.username} desbloqueado.`:''); }
             else setModal('confirmBlock'); },true)}
       </View>:null}
-    </Sheet>
-    {modal==='plus'?<>
-      <Pressable onPress={()=>setModal(null)} accessibilityLabel="Fechar menu de envio"
-        style={{position:'absolute',top:0,left:0,right:0,bottom:0}}/>
-      <DmGlass dark={darkBg} corner={22}
-        style={{position:'absolute',left:spacing.md,width:196,
-          bottom:(kb>0?kb:insets.bottom)+72}}>
-        <View style={{paddingVertical:6}}>
-          {([
-            [<Smile key="i" size={20} color={dmOn(darkBg)}/>,'Emoji',()=>openPanel('emoji')],
-            [<View key="i" style={{borderWidth:1.5,borderColor:dmOn(darkBg),borderRadius:6,
-                paddingHorizontal:4,paddingVertical:2}}>
-              <Text style={{color:dmOn(darkBg),fontWeight:'900',fontSize:10,letterSpacing:0.5}}>GIF</Text></View>,
-              'GIF',()=>openPanel('gif')],
-            [<ImagePlus key="i" size={20} color={dmOn(darkBg)}/>,'Carregar',
-              async()=>{ setModal(null); setPanel(null); await pickMedia(); }],
-          ] as [React.ReactNode,string,()=>void|Promise<void>][]).map(([icon,label,fn])=>(
-            <Pressable key={label} onPress={fn} accessibilityRole="button" accessibilityLabel={label}
-              style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,
-                paddingHorizontal:16,paddingVertical:12,opacity:pressed?0.6:1})}>
-              <View style={{width:28,alignItems:'center'}}>{icon}</View>
-              <Text style={{color:dmOn(darkBg),fontWeight:'600',fontSize:15.5}}>{label}</Text>
-            </Pressable>))}
-        </View>
-      </DmGlass>
-    </>:null}
+    </FullScreenSheet>
+    <FullScreenSheet visible={modal==='plus'} onClose={()=>setModal(null)} title="Enviar">
+      <View style={{gap:4}}>
+        {([
+          [<Smile key="i" size={22} color={theme.text}/>,'Emoji',()=>openPanel('emoji')],
+          [<View key="i" style={{borderWidth:1.5,borderColor:theme.text,borderRadius:6,
+              paddingHorizontal:4,paddingVertical:2}}>
+            <Text style={{color:theme.text,fontWeight:'900',fontSize:10,letterSpacing:0.5}}>GIF</Text></View>,
+            'GIF',()=>openPanel('gif')],
+          [<ImagePlus key="i" size={22} color={theme.text}/>,'Carregar',
+            async()=>{ setModal(null); setPanel(null); await pickMedia(); }],
+        ] as [React.ReactNode,string,()=>void|Promise<void>][]).map(([icon,label,fn])=>(
+          <Pressable key={label} onPress={fn} accessibilityRole="button" accessibilityLabel={label}
+            style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:16,
+              paddingVertical:14,opacity:pressed?0.6:1})}>
+            <View style={{width:30,alignItems:'center'}}>{icon}</View>
+            <Text style={{color:theme.text,fontWeight:'600',fontSize:16}}>{label}</Text>
+          </Pressable>))}
+      </View>
+    </FullScreenSheet>
     <MediaFullscreen uri={modal?null:full} user={conv?.user} onClose={()=>setFull(null)}/>
     {id?<CallScreen visible={callOpen} conversationId={id} peer={conv?.user} kind={callKind}
       onClose={()=>setCallOpen(false)}/>:null}

@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { ChevronDown, Megaphone, Sparkles, Search, Settings, SquarePen, Users, VolumeX } from 'lucide-react-native';
+import { ChevronDown, Megaphone, Mic, Search, Settings, SquarePen, Users, VolumeX } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { createRoom, dmRequestAction, fetchRooms, normalizeRoom } from '@/api/client';
@@ -93,12 +93,6 @@ export default function Mensagens(){
       <Text pointerEvents="none" style={{position:'absolute',left:0,right:0,textAlign:'center',
         color:theme.text,fontWeight:'800',fontSize:17}}>Bate-papo</Text>
       <View style={{flex:1}}/>
-      <Pressable onPress={()=>router.push('/criadores' as any)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Criadores"
-        style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:5,height:32,paddingHorizontal:11,
-          borderRadius:999,backgroundColor:theme.surfaceMuted,opacity:pressed?0.6:1})}>
-        <Sparkles size={15} color={theme.text}/>
-        <Text style={{color:theme.text,fontWeight:'700',fontSize:13}}>Criadores</Text>
-      </Pressable>
       <Pressable onPress={()=>router.push('/configuracoes' as any)} hitSlop={8} accessibilityLabel="Configurações"><Settings size={23} color={theme.text}/></Pressable>
       <Pressable onPress={()=>setSheet('menu')} hitSlop={8} accessibilityLabel="Novo bate-papo"><SquarePen size={23} color={theme.text}/></Pressable>
     </View>
@@ -126,12 +120,14 @@ export default function Mensagens(){
         <View style={{flexDirection:'row',gap:14}}>
           {liveNow.slice(0,6).map(sp=>{ const host=state.users.find(u=>u.id===sp.hostId);
             return <Pressable key={sp.id} onPress={()=>setSpaceId(sp.id)}
-              accessibilityRole="button" accessibilityLabel={`Space ao vivo de ${host?.name??'alguém'}`}
+              accessibilityRole="button" accessibilityLabel={`Sala ao vivo de ${host?.name??'alguém'} — abrir`}
               style={{alignItems:'center',gap:4,width:56}}>
               <View>
                 <Avatar user={host} size={50}/>
-                <View style={{position:'absolute',right:0,bottom:0,width:13,height:13,borderRadius:7,
-                  backgroundColor:'#E5484D',borderWidth:2,borderColor:theme.bg}}/>
+                <View style={{position:'absolute',right:-2,bottom:-2,width:20,height:20,borderRadius:10,
+                  backgroundColor:'#E5484D',borderWidth:2,borderColor:theme.bg,
+                  alignItems:'center',justifyContent:'center'}}>
+                  <Mic size={11} color="#fff"/></View>
               </View>
               <Text numberOfLines={1} style={{color:theme.muted,fontSize:11.5,maxWidth:56}}>
                 {host?.username?`@${host.username}`:'Ao vivo'}</Text>

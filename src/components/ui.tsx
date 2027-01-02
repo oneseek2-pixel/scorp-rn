@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, RotateCcw } from 'lucide-react-native';
+import { Check, RotateCcw, X } from 'lucide-react-native';
 import Svg, { G, Path } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import { radius, spacing, useTheme } from '@/theme';
@@ -306,6 +306,37 @@ export function Sheet({visible,onClose,children}:{visible:boolean;onClose:()=>vo
         </ScrollView>
       </Animated.View>
     </KeyboardAvoidingView></Modal>;
+}
+/** Tela cheia (DM, ordem do Ítalo 02/01): pressionar abre PÁGINA
+ * inteira, sem modal/folha flutuando e sem animação geleia. */
+export function FullScreenSheet({visible,onClose,title,children}:
+  {visible:boolean;onClose:()=>void;title?:string;children:React.ReactNode}){
+  const {theme}=useTheme(); const insets=useSafeAreaInsets();
+  if(!visible) return null;
+  return <Modal visible={visible} transparent={false} animationType="none"
+    presentationStyle="fullScreen" onRequestClose={onClose} statusBarTranslucent>
+    <View style={{flex:1,backgroundColor:theme.bg,paddingTop:insets.top}}>
+      <View style={{flexDirection:'row',alignItems:'center',gap:12,height:54,
+        paddingHorizontal:spacing.lg}}>
+        <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button"
+          accessibilityLabel="Fechar"
+          style={({pressed})=>({width:38,height:38,borderRadius:999,
+            backgroundColor:theme.surfaceMuted,alignItems:'center',
+            justifyContent:'center',opacity:pressed?0.65:1})}>
+          <X size={20} color={theme.text}/></Pressable>
+        {title?<Text numberOfLines={1} style={{flex:1,color:theme.text,
+          fontWeight:'800',fontSize:17}}>{title}</Text>:null}
+      </View>
+      <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'}
+        style={{flex:1}}>
+        <ScrollView keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{paddingHorizontal:spacing.lg,
+            paddingBottom:insets.bottom+24,paddingTop:8}}>
+          {children}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View></Modal>;
 }
 /** Confirmação centrada (vídeo 0:42): ~85% largura, raio 24, cinza
  * #16181C sem borda/linha branca; destrutivo vermelho pill h48,

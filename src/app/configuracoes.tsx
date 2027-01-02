@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { AudioLines, BarChart3, Bookmark, Building2, ChevronLeft, ChevronRight, CircleHelp, FileText, Info, LogOut, Megaphone, Radio, Search, UserPlus, UsersRound } from 'lucide-react-native';
+import { AudioLines, BarChart3, Bookmark, ChevronLeft, ChevronRight, FileText, LogOut, Radio, Search, UserPlus, UsersRound } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, PremiumLogo } from '@/components/ui';
 import { SETTINGS_META } from '@/components/SettingsSections';
@@ -28,10 +28,7 @@ const MORE:{label:string;sub:string;href:string;Icon:any}[]=[
   {label:'Rascunhos',sub:'Textos guardados para depois',href:'/rascunhos',Icon:FileText},
   {label:'Conectar',sub:'Encontre pessoas para seguir',href:'/conectar',Icon:UserPlus},
   {label:'Análises',sub:'Números reais dos seus posts',href:'/analises',Icon:BarChart3},
-  {label:'Central de Ajuda',sub:'FAQ, status e chamados',href:'/ajuda',Icon:CircleHelp},
   {label:'Contas',sub:'Conta atual, secundária e sair',href:'/contas',Icon:UsersRound},
-  {label:'Informações',sub:'Legal, transparência e confiança',href:'/informacoes',Icon:Info},
-  {label:'Sobre',sub:'O que é a Scorp e a versão do app',href:'/sobre',Icon:Info},
 ];
 
 export default function Configuracoes(){

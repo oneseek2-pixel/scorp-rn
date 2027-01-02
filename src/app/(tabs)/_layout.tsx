@@ -69,6 +69,9 @@ export default function TabsLayout(){
             // não entrava — bug 28/12 20:57 "não entrar nas páginas,
             // tipo Pesquisar", reproduzido clicando. Sem emit/prevent.
             resetChrome();
+            // Botão Vídeos abre os Curtos direto (ordem 02/01), sem
+            // tela Explorar vídeos no meio.
+            if(route.name==='videos'){ safePush('/shorts'); return; }
             if(focused) return;
             const href=route.name==='index'?'/(tabs)':`/(tabs)/${route.name}`;
             try{ router.navigate(href as any); }

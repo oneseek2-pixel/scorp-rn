@@ -1,6 +1,5 @@
 import React from 'react';
-import { Platform, Pressable, Text, TextInput, View } from 'react-native';
-import { BlurView } from 'expo-blur';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { ArrowUp, Menu, Mic, Plus } from 'lucide-react-native';
 import { spacing, useTheme } from '@/theme';
 
@@ -22,20 +21,17 @@ export const dmOnMuted = (dark: boolean) =>
   dark ? 'rgba(231,233,234,0.68)' : 'rgba(15,20,25,0.62)';
 /** Vidro das barras flutuantes: translúcido, sem contorno forte. */
 export const dmGlassBg = (dark: boolean) =>
-  dark ? 'rgba(24,26,30,0.58)' : 'rgba(255,255,255,0.66)';
+  dark ? '#1E2024' : '#FFFFFF';
 export const dmHairline = (dark: boolean) =>
-  dark ? 'rgba(255,255,255,0.16)' : 'rgba(15,20,25,0.10)';
+  dark ? '#2A2D33' : '#E4E8EB';
 
-/** Superfície de vidro da DM: iOS desfoque leve + translúcido;
- * Android só o translúcido (sem BlurView nativo). */
+/** Superfície da DM SÓLIDA (ordem 02/01: sem efeito geleia/vidro,
+ * sem BlurView nem translúcido): cor fechada do tema da conversa. */
 export function DmGlass({ children, style, dark, corner = 999 }:
   { children?: React.ReactNode; style?: any; dark: boolean; corner?: number }) {
-  const base = { borderRadius: corner, overflow: 'hidden' as const,
-    backgroundColor: dmGlassBg(dark), borderWidth: 1, borderColor: dmHairline(dark) };
-  if (Platform.OS !== 'ios')
-    return <View style={[base, style]}>{children}</View>;
-  return <BlurView intensity={30} tint={dark ? 'dark' : 'light'}
-    style={[base, style]}>{children}</BlurView>;
+  return <View style={[{ borderRadius: corner, overflow: 'hidden',
+    backgroundColor: dmGlassBg(dark), borderWidth: 1,
+    borderColor: dmHairline(dark) }, style]}>{children}</View>;
 }
 
 /** Círculo flutuante translúcido (voltar, ações do topo, + do composer). */
@@ -160,17 +156,17 @@ export function DmComposer({ dark, value, onChangeText, onPlus, plusDisabled,
  * um pouco mais fechada que a da outra pessoa, texto sempre legível
  * sobre o fundo da conversa (Preto, Branco ou fundo personalizado). */
 export function dmBubble(dark: boolean, mine: boolean, deleted = false) {
-  if (deleted) return { bg: dark ? 'rgba(255,255,255,0.07)' : 'rgba(15,20,25,0.05)',
+  if (deleted) return { bg: dark ? '#1A1C1F' : '#F0F2F3',
     border: dmHairline(dark), text: dmOnMuted(dark), muted: dmOnMuted(dark) };
   if (dark) return mine
-    ? { bg: 'rgba(58,62,70,0.72)', border: 'rgba(255,255,255,0.20)',
+    ? { bg: '#2A2D33', border: '#34383F',
         text: '#FFFFFF', muted: 'rgba(255,255,255,0.68)' }
-    : { bg: 'rgba(18,20,24,0.55)', border: 'rgba(255,255,255,0.15)',
+    : { bg: '#17191C', border: '#26292E',
         text: '#E7E9EA', muted: 'rgba(231,233,234,0.65)' };
   return mine
-    ? { bg: 'rgba(15,20,25,0.88)', border: 'rgba(15,20,25,0.88)',
+    ? { bg: '#0F1419', border: '#0F1419',
         text: '#FFFFFF', muted: 'rgba(255,255,255,0.68)' }
-    : { bg: 'rgba(255,255,255,0.72)', border: 'rgba(15,20,25,0.10)',
+    : { bg: '#FFFFFF', border: '#E4E8EB',
         text: '#0F1419', muted: 'rgba(15,20,25,0.58)' };
 }
 

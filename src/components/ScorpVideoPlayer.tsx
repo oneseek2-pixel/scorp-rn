@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { ChevronRight, Maximize2, Minimize2, MoreHorizontal, Pause, Play, Volume2, VolumeX } from 'lucide-react-native';
+import { ChevronRight, Maximize2, Minimize2, MoreHorizontal, Pause, Play, Repeat, Volume2, VolumeX } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { playableVideoUri } from '@/api/videoSource';
 
@@ -54,6 +54,10 @@ export type ScorpVideoPlayerProps = {
   preview?: boolean;
   /** Tempo assistido acumulado (s) + duração, p/ o algoritmo. */
   onWatch?: (seconds: number, duration: number) => void;
+  /** Curtos igual ao print (02/01): barra PRETA sólida embaixo —
+   * play, -tempo, 1x, volume, expandir, repetir; progresso fino
+   * colado acima da barra. Sem pílulas translúcidas nos controles. */
+  shortsBar?: boolean;
 };
 
 export function ScorpVideoPlayer(props: ScorpVideoPlayerProps) {
@@ -100,7 +104,7 @@ export function ScorpVideoPlayer(props: ScorpVideoPlayerProps) {
 
 function ScorpVideoPlayerReady({
   src, poster, autoPlay = false, startMuted = false, loop = true,
-  contentFit = 'contain', active = true, controlsBottom = 0, onAspect, onDoubleTap, preview = false, onWatch,
+  contentFit = 'contain', active = true, controlsBottom = 0, onAspect, onDoubleTap, preview = false, onWatch, shortsBar = false,
 }: ScorpVideoPlayerProps & { src: string }) {
   const insets = useSafeAreaInsets();
   const [playing, setPlaying] = useState(autoPlay && active);
@@ -313,7 +317,10 @@ function ScorpVideoPlayerReady({
       {/* Controles próprios: progresso fino tocável + tempo/mudo/tela cheia (fora na prévia do feed) */}
       {!preview ? <>
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0,
-        bottom: inFullscreen ? insets.bottom : controlsBottom }}>
+        bottom: inFullscreen ? insets.bottom : shortsBar ? 0 : controlsBottom,
+        ...(shortsBar && !inFullscreen
+          ? { backgroundColor: '#000000', paddingBottom: Math.max(insets.bottom, 8) }
+          : null) }}>
         <Pressable
           accessibilityLabel="Progresso do vídeo"
           onLayout={(e) => {
@@ -324,23 +331,30 @@ function ScorpVideoPlayerReady({
             const x = e?.nativeEvent?.locationX;
             if (barW > 0 && typeof x === 'number') seekTo(x / barW);
           }}
-          style={{ height: 18, justifyContent: 'center', paddingHorizontal: 12 }}>
-          <View style={{ height: 3, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.3)' }}>
+           style={{ height: shortsBar && !inFullscreen ? 12 : 18, justifyContent: 'center',
+            paddingHorizontal: shortsBar && !inFullscreen ? 0 : 12 }}>
+          <View style={{ height: 3, borderRadius: shortsBar ? 0 : 999, backgroundColor: 'rgba(255,255,255,0.3)' }}>
             <View style={{ width: `${Math.round(ratio * 100)}%`, height: 3,
-              borderRadius: 999, backgroundColor: '#fff' }} />
+              borderRadius: shortsBar ? 0 : 999, backgroundColor: '#fff' }} />
           </View>
-          <View pointerEvents="none" style={{ position: 'absolute',
+          {shortsBar && !inFullscreen ? null
+          : <View pointerEvents="none" style={{ position: 'absolute',
             left: 12 + Math.max(0, (barW - 24) * ratio) - 5, width: 10, height: 10,
-            borderRadius: 999, backgroundColor: '#fff' }} />
+            borderRadius: 999, backgroundColor: '#fff' }} />}
         </Pressable>
-        <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: 6,
-          paddingHorizontal: 8, paddingBottom: 6 }}>
+        <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center',
+          gap: shortsBar && !inFullscreen ? 18 : 6,
+          paddingHorizontal: shortsBar && !inFullscreen ? 16 : 8,
+          paddingTop: shortsBar && !inFullscreen ? 6 : 0,
+          paddingBottom: shortsBar && !inFullscreen ? 4 : 6 }}>
           <Pressable onPress={toggle} hitSlop={8}
             accessibilityLabel={playing ? 'Pausar vídeo' : 'Tocar vídeo'}
-            style={{ backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, padding: 7 }}>
+            style={shortsBar && !inFullscreen
+              ? { padding: 4 }
+              : { backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, padding: 7 }}>
             {playing
-              ? <Pause size={16} color="#fff" fill="#fff" />
-              : <Play size={16} color="#fff" fill="#fff" style={{ marginLeft: 2 }} />}
+              ? <Pause size={shortsBar && !inFullscreen ? 22 : 16} color="#fff" fill="#fff" />
+              : <Play size={shortsBar && !inFullscreen ? 22 : 16} color="#fff" fill="#fff" style={{ marginLeft: 2 }} />}
           </Pressable>
           <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700',
             fontVariant: ['tabular-nums'],
@@ -351,28 +365,43 @@ function ScorpVideoPlayerReady({
           <View style={{ flex: 1 }} />
           <Pressable onPress={cycleRate} hitSlop={8}
             accessibilityLabel={`Velocidade ${rate}x. Toque para mudar`}
-            style={{ backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999,
-              paddingHorizontal: 8, height: 30, alignItems: 'center', justifyContent: 'center' }}>
+            style={shortsBar && !inFullscreen
+              ? { paddingHorizontal: 4, height: 30, alignItems: 'center', justifyContent: 'center' }
+              : { backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999,
+                  paddingHorizontal: 8, height: 30, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>
               {String(rate).replace('.', ',')}x</Text>
           </Pressable>
           <Pressable onPress={toggleMute} hitSlop={8}
             accessibilityLabel={muted ? 'Ativar som' : 'Silenciar'}
-            style={{ backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, padding: 7 }}>
-            {muted ? <VolumeX size={16} color="#fff" /> : <Volume2 size={16} color="#fff" />}
+            style={shortsBar && !inFullscreen
+              ? { padding: 4 }
+              : { backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, padding: 7 }}>
+            {muted ? <VolumeX size={shortsBar && !inFullscreen ? 21 : 16} color="#fff" /> : <Volume2 size={shortsBar && !inFullscreen ? 21 : 16} color="#fff" />}
           </Pressable>
-          <Pressable onPress={() => setSettingsOpen(!settingsOpen)} hitSlop={8}
+          {shortsBar && !inFullscreen
+          ? <Pressable onPress={toggleRepeat} hitSlop={8}
+              accessibilityLabel={repeat ? 'Repetição ligada. Toque para desligar' : 'Repetir vídeo'}
+              accessibilityState={{ selected: repeat }}
+              style={{ padding: 4 }}>
+              <Repeat size={20} color={repeat ? '#fff' : 'rgba(255,255,255,0.45)'} />
+            </Pressable>
+          : <Pressable onPress={() => setSettingsOpen(!settingsOpen)} hitSlop={8}
             accessibilityLabel="Configurações do vídeo"
             accessibilityState={{ expanded: settingsOpen }}
-            style={{ backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, padding: 7 }}>
+            style={shortsBar && !inFullscreen
+              ? { padding: 4 }
+              : { backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, padding: 7 }}>
             <MoreHorizontal size={16} color="#fff" />
-          </Pressable>
+          </Pressable>}
           <Pressable onPress={() => setFullscreen(!inFullscreen)} hitSlop={8}
             accessibilityLabel={inFullscreen ? 'Sair da tela cheia' : 'Vídeo em tela cheia'}
-            style={{ backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, padding: 7 }}>
+            style={shortsBar && !inFullscreen
+              ? { padding: 4 }
+              : { backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, padding: 7 }}>
             {inFullscreen
               ? <Minimize2 size={16} color="#fff" />
-              : <Maximize2 size={16} color="#fff" />}
+              : <Maximize2 size={shortsBar ? 20 : 16} color="#fff" />}
           </Pressable>
         </View>
       </View></> : null}

@@ -8,6 +8,14 @@ import { ThemeProvider, useTheme } from '@/theme';
 import { AppStateProvider } from '@/state/AppState';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { ToastHost } from '@/components/Toast';
+import { SpaceAudio } from '@/components/CallScreen';
+import { useBackgroundSpace } from '@/state/spaceBackground';
+
+function BackgroundSpaceAudio(){
+  const bg=useBackgroundSpace();
+  if(!bg) return null;
+  return <SpaceAudio room={`space:${bg.spaceId}`} canSpeak={bg.canSpeak} muted={bg.muted}/>;
+}
 
 function Nav(){
   const {theme}=useTheme();
@@ -46,7 +54,7 @@ function Root(){
   const {theme}=useTheme();
   return <GestureHandlerRootView style={{flex:1,backgroundColor:theme.bg}}>
     <ErrorBoundary><SafeAreaProvider><AppStateProvider>
-      <View style={{flex:1,backgroundColor:theme.bg}}><Nav/><ToastHost/></View>
+      <View style={{flex:1,backgroundColor:theme.bg}}><Nav/><ToastHost/><BackgroundSpaceAudio/></View>
     </AppStateProvider></SafeAreaProvider></ErrorBoundary>
   </GestureHandlerRootView>;
 }

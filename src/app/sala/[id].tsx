@@ -3,14 +3,14 @@ import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable,
 import { useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { safeBack, safePushAfterClose } from '@/state/nav';
-import { Archive, ArrowUp, Bell, BellOff, CameraOff, Check, ChevronLeft, ChevronRight, Copy, FileText, ImagePlus, Link2, LogIn, LogOut, Megaphone, MoreHorizontal, Palette, Pin, PinOff, Search, ShieldCheck, Timer, Trash2, UserPlus, Users } from 'lucide-react-native';
+import { Archive, ArrowUp, Bell, BellOff, CameraOff, Check, ChevronLeft, ChevronRight, Copy, FileText, ImagePlus, Link2, LogIn, LogOut, Megaphone, Palette, Pin, PinOff, Search, ShieldCheck, Timer, Trash2, UserPlus, Users } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { addRoomMember, deleteRoomMessage, fetchRoom, joinRoom, leaveRoom, normalizeRoom, pinRoomMessage, startConversation, unpinRoomMessage, updateRoom, uploadMedia, sendRoomMessage } from '@/api/client';
 import { showToast } from '@/components/Toast';
 import type { Room, RoomMessage, User } from '@/api/types';
-import { Avatar, EmptyState, LoadingLogo, SealIcon, Seals, Sheet, isEmpresaRoom } from '@/components/ui';
+import { Avatar, EmptyState, FullScreenSheet, LoadingLogo, SealIcon, Seals, isEmpresaRoom } from '@/components/ui';
 import { DmCircle, DmComposer, DmDayPill, DmGlass, DmPinnedBar, DmTopBar, dmBubble, dmDayKey, dmDayLabel, dmGlassBg, dmHairline, dmOn, dmOnMuted } from '@/components/DmChrome';
 import { MediaFullscreen } from '@/components/MediaFullscreen';
 import { FeedVideo } from '@/components/FeedVideo';
@@ -229,7 +229,7 @@ export default function Sala() {
         [<UserPlus key="i" size={21} color={theme.text} />, 'Adicionar', () => setModal('addMember')],
         [<Archive key="i" size={21} color={theme.text} />, 'Arquivo', () => setModal('media')],
         [<Search key="i" size={21} color={theme.text} />, 'Buscar', () => setModal('searchRoom')],
-        [<MoreHorizontal key="i" size={21} color={theme.text} />, 'Mais', () => setModal('options')],
+        [<Users key="i" size={21} color={theme.text} />, 'Opções da sala', () => setModal('options')],
       ] as const).map(([icon, label, fn]) => (
         <Pressable key={label} onPress={fn} accessibilityRole="button" accessibilityLabel={label}
           style={{ alignItems: 'center', gap: 6, width: 72 }}>
@@ -278,6 +278,7 @@ export default function Sala() {
         <Pressable disabled={!u} onPress={() => { if (u) { setModal(null); safePushAfterClose(`/perfil/${u.username}`); } }}>
           <Avatar user={u} size={42} /></Pressable>
         <Pressable style={{ flex: 1, minWidth: 0 }} disabled={!u}
+          onLongPress={() => { setMemberTarget(mid); setModal('member'); }} delayLongPress={280}
           onPress={() => { if (u) { setModal(null); safePushAfterClose(`/perfil/${u.username}`); } }}>
           <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}>
             <Text numberOfLines={1} style={{ color: theme.text, fontWeight: '700', flexShrink: 1 }}>{displayName(mid)}</Text>
@@ -289,9 +290,6 @@ export default function Sala() {
           {u ? <Text style={{ color: theme.muted, fontSize: 13 }}>
             @{u.username}{nicknames[mid] && nicknames[mid] !== u.name ? ` · ${u.name}` : ''}</Text> : null}
         </Pressable>
-        <Pressable hitSlop={8} accessibilityLabel={`Opções de ${displayName(mid)}`}
-          onPress={() => { setMemberTarget(mid); setModal('member'); }}>
-          <MoreHorizontal size={20} color={theme.muted} /></Pressable>
       </View>;
     })}
     {!members.length ? <Text style={{ color: theme.muted, paddingVertical: 8 }}>A lista de membros não veio do servidor.</Text> : null}
@@ -460,9 +458,7 @@ export default function Sala() {
       onCenter={() => room && setModal('details')}
       left={<DmCircle label="Voltar" dark={darkBg} onPress={() => safeBack()}>
         <ChevronLeft size={22} color={dmOn(darkBg)} /></DmCircle>}
-      right={<DmCircle label="Opções da sala" dark={darkBg}
-          onPress={() => room && setModal('options')}>
-        <MoreHorizontal size={22} color={dmOn(darkBg)} /></DmCircle>} />
+      right={<View style={{ width: 42 }} />} />
     {pinnedMsgs.length ? <View pointerEvents="box-none"
         style={{ position: 'absolute', top: insets.top + 74, left: 0, right: 0 }}>
       <DmPinnedBar dark={darkBg}
@@ -472,7 +468,9 @@ export default function Sala() {
             : pinnedMsgs[0].mediaType === 'audio' ? 'Mensagem de voz' : 'Foto')}
         onPress={() => setModal('pinned')} />
     </View> : null}
-    <Sheet visible={!!modal && modal !== 'plus'} onClose={() => setModal(null)}>
+    <FullScreenSheet visible={!!modal && modal !== 'plus'} onClose={() => setModal(null)}
+      title={modal === 'message' ? 'Mensagem' : modal === 'details' ? 'Detalhes'
+        : modal === 'options' ? 'Opções da sala' : modal === 'pinned' ? 'Fixadas' : 'Sala'}>
       {modal === 'message' ? <View>
         {selected?.text ? row(<Copy size={21} color={theme.text} />, 'Copiar texto', async () => {
           setModal(null); await Share.share({ message: selected.text }).catch(() => {}); }) : null}
@@ -660,22 +658,16 @@ export default function Sala() {
           <Text style={{ color: theme.muted, fontWeight: '600' }}>Voltar</Text></Pressable>
       </View>
       : room ? infoView() : null}
-    </Sheet>
-    {modal === 'plus' ? <>
-      <Pressable onPress={() => setModal(null)} accessibilityLabel="Fechar menu de envio"
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-      <DmGlass dark={darkBg} corner={22}
-        style={{ position: 'absolute', left: spacing.md, width: 196,
-          bottom: insets.bottom + 72 }}>
-        <Pressable onPress={async () => { setModal(null); await pickMedia(); }}
-          accessibilityRole="button" accessibilityLabel="Carregar foto ou vídeo"
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14,
-            paddingHorizontal: 16, paddingVertical: 13, opacity: pressed ? 0.6 : 1 })}>
-          <ImagePlus size={20} color={dmOn(darkBg)} />
-          <Text style={{ color: dmOn(darkBg), fontWeight: '600', fontSize: 15.5 }}>Carregar</Text>
-        </Pressable>
-      </DmGlass>
-    </> : null}
+    </FullScreenSheet>
+    <FullScreenSheet visible={modal === 'plus'} onClose={() => setModal(null)} title="Enviar">
+      <Pressable onPress={async () => { setModal(null); await pickMedia(); }}
+        accessibilityRole="button" accessibilityLabel="Carregar foto ou vídeo"
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16,
+          paddingVertical: 14, opacity: pressed ? 0.6 : 1 })}>
+        <ImagePlus size={22} color={theme.text} />
+        <Text style={{ color: theme.text, fontWeight: '600', fontSize: 16 }}>Carregar</Text>
+      </Pressable>
+    </FullScreenSheet>
     <MediaFullscreen uri={modal ? null : full} onClose={() => setFull(null)} />
   </View>;
 }

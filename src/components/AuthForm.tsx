@@ -316,11 +316,6 @@ export function AuthForm({ mode }: { mode: 'login' | 'cadastro' }) {
                       backgroundColor: receiveCategory ? '#000000' : '#FFFFFF' }} />
                   </View>
                 </Pressable>
-                <Pressable onPress={() => router.push('/informacoes' as any)} hitSlop={6}
-                  accessibilityRole="button" accessibilityLabel="Ler os Termos e a Privacidade"
-                  style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
-                  <Text style={{ color: C.muted, fontSize: 14, fontWeight: '600' }}>Ler os Termos e a Privacidade</Text>
-                </Pressable>
               </View>
             </>}
           </View>

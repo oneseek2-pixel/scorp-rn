@@ -240,11 +240,7 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
         :<View style={{width:'100%',aspectRatio:3,
             // @s: banner PRETO mesmo sem banner/asset do servidor
             backgroundColor:(user.username??'').replace(/^@/,'').toLowerCase()==='s'||/black|preto/i.test(user.bannerUrl??'')?'#111214':theme.surface}}/>}
-      {/* Névoa do banner até a cor do tema (sem linha na base) */}
-      <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:44}}>
-        {[0.08,0.22,0.42,0.68,0.92].map((a,i)=><View key={i}
-          style={{flex:1,backgroundColor:rgba(theme.bg,a)}}/>)}
-      </View>
+      {/* Banner sem efeito/névoa (ordem 02/01): imagem seca. */}
       <View style={{position:'absolute',top:insets.top+14,left:12,right:12,flexDirection:'row',justifyContent:'space-between'}}>
         <GlassCircle onPress={()=>safeBack()} label="Voltar"><ChevronLeft size={22} color={theme.text}/></GlassCircle>
         <View style={{flexDirection:'row',gap:8}}>
@@ -396,12 +392,17 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
       </View>:null}
       {/* Categorias primárias distribuídas na largura (Posts/Respostas/
           Reposts/Mídia, Tab Indicator largura inteira da aba/1px); secundárias em chips menores abaixo. */}
-      <View style={{flexDirection:'row',alignSelf:'stretch',marginHorizontal:-spacing.lg,borderBottomWidth:1,borderBottomColor:theme.border}}>
-        {CATS.slice(0,4).map(c=>{ const active=cat===c;
+      {/* UMA barra de categorias só (ordem 02/01): todas na mesma
+          barra rolável, sem a segunda fileira de chips. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}
+        style={{alignSelf:'stretch',marginHorizontal:-spacing.lg,
+          borderBottomWidth:1,borderBottomColor:theme.border}}
+        contentContainerStyle={{paddingHorizontal:8}}>
+        {CATS.map(c=>{ const active=cat===c;
           return <Pressable key={c} accessibilityRole="tab" accessibilityLabel={c} accessibilityState={{selected:active}}
             onPress={()=>c==='Posts'&&cat==='Posts'?setSortOpen(true):setCat(c)}
-            style={({pressed})=>({flex:1,paddingTop:14,alignItems:'center',opacity:pressed?0.6:1})}>
-            <View style={{alignItems:'center',width:'100%'}}>
+            style={({pressed})=>({paddingTop:14,paddingHorizontal:16,alignItems:'center',opacity:pressed?0.6:1})}>
+            <View style={{alignItems:'center',alignSelf:'stretch'}}>
               <View style={{flexDirection:'row',alignItems:'center',gap:3}}>
                 <Text numberOfLines={1} style={{color:active?theme.text:theme.muted,
                   fontSize:15,fontWeight:active?'800':'500'}}>{c}</Text>
@@ -410,18 +411,6 @@ export function ProfileView({user,posts,isMe,notice,loading,onRetry}:
               <View style={{marginTop:15,width:'100%',height:1,
                 backgroundColor:active?theme.text:'transparent'}}/>
             </View>
-          </Pressable>; })}
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}
-        style={{alignSelf:'stretch',marginHorizontal:-spacing.lg}}
-        contentContainerStyle={{paddingHorizontal:spacing.lg,paddingVertical:10,gap:8}}>
-        {CATS.slice(4).map(c=>{ const active=cat===c;
-          return <Pressable key={c} accessibilityRole="tab" accessibilityLabel={c} accessibilityState={{selected:active}}
-            onPress={()=>setCat(c)}
-            style={({pressed})=>({backgroundColor:active?theme.publish:theme.surfaceMuted,borderRadius:999,
-              paddingHorizontal:14,height:32,justifyContent:'center',opacity:pressed?0.6:1})}>
-            <Text numberOfLines={1} style={{color:active?theme.publishText:theme.muted,
-              fontSize:13,fontWeight:active?'800':'600'}}>{c}</Text>
           </Pressable>; })}
       </ScrollView>
     </View>

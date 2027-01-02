@@ -85,10 +85,17 @@ export default function Compor(){
   const canPost=!!(text.trim()||media||quoted)&&!busy;
   return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.bg}}>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={{flex:1}}>
-    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16,height:52}}>
+    <View style={{flexDirection:'row',alignItems:'center',gap:14,paddingHorizontal:16,height:52}}>
       <Pressable onPress={close} hitSlop={10} accessibilityLabel="Fechar composer"><X size={24} color={theme.text}/></Pressable>
+      <View style={{flex:1}}/>
       <Pressable onPress={()=>router.push('/rascunhos' as any)} hitSlop={10} accessibilityLabel="Rascunhos">
         <Text style={{color:theme.text,fontWeight:'600',fontSize:14}}>Rascunhos</Text></Pressable>
+      <Pressable onPress={publish} disabled={!canPost} accessibilityLabel="Postar"
+        style={{backgroundColor:canPost?theme.publish:(theme.dark?'#3A3F44':theme.surfaceMuted),
+          borderRadius:radius.pill,height:34,paddingHorizontal:18,alignItems:'center',justifyContent:'center'}}>
+        {busy?<ActivityIndicator color={theme.publishText}/>
+          :<Text style={{color:canPost?theme.publishText:theme.muted,fontWeight:'800',fontSize:15}}>Postar</Text>}
+      </Pressable>
     </View>
     {error?<Text style={{color:theme.danger,paddingHorizontal:spacing.lg,paddingBottom:8,lineHeight:20}}>{error}</Text>:null}
     <ScrollView keyboardShouldPersistTaps="handled" style={{flex:1}} contentContainerStyle={{paddingBottom:16}}>
@@ -180,12 +187,6 @@ export default function Compor(){
       <Pressable onPress={()=>setAudOpen(true)} hitSlop={8} accessibilityLabel="Quem pode ver">
         {audience==='everyone'?<Globe size={20} color={theme.muted}/>:<Lock size={20} color={theme.text}/>}</Pressable>
       <Text style={{flex:1,color:theme.faint,textAlign:'right',fontSize:13,...numericText}}>{text.length}/{limit}</Text>
-      <Pressable onPress={publish} disabled={!canPost} accessibilityLabel="Postar"
-        style={{backgroundColor:canPost?theme.publish:(theme.dark?'#3A3F44':theme.surfaceMuted),
-          borderRadius:radius.pill,height:32,paddingHorizontal:16,alignItems:'center',justifyContent:'center'}}>
-        {busy?<ActivityIndicator color={theme.publishText}/>
-          :<Text style={{color:canPost?theme.publishText:theme.muted,fontWeight:'800',fontSize:15}}>Postar</Text>}
-      </Pressable>
     </View>
     <Sheet visible={moreOpen} onClose={()=>setMoreOpen(false)}>
       <View style={{gap:4}}>
