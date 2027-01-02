@@ -83,7 +83,7 @@ export function absUrl(u?:string):string|undefined{
   // e upload saem por scorpx/media (video/mp4 inline, Range, cache),
   // nunca da API de posts/contas nem direto do GitHub.
   const gh=u.match(/^https:\/\/github\.com\/oneseek2-pixel\/scorp-rn\/releases\/download\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)$/);
-  if(gh) return `https://scorpx.pages.dev/media/${gh[1]}/${gh[2]}${/\.(mp4|m4v)$/i.test(gh[2])?'?v=hq1':''}`;
+  if(gh){const shards=['https://scorpx.pages.dev','https://scorp-teste.pages.dev'];let h=0;for(let i=0;i<gh[2].length;i++)h=(h*31+gh[2].charCodeAt(i))>>>0;return `${shards[h%shards.length]}/media/${gh[1]}/${gh[2]}${/\.(mp4|m4v)$/i.test(gh[2])?'?v=hq1':''}`;}
   const up=u.match(/\/api\/uploads\/([A-Za-z0-9._-]+)$/);
   if(up) return `https://scorpx.pages.dev/media/uploads/${up[1]}`;
   if(u.startsWith('http://')||u.startsWith('https://')) return u;

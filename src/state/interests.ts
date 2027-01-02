@@ -2,16 +2,19 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Post } from '@/api/types';
 
 /**
- * Algoritmo de interesses LOCAL (espelho do site): aprende das
- * interações neste aparelho — curtir/repostar/salvar/abrir somam,
- * "não tenho interesse"/não gostei subtraem — por categoria do post
- * e palavras-chave do texto (hashtags valem mais). Nada sai do
- * aparelho. O feed usa isto para ordenar os conteúdos de categoria
- * e intercalar no máximo 1 de categoria a cada 3 posts reais.
+ * Algoritmo de interesses LOCAL (espelho do site, Ítalo 02/01):
+ * sinais DENTRO da Scorp — o que a pessoa PESQUISA aqui, tempo
+ * assistido, curtir/comentar/salvar/repostar/abrir, quem segue e
+ * "não tenho interesse" — por tema/categoria, palavra-chave, termo
+ * pesquisado e autor. NÃO lê histórico fora da Scorp. Nada sai do
+ * aparelho; limpar buscas recentes apaga o sinal de pesquisa.
+ * Ver Política de Privacidade/LGPD no site.
  */
 export interface Interests {
   categories: Record<string, number>;
   keywords: Record<string, number>;
+  searches: Record<string, number>;
+  authors: Record<string, number>;
 }
 
 const KEY = 'scorp.interests.v1';
@@ -22,7 +25,7 @@ const STOP = new Set(('a o e de do da dos das em no na nos nas um uma uns umas q
   'meu minha seu sua sobre entre depois antes também só não sim quando onde quem qual ' +
   'the and for with this that from').split(' '));
 
-export const emptyInterests = (): Interests => ({ categories: {}, keywords: {} });
+export const emptyInterests = (): Interests => ({ categories: {}, keywords: {}, searches: {}, authors: {} });
 
 /** Normaliza p/ comparar categoria/palavra: minúsculo, sem acento. */
 export const normKey = (v?: string | null) =>
@@ -59,9 +62,15 @@ export function loadInterests(): Promise<Interests> {
           seen = j && typeof j === 'object' ? j : {}; } catch { seen = {}; }
         try {
           const j = v ? JSON.parse(v) : null;
+          const days = Math.max(0, (Date.now() - (Number(j?.updatedAt) || Date.now())) / 86400e3);
+          const f = Math.pow(0.97, Math.min(days, 90)); // gosto velho perde força
+          const decay = (m: any) => Object.fromEntries(Object.entries(
+            m && typeof m === 'object' ? m : {})
+            .map(([k, v]) => [k, (Number(v) || 0) * f])
+            .filter(([, v]) => Math.abs(v as number) > 0.05));
           cache = {
-            categories: j?.categories && typeof j.categories === 'object' ? j.categories : {},
-            keywords: j?.keywords && typeof j.keywords === 'object' ? j.keywords : {},
+            categories: decay(j?.categories), keywords: decay(j?.keywords),
+            searches: decay(j?.searches), authors: decay(j?.authors),
           };
         } catch { cache = emptyInterests(); }
         return cache;
@@ -85,8 +94,8 @@ export function recordInterest(post: Post | null | undefined, weight: number) {
   if (!post || !weight) return;
   loadInterests().then((cur) => {
     const next: Interests = {
-      categories: { ...cur.categories },
-      keywords: { ...cur.keywords },
+      categories: { ...cur.categories }, keywords: { ...cur.keywords },
+      searches: { ...cur.searches }, authors: { ...cur.authors },
     };
     // decaimento leve: interesse velho perde força aos poucos
     for (const k of Object.keys(next.categories)) next.categories[k] *= 0.995;
@@ -96,8 +105,45 @@ export function recordInterest(post: Post | null | undefined, weight: number) {
     for (const w of keywordsOf(post.text)) {
       next.keywords[w] = (next.keywords[w] ?? 0) + weight * (w.startsWith('#') ? 1.5 : 0.6);
     }
-    cache = { categories: prune(next.categories, 40), keywords: prune(next.keywords, 120) };
-    AsyncStorage.setItem(KEY, JSON.stringify(cache)).catch(() => {});
+    if (post.author?.id && !post.categoryFeed)
+      next.authors[post.author.id] = Math.max(-18, Math.min(24,
+        (next.authors[post.author.id] ?? 0) + weight * 1.6));
+    cache = { categories: prune(next.categories, 40),
+      keywords: prune(next.keywords, 120),
+      searches: prune(next.searches, 60), authors: prune(next.authors, 80) };
+    AsyncStorage.setItem(KEY, JSON.stringify({ ...cache, updatedAt: Date.now() })).catch(() => {});
+  }).catch(() => {});
+}
+
+export const searchTermsOf = (q: string): string[] => [...new Set(
+  normKey(q).replace(/^[@#]/, '').split(/[^a-z0-9#]+/)
+    .map(t => t.replace(/^#/, ''))
+    .filter(t => t.length >= 3 && !STOP.has(t) && !/^\d+$/.test(t)))].slice(0, 6);
+/** Pesquisa feita NA Scorp: sinal mais explícito do que a pessoa
+ *  quer ver. Termo + palavras sobem forte no feed/Curtos. */
+export function recordSearchInterest(q: string) {
+  const terms = searchTermsOf(q ?? '');
+  if (!terms.length) return;
+  loadInterests().then((cur) => {
+    const next: Interests = { categories: { ...cur.categories },
+      keywords: { ...cur.keywords }, searches: { ...cur.searches },
+      authors: { ...cur.authors } };
+    const phrase = terms.join(' ');
+    next.searches[phrase] = Math.min(48, (next.searches[phrase] ?? 0) + 14);
+    for (const t of terms) {
+      next.searches[t] = Math.min(48, (next.searches[t] ?? 0) + 12);
+      next.keywords[t] = Math.min(30, (next.keywords[t] ?? 0) + 4);
+    }
+    cache = { categories: prune(next.categories, 40),
+      keywords: prune(next.keywords, 120),
+      searches: prune(next.searches, 60), authors: prune(next.authors, 80) };
+    AsyncStorage.setItem(KEY, JSON.stringify({ ...cache, updatedAt: Date.now() })).catch(() => {});
+  }).catch(() => {});
+}
+export function clearSearchInterests() {
+  loadInterests().then((cur) => {
+    cache = { ...cur, searches: {} };
+    AsyncStorage.setItem(KEY, JSON.stringify({ ...cache, updatedAt: Date.now() })).catch(() => {});
   }).catch(() => {});
 }
 
@@ -106,6 +152,15 @@ export function scorePost(post: Post, interests: Interests): number {
   const cat = normKey(post.category);
   if (cat) score += (interests.categories[cat] ?? 0) * 3;
   for (const w of keywordsOf(post.text)) score += interests.keywords[w] ?? 0;
+  const hay = ` ${normKey(post.text)} ${normKey(post.category)} ${normKey(post.author?.username)} ${normKey(post.author?.name)} `;
+  for (const [term, v] of Object.entries(interests.searches ?? {})) {
+    if (!v) continue;
+    const parts = term.split(' ');
+    if (parts.length > 1) { if (parts.every(t => hay.includes(t))) score += v * 0.55; }
+    else if (hay.includes(term)) score += v * 0.8;
+  }
+  if (post.author?.id && !post.categoryFeed)
+    score += Math.max(-12, Math.min(16, interests.authors?.[post.author.id] ?? 0));
   // sinais já existentes na conta: o que a pessoa curtiu/repostou/
   // salvou puxa conteúdo parecido para cima
   if (post.liked) score += 2;
@@ -160,9 +215,13 @@ export function deliveryScore(post: Deliverable, interests: Interests,
   const ageH = Number.isFinite(t) ? Math.max(0, (now - t) / 3600e3) : 999;
   const ageScore = ageH < 6 ? ageH * 0.5 : ageH < 48 ? 3
     : Math.max(0, 3 - (ageH - 48) / 72);
-  const affinity = scorePost(
+  const rawAff = scorePost(
     { ...post, text: post.text ?? post.caption } as Post, interests);
-  return affinity + jitter + ageScore - (seen[post.id] ?? 0) * 30;
+  const affinity = Math.max(-10, rawAff / (1 + Math.abs(rawAff) / 25)) * 2;
+  const eng = ((post as any).likes ?? 0) * 3 + ((post as any).comments ?? 0) * 4 +
+    ((post as any).reposts ?? 0) * 3 + ((post as any).views ?? 0) / 50;
+  const quality = Math.min(6, Math.log10(1 + Math.max(0, eng)) * 1.6);
+  return affinity + quality + jitter + ageScore - (seen[post.id] ?? 0) * 30;
 }
 /** Tempo assistido: sinal mais forte (metade/15s+ soma até o teto;
  *  pulo <2s e <10% subtrai). Uma vez por post por sessão. */

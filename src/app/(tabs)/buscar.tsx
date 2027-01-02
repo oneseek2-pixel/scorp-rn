@@ -13,6 +13,7 @@ import { radius, spacing, useTheme } from '@/theme';
 import { safePush } from '@/state/nav';
 import { useVisiblePosts } from '@/state/useVisiblePosts';
 import { showToast } from '@/components/Toast';
+import { clearSearchInterests, recordSearchInterest } from '@/state/interests';
 
 /**
  * Pesquisa/Explorar IGUAL AO SITE (ordem do Ítalo 02/01 — tirar o
@@ -92,13 +93,16 @@ export default function Buscar() {
     .filter(p => !p.shortsOnly && !isEmptyPost(p)
       && (p.author.id === state.me?.id || !isTestAccount(p.author))
       && (norm(p.text).includes(subBare) || norm(p.author.username).includes(subBare)
-        || norm(p.author.name).includes(subBare))),
+        || norm(p.author.name).includes(subBare)))
+    .sort((a, b) => ((b.likes * 3 + b.comments * 4 + b.reposts * 3)
+      - (a.likes * 3 + a.comments * 4 + a.reposts * 3))),
     [state.allPosts, state.me?.id, subBare]);
 
   const submit = (term: string) => {
     const t = term.trim();
     if (!t) return;
     setQ(t); setSubmitted(t); setBuscando(false);
+    recordSearchInterest(t); // algoritmo: pesquisa na Scorp vira sinal
     saveRecentSearch(t).then(() => refresh(true)).catch(() => {});
   };
   const fecharBusca = () => { setBuscando(false); setQ(''); setSubmitted(''); };
@@ -218,7 +222,7 @@ export default function Buscar() {
           <Text style={{ color: theme.text, fontWeight: '800', fontSize: 17 }}>Recentes</Text>
           <Pressable hitSlop={8} accessibilityRole="button" accessibilityLabel="Limpar buscas recentes"
             onPress={async () => {
-              try { await clearRecentSearches(); refresh(true); }
+              try { clearSearchInterests(); await clearRecentSearches(); refresh(true); }
               catch (e: any) { showToast(e?.message ?? 'Não foi possível limpar agora.'); }
             }}>
             <Text style={{ color: theme.muted, fontWeight: '700', fontSize: 13 }}>Limpar</Text>
