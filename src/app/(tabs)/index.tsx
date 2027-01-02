@@ -11,7 +11,8 @@ import { Avatar, EmptyState, LoadingLogo, Logo, SkeletonPosts, mixColor } from '
 import { usePullRefresh } from '@/state/pullRefresh';
 import { useVisiblePosts } from '@/state/useVisiblePosts';
 import { useAppState } from '@/state/AppState';
-import { reportFeedScroll, resetChrome } from '@/state/scrollChrome';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import { chromeHidden, reportFeedScroll, resetChrome } from '@/state/scrollChrome';
 import { safePush, safePushAfterClose } from '@/state/nav';
 import { spacing, useTheme } from '@/theme';
 import { emptyInterests, interleaveFeed, isCategoryPost, loadInterests, type Interests } from '@/state/interests';
@@ -36,6 +37,9 @@ export default function Home() {
   // Pull-refresh: logo fixa na topbar, sem descer/spin/deslocar —
   // só a cor muda de leve conforme o puxão (usePullRefresh).
   const pullRefresh = usePullRefresh(() => refresh());
+  const topAnim = useAnimatedStyle(() => ({
+    marginTop: -chromeHidden.value * 104, opacity: 1 - chromeHidden.value,
+  }));
 
   const [interests, setInterests] = useState<Interests>(emptyInterests());
   useFocusEffect(React.useCallback(() => {
@@ -104,6 +108,7 @@ export default function Home() {
     : 'Quando houver posts, eles aparecem aqui.';
 
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.bg }}>
+    <Animated.View style={topAnim}>
     <View style={{ height: 58, flexDirection: 'row', alignItems: 'center',
       paddingHorizontal: spacing.md }}>
       <Avatar user={state.me} size={32} onPress={() => safePush('/menu')} />
@@ -146,6 +151,7 @@ export default function Home() {
           </View>
         </Pressable>; })}
     </ScrollView>
+    </Animated.View>
     {liveStudio.isLive ? <Pressable onPress={() => safePush('/ao-vivo')}
         accessibilityRole="button" accessibilityLabel="Abrir live"
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: spacing.lg,
@@ -182,7 +188,7 @@ export default function Home() {
     {(loading || error) && posts.length === 0 ? <><SkeletonPosts />
       {error && !loading ? <Pressable onPress={() => refresh()} style={{ padding: 16 }}><Text style={{ color: theme.muted, textAlign: 'center', fontSize: 13 }}>Não foi possível atualizar agora. Toque para tentar de novo.</Text></Pressable> : null}</>
       : <FlatList ref={listRef} data={shownPosts} keyExtractor={p => p.id} contentContainerStyle={{ paddingBottom: 168 }}
-        windowSize={5} initialNumToRender={6} maxToRenderPerBatch={6}
+        windowSize={3} initialNumToRender={4} maxToRenderPerBatch={4} removeClippedSubviews updateCellsBatchingPeriod={50}
         scrollEventThrottle={16}
         {...pullRefresh.listProps}
         onScroll={e => { const y = e.nativeEvent.contentOffset.y;

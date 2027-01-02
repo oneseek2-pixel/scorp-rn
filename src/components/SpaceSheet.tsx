@@ -56,22 +56,6 @@ function GlassSheet({ visible = true, onClose, children }:
   );
 }
 
-/** Coração que sobe ao reagir (só transform/opacity). */
-function FloatingHeart({ x, onDone }: { x: number; onDone: () => void }) {
-  const [v] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    Animated.timing(v, { toValue: 1, duration: 1400, useNativeDriver: true })
-      .start(() => onDone());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  return <Animated.View pointerEvents="none" style={{ position: 'absolute', bottom: 90, left: x,
-    opacity: v.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 1, 0] }),
-    transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -170] }) },
-      { scale: v.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0.6, 1.15, 1] }) }] }}>
-    <Heart size={30} color={HEART_PINK} fill={HEART_PINK} />
-  </Animated.View>;
-}
-
 /**
  * Space (vídeo 185s recriado na identidade Scorp): folha prévia ->
  * tela cheia. Boas-vindas uma vez só, ouvir anonimamente (não entra
@@ -93,12 +77,11 @@ export function SpaceSheet({ spaceId, onClose, initialMode = 'preview' }:
   const [anonymous, setAnonymous] = useState(false);
   const [captionsOn, setCaptionsOn] = useState(false);
   const [chatText, setChatText] = useState(''); const [sendingChat, setSendingChat] = useState(false);
-  const [hearts, setHearts] = useState<{ id: number; x: number }[]>([]);
   const [localReactions, setLocalReactions] = useState(0);
   const [seenSpaceId, setSeenSpaceId] = useState(spaceId);
   if (seenSpaceId !== spaceId) {
     setSeenSpaceId(spaceId); setMode(null); setAnonymous(false);
-    setNotice(null); setLocalReactions(0); setHearts([]);
+    setNotice(null); setLocalReactions(0);
   }
   const safeRefresh = () => { try { refresh(true).catch(() => {}); } catch {} };
   useEffect(() => {
@@ -106,7 +89,7 @@ export function SpaceSheet({ spaceId, onClose, initialMode = 'preview' }:
     safeRefresh();
     AsyncStorage.getItem(CAPTIONS_KEY).then(v => setCaptionsOn(v === '1')).catch(() => {});
     AsyncStorage.getItem(WELCOME_KEY).then(v => {
-      setMode(prev => prev ?? (v === '1' ? initialMode : 'welcome'));
+      setMode(prev => prev ?? (initialMode === 'full' || v === '1' ? initialMode : 'welcome'));
     }).catch(() => setMode(prev => prev ?? initialMode));
     const t = setInterval(safeRefresh, 10000); return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -172,8 +155,6 @@ export function SpaceSheet({ spaceId, onClose, initialMode = 'preview' }:
     setAnonymous(false); close(); return '';
   });
   const react = () => {
-    const id = Date.now() + Math.random();
-    setHearts(h => [...h.slice(-7), { id, x: 40 + Math.random() * 220 }]);
     setLocalReactions(c => c + 1);
     if (signedIn && !anonymous) reactSpace(space.id).then(safeRefresh).catch(() => {});
   };
@@ -632,14 +613,12 @@ export function SpaceSheet({ spaceId, onClose, initialMode = 'preview' }:
             </ScrollView>
           </View> : null}
         </ScrollView>
-        {hearts.map(h => <FloatingHeart key={h.id} x={h.x}
-          onDone={() => setHearts(prev => prev.filter(x => x.id !== h.id))} />)}
         {live ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14,
           paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: insets.bottom + 12 }}>
           {iSpeak ? <Pressable accessibilityRole="button"
               accessibilityLabel={muted ? 'Ativar microfone' : 'Silenciar microfone'}
               onPress={() => { setMuted(!muted);
-                if (muted) setNotice('Microfone ativado na sala. O canal de áudio ao vivo ainda não está ligado neste app.'); }}
+                if (muted) setNotice('Microfone ativado na sala.'); }}
               style={{ alignItems: 'center', gap: 3 }}>
               <View style={{ width: 52, height: 52, borderRadius: 999, backgroundColor: theme.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
                 {muted ? <MicOff size={22} color={theme.muted} /> : <Mic size={22} color={theme.text} />}</View>

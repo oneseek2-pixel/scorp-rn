@@ -34,7 +34,7 @@ export default function Spaces(){
     <FlatList data={list} keyExtractor={s=>s.id} contentContainerStyle={{paddingBottom:110}}
       renderItem={({item:s})=>{ const host=state.users.find(u=>u.id===s.hostId);
         return <View style={{paddingHorizontal:spacing.lg}}>
-          <SpaceCard space={s} host={host} onPress={()=>{ setCreated(false); setSpaceId(s.id); }}/>
+          <SpaceCard space={s} host={host} onPress={()=>{ setCreated(true); setSpaceId(s.id); }}/>
         </View>; }}
       ListEmptyComponent={<EmptyState icon={<AudioLines size={30} color={theme.muted}/>}
         title={tab==='Ao vivo'?'Nenhum Space ao vivo':'Nenhuma gravação ainda'}
@@ -44,7 +44,7 @@ export default function Spaces(){
       <Field label="Título" value={title} set={setTitle} ph="Sobre o que vocês vão falar?"/>
       <PrimaryBtn label="Iniciar ao vivo" busy={busy} disabled={!title.trim()} onPress={()=>run(async()=>{
         const id=await createSpace(title.trim()); setOpen(false); setTitle('');
-        setTimeout(()=>{ setCreated(true); setSpaceId(id); },380); return 'Space iniciado ao vivo.'; })}/>
+        await refresh(true); setCreated(true); setSpaceId(id); return 'Space iniciado ao vivo.'; })}/>
     </View></Sheet>
     <SpaceSheet spaceId={spaceId} initialMode={created?'full':'preview'} onClose={()=>setSpaceId(null)}/>
   </SafeAreaView>;

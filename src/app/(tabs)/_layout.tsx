@@ -3,11 +3,11 @@ import { Platform, Pressable, Text, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { Tabs, router, usePathname } from 'expo-router';
 import { CircleUserRound, Clapperboard, Feather, FileText, Home, ImagePlus, Mail, Play, Search, X } from 'lucide-react-native';
-import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOutDown, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme';
 import { useAppState } from '@/state/AppState';
-import { resetChrome } from '@/state/scrollChrome';
+import { chromeHidden, resetChrome } from '@/state/scrollChrome';
 import { safePush } from '@/state/nav';
 import { Avatar, ModalBackdrop } from '@/components/ui';
 
@@ -42,8 +42,9 @@ export default function TabsLayout(){
   const icon=(Icon:any)=>function TabIcon({focused}:{focused:boolean}){
     return <Icon size={classic?21:24} color={theme.text} strokeWidth={2}/>;
   };
+  const barAnim=useAnimatedStyle(()=>({transform:[{translateY:chromeHidden.value*(barH+40)}],opacity:1-chromeHidden.value}));
   const tabBar=({state:nav,descriptors}:any)=>(
-    <View style={classic
+    <Animated.View pointerEvents="box-none" style={[barAnim,classic
       ? {position:'absolute',left:0,right:0,bottom:0,
           height:barH+insets.bottom,paddingBottom:insets.bottom,
           borderTopWidth:1,borderTopColor:theme.border,
@@ -54,7 +55,7 @@ export default function TabsLayout(){
           borderWidth:0,
           backgroundColor:theme.dark?'rgba(17,18,20,0.78)':'rgba(255,255,255,0.78)',
           shadowColor:'#000',shadowOpacity:0.18,shadowRadius:10,
-          shadowOffset:{width:0,height:4},elevation:4}}>
+          shadowOffset:{width:0,height:4},elevation:4}]}>
       {!classic&&Platform.OS==='ios'?<BlurView intensity={36} tint={theme.dark?'dark':'light'}
         style={{position:'absolute',top:0,left:0,right:0,bottom:0}}/>:null}
       <View style={{flex:1,flexDirection:'row',alignItems:'stretch',paddingHorizontal:classic?4:10}}>
@@ -83,10 +84,10 @@ export default function TabsLayout(){
           </Pressable>;
         })}
       </View>
-    </View>
+    </Animated.View>
   );
   return <View style={{flex:1,backgroundColor:theme.bg}}>
-    <Tabs tabBar={tabBar} screenOptions={{headerShown:false,tabBarShowLabel:false,freezeOnBlur:false,
+    <Tabs tabBar={tabBar} screenOptions={{headerShown:false,tabBarShowLabel:false,freezeOnBlur:true,
       tabBarActiveTintColor:theme.text,tabBarInactiveTintColor:theme.muted}}>
       <Tabs.Screen name="index" options={{title:'Página Inicial',tabBarIcon:icon(Home)}}/>
       <Tabs.Screen name="buscar" options={{title:'Explorar',tabBarIcon:icon(Search)}}/>

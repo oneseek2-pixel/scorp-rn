@@ -94,7 +94,7 @@ export default function Menu(){
         {item(LogOut,'Sair')}
         <View style={{paddingHorizontal:20,paddingTop:18,gap:6}}>
           <Text style={{color:theme.muted,fontSize:13}}>Privacidade · LGPD · Termos · Sobre · Ajuda · Cookies · Regras</Text>
-          <Text style={{color:theme.muted,fontSize:13}}>© 2027 Scorp · v1.3.0</Text>
+          <Text style={{color:theme.muted,fontSize:13}}>© 2027 Scorp · v1.3.1</Text>
         </View>
       </ScrollView>
     </SafeAreaView>

@@ -915,7 +915,7 @@ export function SpaceAudio({ room, canSpeak, muted, onError }: {
     };
 
     void (async () => {
-      if (propsRef.current.canSpeak) await ensureMic(session);
+      if (propsRef.current.canSpeak && !propsRef.current.muted) await ensureMic(session);
       if (closedRef.current || session !== sessionRef.current) return;
       await send('join');
       void poll();
@@ -938,9 +938,11 @@ export function SpaceAudio({ room, canSpeak, muted, onError }: {
   // ganhou/perdeu a palavra sem sair da sala
   useEffect(() => {
     if (closedRef.current) return;
-    if (canSpeak) void ensureMic(sessionRef.current);
-    else dropMic();
-  }, [canSpeak, dropMic, ensureMic]);
+    // Microfone só abre ao DESMUTAR: pedir permissão ao entrar
+    // fazia o áudio/sala sair. Mudo = só ouve, sem prompt.
+    if (canSpeak && !muted) void ensureMic(sessionRef.current);
+    else if (!canSpeak) dropMic();
+  }, [canSpeak, muted, dropMic, ensureMic]);
 
   useEffect(() => {
     if (micRef.current) micRef.current.enabled = canSpeak && !muted;

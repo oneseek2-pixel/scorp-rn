@@ -847,7 +847,9 @@ export async function toggleCommunity(id:string):Promise<boolean>{
 }
 export async function createSpace(title:string){
   const me=myId(); const sp={id:uid('space'),title,hostId:me,participantIds:[me],speakerIds:[me],
-    status:'live',createdAt:new Date().toISOString(),messages:[]};
+    participants:[{userId:me,id:me,role:'host'}],chatMessages:[],reactions:[],sharedPosts:[],
+    status:'live',visibility:'public',isPrivate:false,isRecorded:true,
+    createdAt:new Date().toISOString(),messages:[]};
   await syncCollections({spaces:[sp]}); return sp.id;
 }
 export async function joinSpace(id:string,opts:{anonymous?:boolean}={}){

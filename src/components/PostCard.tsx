@@ -86,7 +86,7 @@ function GlassSheet({visible,onClose,children}:
  * Deslizar p/ curtir (direita) / repostar (esquerda) só no app,
  * configurável em Configurações, com caixinha atrás mostrando o ícone.
  */
-export function PostCard({post,onActionError,feed=false,detail=false,previewActive,hideCategoryAuthor=false}:{post:Post;onActionError?:(m:string)=>void;feed?:boolean;detail?:boolean;previewActive?:boolean;hideCategoryAuthor?:boolean}){
+export const PostCard = React.memo(function PostCard({post,onActionError,feed=false,detail=false,previewActive,hideCategoryAuthor=false}:{post:Post;onActionError?:(m:string)=>void;feed?:boolean;detail?:boolean;previewActive?:boolean;hideCategoryAuthor?:boolean}){
   const {theme,swipeGestures,hideFeedMetrics}=useTheme(); const {state,refresh}=useAppState();
   // Um modal por vez: menu/compartilhar/repostar/confirmação são o
   // mesmo estado; a foto cheia nunca abre junto com uma folha.
@@ -459,4 +459,4 @@ export function PostCard({post,onActionError,feed=false,detail=false,previewActi
       style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,minHeight:44,paddingVertical:10,opacity:pressed?0.6:1})}>
       {icon}<Text style={{color:danger?theme.danger:theme.text,fontWeight:'600',fontSize:15.5}}>{label}</Text></Pressable>;
   }
-}
+});
